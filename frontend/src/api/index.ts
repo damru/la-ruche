@@ -366,6 +366,8 @@ export const tasksApi = {
     api.delete(`/tasks/${id}`),
   cancel: (id: string) =>
     api.post(`/tasks/${id}/cancel`),
+  reopen: (id: string) =>
+    api.post<Task>(`/tasks/${id}/reopen`),
   takeBack: (id: string) =>
     api.post<Task>(`/tasks/${id}/take-back`),
   listDocuments: (id: string) =>

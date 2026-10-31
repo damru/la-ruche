@@ -300,6 +300,7 @@ pub fn router(state: Arc<AppState>, _webauthn: Webauthn) -> Router {
         )
         .route("/tasks/{id}/cancel", post(tasks::cancel))
         .route("/tasks/{id}/take-back", post(tasks::take_back))
+        .route("/tasks/{id}/reopen", post(tasks::reopen))
         .route(
             "/tasks/{id}/documents",
             get(tasks::list_documents).post(tasks::attach_document),
