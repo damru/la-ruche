@@ -856,41 +856,49 @@ fn append_pdf_annex(pdf: &mut Vec<u8>, annex: &[u8]) -> Result<(), String> {
 
     let catalog_id = base
         .trailer
-        .get("Root")
+        .get(b"Root")
         .and_then(|o| o.as_reference())
-        .ok_or("base PDF has no catalog")?;
-    let catalog = base
-        .objects
-        .get_mut(&catalog_id)
-        .and_then(|o| o.as_dict_mut())
-        .ok_or("base catalog is not a dictionary")?;
-    let pages_id = catalog
-        .get("Pages")
-        .and_then(|o| o.as_reference())
-        .ok_or("base catalog has no /Pages")?;
+        .map_err(|_| "base PDF has no catalog".to_string())?;
+    let pages_id = {
+        let catalog = base
+            .objects
+            .get(&catalog_id)
+            .ok_or("base PDF has no catalog")?
+            .as_dict()
+            .map_err(|_| "base catalog is not a dictionary".to_string())?;
+        catalog
+            .get(b"Pages")
+            .and_then(|o| o.as_reference())
+            .map_err(|_| "base catalog has no /Pages".to_string())?
+    };
     let pages_dict = base
         .objects
         .get_mut(&pages_id)
-        .and_then(|o| o.as_dict_mut())
-        .ok_or("base /Pages is not a dictionary")?;
+        .ok_or("base /Pages is missing")?
+        .as_dict_mut()
+        .map_err(|_| "base /Pages is not a dictionary".to_string())?;
     {
         let kids = pages_dict
-            .get_mut("Kids")
+            .get_mut(b"Kids")
             .and_then(|o| o.as_array_mut())
-            .ok_or("base /Pages has no /Kids array")?;
+            .map_err(|_| "base /Pages has no /Kids array".to_string())?;
         for page_id in &annex_pages {
             kids.push(Object::Reference(*page_id));
         }
     }
     let count = pages_dict
-        .get("Count")
+        .get(b"Count")
         .and_then(|o| o.as_i64())
         .unwrap_or(0)
         + annex_pages.len() as i64;
     pages_dict.set("Count", Object::Integer(count));
     // Point each annex page's /Parent at the base page tree.
     for page_id in &annex_pages {
-        if let Some(page) = base.objects.get_mut(page_id).and_then(|o| o.as_dict_mut()) {
+        if let Some(page) = base
+            .objects
+            .get_mut(page_id)
+            .and_then(|o| o.as_dict_mut().ok())
+        {
             page.set("Parent", Object::Reference(pages_id));
         }
     }
