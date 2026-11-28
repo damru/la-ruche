@@ -33,23 +33,21 @@ pub fn generate_access_token(
         exp: (now + Duration::seconds(ttl_secs as i64)).timestamp(),
     };
 
-    encode(
-        &Header::default(),
-        &claims,
-        &EncodingKey::from_secret(secret.as_bytes()),
-    )
-    .map_err(|_| AppError::Internal(anyhow::anyhow!("JWT generation error")))
+    let key = EncodingKey::from_secret(secret.as_bytes())
+        .map_err(|_| AppError::Internal(anyhow::anyhow!("JWT key error")))?;
+
+    encode(&Header::default(), &claims, &key)
+        .map_err(|_| AppError::Internal(anyhow::anyhow!("JWT generation error")))
 }
 
 pub fn validate_access_token(token: &str, secret: &str) -> AppResult<Claims> {
-    decode::<Claims>(
-        token,
-        &DecodingKey::from_secret(secret.as_bytes()),
-        &Validation::default(),
-    )
-    .map(|data| data.claims)
-    .map_err(|e| match e.kind() {
-        jsonwebtoken::errors::ErrorKind::ExpiredSignature => AppError::TokenInvalid,
-        _ => AppError::TokenInvalid,
-    })
+    let key = DecodingKey::from_secret(secret.as_bytes())
+        .map_err(|_| AppError::Internal(anyhow::anyhow!("JWT key error")))?;
+
+    decode::<Claims>(token, &key, &Validation::default())
+        .map(|data| data.claims)
+        .map_err(|e| match e.kind() {
+            jsonwebtoken::errors::ErrorKind::ExpiredSignature => AppError::TokenInvalid,
+            _ => AppError::TokenInvalid,
+        })
 }
