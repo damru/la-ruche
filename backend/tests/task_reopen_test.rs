@@ -1,8 +1,3 @@
-// Task reopen lifecycle (PRD US-TP-013) — a `closed` or `cancelled` task can be
-// reopened to `in_progress` through a dedicated endpoint that is the sanctioned
-// exit from the ADR-009 frozen states. Completion fields are reset, the original
-// maintenance-log entry stays intact, and a re-closing creates a new entry.
-
 mod common;
 
 use axum::http::StatusCode;

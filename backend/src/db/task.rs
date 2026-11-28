@@ -664,13 +664,6 @@ async fn emit_contractor_assigned(
     .await
 }
 
-/// Reopens a frozen terminal task (`closed` / `cancelled`) back to `in_progress`
-/// (PRD US-TP-013). The row is locked inside the transaction so two concurrent
-/// reopens cannot both succeed; the second one gets `errors.tasks.invalid_transition`.
-///
-/// Completion fields are reset to NULL: the logbook entry created at closing
-/// time stays intact as the evidentiary record (ADR-009), and a later
-/// re-closing creates a new logbook entry instead of double-counting the cost.
 pub async fn reopen(pool: &PgPool, id: Uuid, building_id: Uuid) -> AppResult<Option<TaskRow>> {
     let mut tx = pool.begin().await?;
     let row = sqlx::query(

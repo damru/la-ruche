@@ -130,9 +130,6 @@ pub fn assert_mutable(entity: &Entity, status: &str) -> AppResult<()> {
     }
 }
 
-/// Reopening a task is the one sanctioned exit from the frozen terminal states
-/// (PRD US-TP-013): `closed` and `cancelled` tasks can go back to `in_progress`
-/// via a dedicated endpoint, bypassing the generic mutation guard.
 pub fn can_reopen_task(status: &str) -> bool {
     matches!(status, task_status::CLOSED | task_status::CANCELLED)
 }
