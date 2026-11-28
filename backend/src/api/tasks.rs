@@ -336,6 +336,19 @@ pub async fn take_back(
     json_value(db::task::TaskListItem::from(updated))
 }
 
+pub async fn reopen(
+    auth: AuthUser,
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<Uuid>,
+) -> AppResult<Json<serde_json::Value>> {
+    auth.require_role(&Role::Manager)?;
+    db::task::reopen(&state.pool, id, auth.building_id, Some(auth.user_id)).await?;
+    let updated = db::task::get(&state.pool, id, auth.building_id)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    json_value(db::task::TaskListItem::from(updated))
+}
+
 pub async fn get_vendor_token_url(
     auth: AuthUser,
     State(state): State<Arc<AppState>>,

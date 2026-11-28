@@ -664,6 +664,53 @@ async fn emit_contractor_assigned(
     .await
 }
 
+pub async fn reopen(
+    pool: &PgPool,
+    id: Uuid,
+    building_id: Uuid,
+    actor_id: Option<Uuid>,
+) -> AppResult<()> {
+    let mut tx = pool.begin().await?;
+    let old_status = sqlx::query_scalar::<_, String>(
+        "SELECT status::text FROM task WHERE id = $1 AND building_id = $2 FOR UPDATE",
+    )
+    .bind(id)
+    .bind(building_id)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(crate::errors::AppError::NotFound)?;
+    if !crate::domain::immutability::can_reopen_task(&old_status) {
+        return Err(crate::errors::AppError::validation_code(
+            "errors.tasks.invalid_transition",
+        ));
+    }
+    let result = sqlx::query(
+        "UPDATE task SET status = $3::text::task_status, closed_at = NULL,
+         completion_cost = NULL, updated_at = NOW()
+         WHERE id = $1 AND building_id = $2",
+    )
+    .bind(id)
+    .bind(building_id)
+    .bind(status::IN_PROGRESS)
+    .execute(&mut *tx)
+    .await?;
+    if result.rows_affected() == 0 {
+        return Err(crate::errors::AppError::NotFound);
+    }
+    activity_log::emit_status_change(
+        &mut *tx,
+        building_id,
+        ENTITY_TASK,
+        id,
+        &old_status,
+        status::IN_PROGRESS,
+        actor_id,
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(())
+}
+
 /// Updates mutable task fields. `None` values leave the existing field unchanged.
 /// `completion_cost_update` uses patch semantics:
 /// - `None` keeps the current value
