@@ -26,6 +26,21 @@ async fn close_task(server: &TestServer, auth: &str, task_id: &str, cost: Option
     assert_eq!(closed.status_code(), StatusCode::NO_CONTENT);
 }
 
+async fn status_change_events(
+    pool: &sqlx::PgPool,
+    task_id: &str,
+) -> Vec<(Option<uuid::Uuid>, Value)> {
+    sqlx::query_as::<_, (Option<uuid::Uuid>, Value)>(
+        "SELECT actor_id, payload FROM activity_log
+         WHERE entity_type = 'task' AND entity_id = $1::uuid AND action = 'status_changed'
+         ORDER BY created_at",
+    )
+    .bind(task_id)
+    .fetch_all(pool)
+    .await
+    .expect("status events")
+}
+
 async fn logbook_entries(pool: &sqlx::PgPool, task_id: &str) -> i64 {
     sqlx::query_scalar("SELECT COUNT(*) FROM maintenance_log WHERE task_id = $1::uuid")
         .bind(task_id)
@@ -58,6 +73,14 @@ async fn reopen_closed_task_resets_completion_and_keeps_logbook_entry() {
         1,
         "original logbook entry must stay intact after reopen"
     );
+
+    let events = status_change_events(&pool, &task_id).await;
+    let (actor, payload) = events
+        .last()
+        .expect("reopen must emit a status change event (AC-013-D)");
+    assert_eq!(*actor, Some(ctx.manager_id), "event must carry the actor");
+    assert_eq!(payload["old_status"], "closed");
+    assert_eq!(payload["new_status"], "in_progress");
 
     let task = server
         .get(&format!("/api/v1/tasks/{task_id}"))

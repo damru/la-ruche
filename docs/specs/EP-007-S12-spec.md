@@ -6,7 +6,7 @@
 **Réf. PRD :** US-TP-013 · **Réf. ADR :** ADR-009 (données closes immuables)
 **Statut actuel :** ✅ IMPLÉMENTÉ (backend + frontend) — endpoint dédié `POST /tasks/{id}/reopen` (Manager), la modale appelle la route dédiée au lieu du `PUT` générique gelé.
 
-> **AC-013-D (entrée timeline immuable acteur + motif) :** non livrée ici — la table `activity_log` n'existe pas encore ; cette entrée sera produite par EP-017-S02 (`task.status_changed` au reopen) quand l'epic EP-017 sera livré.
+> **AC-013-D (entrée timeline immuable acteur + motif) :** l'événement est émis ici — `db::task::reopen` appelle `activity_log::emit_status_change` dans la transaction, avec `old_status = closed|cancelled`, `new_status = in_progress` et l'acteur du JWT. Seul le **motif** reste hors périmètre : la route `POST /tasks/{id}/reopen` n'accepte pas de corps, donc l'événement ne porte pas de champ `reason`.
 
 ---
 
