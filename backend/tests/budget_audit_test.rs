@@ -294,7 +294,7 @@ async fn line_update_and_delete_write_field_scoped_diffs_to_audit_log() {
         "Charge 1 modifiée",
         f.key_id_2,
         "12345.00".parse().expect("decimal"),
-        Some("701"),
+        None,
         version,
         f.manager_id,
     )
@@ -314,7 +314,7 @@ async fn line_update_and_delete_write_field_scoped_diffs_to_audit_log() {
     assert_eq!(old["budgeted_amount"], "50000");
     assert_eq!(new["budgeted_amount"], "12345.00");
     assert_eq!(old["account_code"], "602");
-    assert_eq!(new["account_code"], "701");
+    assert!(new["account_code"].is_null(), "the code is cleared");
 
     let deleted = server
         .delete(&format!(
