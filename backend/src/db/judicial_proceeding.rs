@@ -285,7 +285,7 @@ pub async fn update(
         Option<String>,
         Option<String>,
         NaiveDate,
-        NaiveDate,
+        Option<NaiveDate>,
         Option<String>,
     );
 
