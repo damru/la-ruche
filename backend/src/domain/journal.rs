@@ -326,7 +326,6 @@ mod tests {
             vec![
                 "created",
                 "status_changed",
-                "photo_added",
                 "assignee_changed",
                 "contractor_assigned",
                 "vendor_link_generated",
