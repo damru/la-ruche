@@ -329,7 +329,14 @@ pub async fn transfer(
         .await?;
 
         if other_units == 0 {
-            db::user::archive_user(&state.pool, old_id, auth.building_id, input.start_date).await?;
+            db::user::archive_user(
+                &state.pool,
+                old_id,
+                auth.building_id,
+                input.start_date,
+                Some(auth.user_id),
+            )
+            .await?;
         }
     }
 

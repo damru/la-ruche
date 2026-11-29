@@ -246,7 +246,14 @@ pub async fn deactivate(
         .and_then(|b| b.departure_date)
         .unwrap_or_else(|| chrono::Utc::now().naive_utc().date());
 
-    let found = db::user::archive_user(&state.pool, id, auth.building_id, departure_date).await?;
+    let found = db::user::archive_user(
+        &state.pool,
+        id,
+        auth.building_id,
+        departure_date,
+        Some(auth.user_id),
+    )
+    .await?;
     if !found {
         return Err(AppError::NotFound);
     }
@@ -272,7 +279,14 @@ pub async fn update_roles(
         ));
     }
 
-    db::user::update_roles(&state.pool, id, auth.building_id, &input.roles).await?;
+    db::user::update_roles(
+        &state.pool,
+        id,
+        auth.building_id,
+        &input.roles,
+        Some(auth.user_id),
+    )
+    .await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -302,7 +316,14 @@ pub async fn anonymize(
     let anon_id = Uuid::new_v4();
     let anon_value = owners::anonymized_value(anon_id);
 
-    db::user::anonymize_user(&state.pool, id, &anon_value).await?;
+    db::user::anonymize_user(
+        &state.pool,
+        id,
+        auth.building_id,
+        &anon_value,
+        Some(auth.user_id),
+    )
+    .await?;
 
     Ok(StatusCode::NO_CONTENT)
 }
@@ -343,6 +364,8 @@ pub async fn create(
         &input.first_name,
         &input.last_name,
         email.as_deref(),
+        auth.building_id,
+        Some(auth.user_id),
     )
     .await
     .map_err(|e| {
@@ -475,6 +498,8 @@ pub async fn update_resident(
         input.last_name.trim(),
         email.as_deref(),
         phone,
+        auth.building_id,
+        Some(auth.user_id),
     )
     .await
     .map_err(|e| {
@@ -496,7 +521,8 @@ pub async fn reactivate(
 ) -> AppResult<StatusCode> {
     require_manager(&auth)?;
 
-    let found = db::user::reactivate_user(&state.pool, id, auth.building_id).await?;
+    let found =
+        db::user::reactivate_user(&state.pool, id, auth.building_id, Some(auth.user_id)).await?;
     if !found {
         return Err(AppError::NotFound);
     }

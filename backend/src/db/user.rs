@@ -3,6 +3,8 @@ use serde::Serialize;
 use sqlx::{PgPool, Row};
 use uuid::Uuid;
 
+use crate::domain::journal;
+
 /// `user_token.token_type` values (TEXT column, not a PG enum — see migration 0001).
 pub mod token_type {
     pub const INVITATION: &str = "invitation";
@@ -198,7 +200,21 @@ pub async fn update_roles(
     user_id: Uuid,
     building_id: Uuid,
     roles: &[String],
+    actor_id: Option<Uuid>,
 ) -> crate::errors::AppResult<()> {
+    let mut tx = pool.begin().await?;
+
+    let row = sqlx::query(
+        "SELECT roles::text[] AS roles FROM user_building WHERE user_id = $1 AND building_id = $2 FOR UPDATE",
+    )
+    .bind(user_id)
+    .bind(building_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+    let old_roles = row
+        .and_then(|r| r.try_get::<Option<Vec<String>>, _>("roles").ok().flatten())
+        .unwrap_or_default();
+
     sqlx::query!(
         r#"UPDATE user_building SET roles = $3::user_role[], updated_at = NOW()
            WHERE user_id = $1 AND building_id = $2"#,
@@ -206,8 +222,25 @@ pub async fn update_roles(
         building_id,
         roles as _
     )
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::user",
+            building_id,
+            actor_id,
+            journal::EntityType::UserAccount,
+            user_id,
+            journal::Action::RoleChange,
+            Some(serde_json::json!({ "roles": old_roles })),
+            Some(serde_json::json!({ "roles": roles })),
+        ),
+    )
+    .await?;
+
+    tx.commit().await?;
     Ok(())
 }
 
@@ -569,7 +602,10 @@ pub async fn archive_user(
     user_id: Uuid,
     building_id: Uuid,
     departure_date: NaiveDate,
+    actor_id: Option<Uuid>,
 ) -> crate::errors::AppResult<bool> {
+    let mut tx = pool.begin().await?;
+
     let result = sqlx::query(
         r#"UPDATE user_building SET end_date = $3, updated_at = NOW()
            WHERE user_id = $1 AND building_id = $2 AND end_date IS NULL"#,
@@ -577,7 +613,7 @@ pub async fn archive_user(
     .bind(user_id)
     .bind(building_id)
     .bind(departure_date)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
 
     sqlx::query(
@@ -586,10 +622,29 @@ pub async fn archive_user(
     )
     .bind(user_id)
     .bind(token_type::REFRESH)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
 
-    Ok(result.rows_affected() > 0)
+    let archived = result.rows_affected() > 0;
+    if archived {
+        journal::emit(
+            &mut *tx,
+            &journal::Event::audit(
+                "db::user",
+                building_id,
+                actor_id,
+                journal::EntityType::UserAccount,
+                user_id,
+                journal::Action::Deactivate,
+                None,
+                Some(serde_json::json!({ "departure_date": departure_date })),
+            ),
+        )
+        .await?;
+    }
+
+    tx.commit().await?;
+    Ok(archived)
 }
 
 /// Reactivate an archived user (restore building access).
@@ -597,16 +652,39 @@ pub async fn reactivate_user(
     pool: &PgPool,
     user_id: Uuid,
     building_id: Uuid,
+    actor_id: Option<Uuid>,
 ) -> crate::errors::AppResult<bool> {
+    let mut tx = pool.begin().await?;
+
     let result = sqlx::query(
         r#"UPDATE user_building SET end_date = NULL, updated_at = NOW()
            WHERE user_id = $1 AND building_id = $2 AND end_date IS NOT NULL"#,
     )
     .bind(user_id)
     .bind(building_id)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
-    Ok(result.rows_affected() > 0)
+
+    let reactivated = result.rows_affected() > 0;
+    if reactivated {
+        journal::emit(
+            &mut *tx,
+            &journal::Event::audit(
+                "db::user",
+                building_id,
+                actor_id,
+                journal::EntityType::UserAccount,
+                user_id,
+                journal::Action::Reactivate,
+                None,
+                None,
+            ),
+        )
+        .await?;
+    }
+
+    tx.commit().await?;
+    Ok(reactivated)
 }
 
 /// Update a resident's profile fields (name, email, phone).
@@ -617,7 +695,11 @@ pub async fn update_resident(
     last_name: &str,
     email: Option<&str>,
     phone: Option<&str>,
+    building_id: Uuid,
+    actor_id: Option<Uuid>,
 ) -> crate::errors::AppResult<()> {
+    let mut tx = pool.begin().await?;
+
     sqlx::query(
         r#"UPDATE user_account
            SET first_name = $2, last_name = $3, email = $4, phone = $5, updated_at = NOW()
@@ -628,8 +710,25 @@ pub async fn update_resident(
     .bind(last_name)
     .bind(email)
     .bind(phone)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::user",
+            building_id,
+            actor_id,
+            journal::EntityType::UserAccount,
+            user_id,
+            journal::Action::Update,
+            None,
+            None,
+        ),
+    )
+    .await?;
+
+    tx.commit().await?;
     Ok(())
 }
 
@@ -639,7 +738,9 @@ pub async fn update_resident(
 pub async fn anonymize_user(
     pool: &PgPool,
     user_id: Uuid,
+    building_id: Uuid,
     anon_value: &str,
+    actor_id: Option<Uuid>,
 ) -> crate::errors::AppResult<()> {
     let mut tx = pool.begin().await?;
 
@@ -678,6 +779,28 @@ pub async fn anonymize_user(
     .execute(&mut *tx)
     .await?;
 
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::user",
+            building_id,
+            actor_id,
+            journal::EntityType::UserAccount,
+            user_id,
+            journal::Action::Anonymize,
+            None,
+            Some(serde_json::json!({
+                "erased": true,
+                "neutralized_fields": [
+                    "email", "last_name", "first_name", "phone",
+                    "password_hash", "passkey_credential",
+                    "tokens", "unit_owner", "building_access"
+                ]
+            })),
+        ),
+    )
+    .await?;
+
     tx.commit().await?;
     Ok(())
 }
@@ -689,7 +812,11 @@ pub async fn create_resident(
     first_name: &str,
     last_name: &str,
     email: Option<&str>,
+    building_id: Uuid,
+    actor_id: Option<Uuid>,
 ) -> crate::errors::AppResult<Uuid> {
+    let mut tx = pool.begin().await?;
+
     let id: Uuid = sqlx::query_scalar(
         r#"INSERT INTO user_account (first_name, last_name, email)
            VALUES ($1, $2, $3)
@@ -698,8 +825,25 @@ pub async fn create_resident(
     .bind(first_name)
     .bind(last_name)
     .bind(email)
-    .fetch_one(pool)
+    .fetch_one(&mut *tx)
     .await?;
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::user",
+            building_id,
+            actor_id,
+            journal::EntityType::UserAccount,
+            id,
+            journal::Action::Create,
+            None,
+            None,
+        ),
+    )
+    .await?;
+
+    tx.commit().await?;
     Ok(id)
 }
 
@@ -763,6 +907,38 @@ pub async fn revoke_pending_invites_by_user_id(
     .bind(token_type::INVITATION)
     .execute(pool)
     .await?;
+    Ok(())
+}
+
+/// Write the single aggregated audit line for an accepted invitation:
+/// the account creation/activation, the building attachment and the optional
+/// lot transfer are one probative event carrying only non-personal identifiers.
+pub async fn audit_invite_accept(
+    pool: &PgPool,
+    building_id: Uuid,
+    actor_id: Option<Uuid>,
+    user_id: Uuid,
+    role: &str,
+    unit_id: Option<Uuid>,
+) -> crate::errors::AppResult<()> {
+    let mut tx = pool.begin().await?;
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::user",
+            building_id,
+            actor_id,
+            journal::EntityType::UserAccount,
+            user_id,
+            journal::Action::Accept,
+            None,
+            Some(serde_json::json!({ "role": role, "unit_id": unit_id })),
+        ),
+    )
+    .await?;
+
+    tx.commit().await?;
     Ok(())
 }
 

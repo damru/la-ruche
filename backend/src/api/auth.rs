@@ -441,6 +441,16 @@ pub async fn invite_accept(
         db::unit::transfer_ownership(&state.pool, unit_id, building_id, user_id, today).await?;
     }
 
+    db::user::audit_invite_accept(
+        &state.pool,
+        building_id,
+        Some(user_id),
+        user_id,
+        role.as_str(),
+        info.unit_id,
+    )
+    .await?;
+
     Ok(StatusCode::CREATED)
 }
 
