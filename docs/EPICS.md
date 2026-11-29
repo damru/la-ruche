@@ -532,7 +532,7 @@ Vue unifiée du cycle de vie d’un signalement et/ou d’une tâche, de la cré
 
 **MVP :** oui | **Réf. :** [PRD - Budget et charges.md](product/PRD%20-%20Budget%20et%20charges.md) | [LEGAL.md](LEGAL.md) §11 | [ADR-009-accounting-immutability.md](adr/ADR-009-accounting-immutability.md) | [ADR-012-budget-line-concurrency.md](adr/ADR-012-budget-line-concurrency.md)
 
-**État code actuel :** S01 à S07 livrées. Le module `domain/immutability` porte les guards `is_mutable()` / `is_deletable()` pour `levy_call`, `task`, `claim`, `vote`, `resolution`, `maintenance_log`, `vendor_contract` et `budget`. Les Patterns A, B et C sont implémentés sur leurs entités respectives. Reste ouvert : le câblage exhaustif de `audit_log` sur l'ensemble des mutations comptables (porté par [EP-021-S03](specs/EP-021-S03-spec.md)), et le lien `resolution_id` sur `budget` (AC-BC-009-F, à trancher avec `EP-003`). L'arbitrage documentaire est le suivant : `audit_log` reste la piste probante comptable de `EP-018`, tandis que `EP-017` porte une frise métier distincte via `activity_log`.
+**État code actuel :** S01 à S08 livrées. Le module `domain/immutability` porte les guards `is_mutable()` / `is_deletable()` pour `levy_call`, `task`, `claim`, `vote`, `resolution`, `maintenance_log`, `vendor_contract` et `budget`. Les Patterns A, B et C sont implémentés sur leurs entités respectives. Reste ouvert : le câblage exhaustif de `audit_log` sur l'ensemble des mutations comptables (porté par [EP-021-S03](specs/EP-021-S03-spec.md)), et le lien `resolution_id` sur `budget` (AC-BC-009-F, à trancher avec `EP-003`). L'arbitrage documentaire est le suivant : `audit_log` reste la piste probante comptable de `EP-018`, tandis que `EP-017` porte une frise métier distincte via `activity_log`.
 
 Durcir les entités comptablement critiques pour empêcher toute modification rétroactive après état terminal, imposer les patterns `gel`, `clôturer + recréer` ou `append-only` selon les cas, et conserver une piste d'audit probante alignée sur l'ADR-009.
 
@@ -546,6 +546,8 @@ Durcir les entités comptablement critiques pour empêcher toute modification r�
 * ✅ [EP-018-S06](specs/EP-018-S06-spec.md) — Appliquer le Pattern B sur `budget` / `budget_line` : ajouter `parent_budget_id`, remplacer l'unicité annuelle par une contrainte compatible rectificatifs, versionner `budget_line` via `valid_from` / `valid_to` et créer le workflow de budget rectificatif
 * ✅ `EP-018-S07` — Appliquer le Pattern C sur les corrections comptables : avoirs sur `levy_call`, corrections append-only sur `maintenance_log` manuel, et journalisation des opérations `UPDATE` / `DELETE` financières avec diff ciblé (`old_values` / `new_values`)
 * ✅ [EP-018-S08](specs/EP-018-S08-spec.md) — Centraliser la capture des événements applicatifs (ADR-013) : les journaux probant, cycle de vie et carnet d'entretien deviennent des projections d'un flux unique — aucun changement de schéma ni de comportement
+* 🆕 [EP-018-S09](specs/EP-018-S09-spec.md) — Auditer les actes d'assemblée et de gouvernance : convocation, ouverture, clôture, feuille de présence, résolutions, votes, procès-verbal et signatures, ainsi que les mandats et les procédures judiciaires, écrivent une ligne `audit_log` au même point transactionnel que la mutation (LEGAL.md §3, §1.6).
+* 🆕 [EP-018-S10](specs/EP-018-S10-spec.md) — Auditer les actes juridiques courants : création, résiliation et suppression des contrats, déclaration et suppression des sinistres, écritures et suppressions du carnet d'entretien, et mutations du registre de la copropriété (immeuble, lots, références EDD, états datés) (LEGAL.md §1.4, §1.2, §4.7).
 
 ***
 
@@ -606,7 +608,7 @@ Consolidation technique du design system : migration des tokens de couleur vers 
 
 **MVP :** non | **Réf. :** [PRD - Conformité et reporting.md](product/PRD%20-%20Conformit%C3%A9%20et%20reporting.md) | [LEGAL.md](LEGAL.md) §8, §4.7 | [ADR-009-accounting-immutability.md](adr/ADR-009-accounting-immutability.md)
 
-**État code actuel :** la table `audit_log` existe (ADR-009) mais n'a aucun écrivain applicatif ; aucun export RGPD ni envoi de courrier n'est implémenté. Décision 2026-06-30 (Damien) : prioriser d'abord l'implémentation correcte de tous les évènements fonctionnels, puis traiter ces obligations transverses.
+**État code actuel :** `audit_log` est alimentée depuis EP-018-S08 par le dispatcher `domain::journal` (14 sites comptables, plus la création de ligne budgétaire et le taux du fonds de travaux) ; le câblage sur les actes juridiques, les comptes et les appels de fonds reste à faire (S03, S04). Aucun export RGPD ni envoi de courrier n'est implémenté. Décision 2026-06-30 (Damien) : prioriser d'abord l'implémentation correcte de tous les évènements fonctionnels, puis traiter ces obligations transverses.
 
 Obligations de conformité reportées après la livraison du MVP : export RGPD du dossier d'un copropriétaire, envoi de courrier automatique (mise en demeure recommandée), et câblage effectif du journal d'audit probant sur les mutations comptables.
 
@@ -615,6 +617,7 @@ Obligations de conformité reportées après la livraison du MVP : export RGPD d
 * [EP-021-S01](specs/EP-021-S01-spec.md) — Exporter les données personnelles d'un copropriétaire (droit d'accès RGPD) : bundle horodaté (profil, lots, traçabilité des charges) avec trace de la demande, dans le respect de la conservation comptable 10 ans (ex `EP-002-S09`, LEGAL.md §8)
 * [EP-021-S02](specs/EP-021-S02-spec.md) — Envoi de courrier automatique : générer et expédier la mise en demeure recommandée de l'art. 19-2 (déchéance du terme) — au MVP la mise en demeure est purement informative sous forme de notification in-app (LEGAL.md §4.7)
 * [EP-021-S03](specs/EP-021-S03-spec.md) — Câbler `audit_log` : écrire un enregistrement append-only à chaque mutation comptable probante (UPDATE/DELETE budget, appels de fonds, corrections) avec diff ciblé `old_values`/`new_values`, sans UPDATE/DELETE applicatif (ADR-009, EP-018-S02)
+* 🆕 [EP-021-S04](specs/EP-021-S04-spec.md) — Auditer les comptes et l'exercice des droits RGPD : changement de rôles, désactivation, réactivation, invitation et acceptation d'invitation, anonymisation, chacune tracée dans `audit_log` sans jamais y réintroduire de donnée personnelle (LEGAL.md §8).
 
 ***
 
