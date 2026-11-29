@@ -5,7 +5,7 @@
 **Épic :** EP-018 — Immutabilité comptable & auditabilité probante  
 **Réf. ADR :** ADR-013 (journal d'événements centralisé) · ADR-009 (immuabilité comptable)
 
-> Statut : ✅ LIVRÉ — phase 1 (catalogue, dispatcher, `AuditSink`, `ActivitySink`). Le `MaintenanceSink` (phase 2, §4.5) reste à livrer. Écart assumé vs §4.2 : le vocabulaire `Action` conserve les formes héritées du code (`allocation_key.created|updated|deleted|share_set` en plus de `CREATE`/`UPDATE`/`DELETE`) pour que la migration produise des lignes byte-identiques — critère d'acceptation n°1.
+> Statut : ✅ LIVRÉ — phase 1 (catalogue, dispatcher, `AuditSink`, `ActivitySink`). Le `MaintenanceSink` (phase 2, §4.5) reste à livrer. Deux écarts vs la spec d'origine, tranchés avec le demandeur : (1) le vocabulaire est **normalisé** (`CREATE`/`UPDATE`/`DELETE`/`SHARE_SET`, plus de formes `allocation_key.*`) — le critère « lignes byte-identiques » est abandonné, l'historique pré-v1 n'a pas à être préservé ; (2) les deux sinks sont **stricts** (plus de `SAVEPOINT` ni de `emit_after_commit`) : une frise incomplète est inacceptable, un process de récupération asynchrone fera l'objet d'un suivi séparé.
 
 ---
 

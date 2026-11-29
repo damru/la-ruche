@@ -177,31 +177,6 @@ where
     .await
 }
 
-/// Post-commit variant: same event, logging failure only warned.
-pub async fn emit_status_change_best_effort(
-    pool: &PgPool,
-    building_id: Uuid,
-    entity_type: &str,
-    entity_id: Uuid,
-    old_status: &str,
-    new_status: &str,
-    actor_id: Option<Uuid>,
-) {
-    if let Err(e) = emit_status_change(
-        pool,
-        building_id,
-        entity_type,
-        entity_id,
-        old_status,
-        new_status,
-        actor_id,
-    )
-    .await
-    {
-        tracing::warn!("activity_log emission failed: {e}");
-    }
-}
-
 /// Events of ONE entity, chronological ascending (deterministic tie-break on id).
 pub async fn list_for_entity(
     pool: &PgPool,
@@ -248,30 +223,4 @@ pub async fn list_for_chain(
     .fetch_all(pool)
     .await?;
     Ok(rows)
-}
-
-/// Post-commit emission: a logging failure must never fail the mutation that
-/// already succeeded. The timeline is a UX feed, not an evidentiary trail.
-pub async fn emit_best_effort(
-    pool: &PgPool,
-    building_id: Uuid,
-    entity_type: &str,
-    entity_id: Uuid,
-    action: &str,
-    actor_id: Option<Uuid>,
-    payload: Option<serde_json::Value>,
-) {
-    if let Err(e) = insert(
-        pool,
-        building_id,
-        entity_type,
-        entity_id,
-        action,
-        actor_id,
-        payload,
-    )
-    .await
-    {
-        tracing::warn!("activity_log emission failed: {e}");
-    }
 }

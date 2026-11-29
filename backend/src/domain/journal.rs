@@ -60,10 +60,7 @@ pub enum Action {
     Create,
     Update,
     Delete,
-    AllocationKeyCreated,
-    AllocationKeyUpdated,
-    AllocationKeyDeleted,
-    AllocationKeyShareSet,
+    ShareSet,
     Created,
     StatusChanged,
     PhotoAdded,
@@ -82,10 +79,7 @@ impl Action {
             Action::Create => "CREATE",
             Action::Update => "UPDATE",
             Action::Delete => "DELETE",
-            Action::AllocationKeyCreated => "allocation_key.created",
-            Action::AllocationKeyUpdated => "allocation_key.updated",
-            Action::AllocationKeyDeleted => "allocation_key.deleted",
-            Action::AllocationKeyShareSet => "allocation_key.share_set",
+            Action::ShareSet => "SHARE_SET",
             Action::Created => activity_log::actions::CREATED,
             Action::StatusChanged => activity_log::actions::STATUS_CHANGED,
             Action::PhotoAdded => activity_log::actions::PHOTO_ADDED,
@@ -103,10 +97,7 @@ impl Action {
         Action::Create,
         Action::Update,
         Action::Delete,
-        Action::AllocationKeyCreated,
-        Action::AllocationKeyUpdated,
-        Action::AllocationKeyDeleted,
-        Action::AllocationKeyShareSet,
+        Action::ShareSet,
         Action::Created,
         Action::StatusChanged,
         Action::PhotoAdded,
@@ -120,19 +111,12 @@ impl Action {
     ];
 }
 
-/// A destination journal. `Audit` is strict (a failure aborts the mutation),
-/// `Activity` is lenient (a failure is logged and rolled back to its
-/// savepoint, the mutation survives).
+/// A destination journal. Both sinks are strict: a failed write aborts the
+/// mutation, so a journal never drifts from the entity it documents.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Sink {
     Audit,
     Activity,
-}
-
-impl Sink {
-    fn is_strict(self) -> bool {
-        matches!(self, Sink::Audit)
-    }
 }
 
 /// One captured event, before dispatch.
@@ -193,10 +177,10 @@ pub fn route(entity_type: EntityType, action: Action) -> &'static [Sink] {
     use Sink::{Activity, Audit};
 
     match (entity_type, action) {
-        (E::AllocationKey, A::AllocationKeyCreated) => &[Audit],
-        (E::AllocationKey, A::AllocationKeyUpdated) => &[Audit],
-        (E::AllocationKey, A::AllocationKeyDeleted) => &[Audit],
-        (E::AllocationKey, A::AllocationKeyShareSet) => &[Audit],
+        (E::AllocationKey, A::Create) => &[Audit],
+        (E::AllocationKey, A::Update) => &[Audit],
+        (E::AllocationKey, A::Delete) => &[Audit],
+        (E::AllocationKey, A::ShareSet) => &[Audit],
         (E::Budget, A::Create) => &[Audit],
         (E::Budget, A::Update) => &[Audit],
         (E::BudgetLine, A::Update) => &[Audit],
@@ -226,8 +210,8 @@ pub fn is_journalled(entity_type: EntityType, action: Action) -> bool {
 }
 
 /// Dispatches one event to every sink of its route, inside the caller's
-/// transaction: a strict sink failure aborts the mutation, a lenient one is
-/// contained in a savepoint.
+/// transaction. Every sink is strict: a failed write aborts the mutation, so a
+/// journal never drifts from the entity it documents.
 pub async fn emit(conn: &mut PgConnection, event: &Event) -> AppResult<()> {
     let sinks = route(event.entity_type, event.action);
     if sinks.is_empty() {
@@ -242,62 +226,10 @@ pub async fn emit(conn: &mut PgConnection, event: &Event) -> AppResult<()> {
     for sink in sinks {
         match sink {
             Sink::Audit => write_audit(&mut *conn, event).await?,
-            Sink::Activity => {
-                sqlx::query("SAVEPOINT journal_lenient")
-                    .execute(&mut *conn)
-                    .await?;
-                match write_activity(&mut *conn, event).await {
-                    Ok(()) => {
-                        sqlx::query("RELEASE SAVEPOINT journal_lenient")
-                            .execute(&mut *conn)
-                            .await?;
-                    }
-                    Err(err) => {
-                        tracing::warn!(
-                            entity = event.entity_type.as_str(),
-                            action = event.action.as_str(),
-                            source = event.source,
-                            error = %err,
-                            "journal: lenient sink failed, rolled back to savepoint"
-                        );
-                        sqlx::query("ROLLBACK TO SAVEPOINT journal_lenient")
-                            .execute(&mut *conn)
-                            .await?;
-                    }
-                }
-            }
+            Sink::Activity => write_activity(&mut *conn, event).await?,
         }
     }
 
-    Ok(())
-}
-
-/// Post-commit best-effort dispatch. Refuses any event routed to a strict
-/// sink: a probative row is never written outside the mutation's transaction.
-pub async fn emit_after_commit<'e, E>(executor: E, event: &Event) -> AppResult<()>
-where
-    E: sqlx::Executor<'e, Database = Postgres> + Copy,
-{
-    let sinks = route(event.entity_type, event.action);
-    if sinks.iter().any(|sink| sink.is_strict()) {
-        return Err(crate::errors::AppError::Internal(anyhow::anyhow!(
-            "journal: strict-routed event ({}, {}) cannot be emitted after commit",
-            event.entity_type.as_str(),
-            event.action.as_str()
-        )));
-    }
-    for sink in sinks {
-        if *sink == Sink::Activity
-            && let Err(err) = write_activity(executor, event).await
-        {
-            tracing::warn!(
-                entity = event.entity_type.as_str(),
-                action = event.action.as_str(),
-                error = %err,
-                "journal: post-commit sink failed, mutation kept"
-            );
-        }
-    }
     Ok(())
 }
 
@@ -325,6 +257,11 @@ async fn write_activity<'e, E>(executor: E, event: &Event) -> AppResult<()>
 where
     E: sqlx::Executor<'e, Database = Postgres>,
 {
+    let payload = if event.payload.is_null() {
+        None
+    } else {
+        Some(event.payload.clone())
+    };
     activity_log::insert(
         executor,
         event.building_id,
@@ -332,7 +269,7 @@ where
         event.entity_id,
         event.action.as_str(),
         event.actor,
-        Some(event.payload.clone()),
+        payload,
     )
     .await
 }
@@ -357,12 +294,7 @@ mod tests {
     fn routing_table_is_the_declared_one() {
         assert_eq!(
             routed_actions(EntityType::AllocationKey),
-            vec![
-                "allocation_key.created",
-                "allocation_key.updated",
-                "allocation_key.deleted",
-                "allocation_key.share_set",
-            ]
+            vec!["CREATE", "UPDATE", "DELETE", "SHARE_SET"]
         );
         assert_eq!(routed_actions(EntityType::Budget), vec!["CREATE", "UPDATE"]);
         assert_eq!(
@@ -398,31 +330,26 @@ mod tests {
 
     #[test]
     fn an_unrouted_couple_is_refused_not_dropped() {
-        assert!(!is_journalled(EntityType::AllocationKey, Action::Update));
-        assert!(route(EntityType::AllocationKey, Action::Update).is_empty());
+        assert!(!is_journalled(EntityType::VendorContract, Action::Delete));
+        assert!(route(EntityType::VendorContract, Action::Delete).is_empty());
     }
 
     #[test]
-    fn audit_routing_is_strict_and_activity_is_lenient() {
+    fn every_route_reaches_a_journal() {
         assert_eq!(
             route(EntityType::Budget, Action::Update),
             &[Sink::Audit][..]
         );
-        assert!(route(EntityType::Budget, Action::Update)[0].is_strict());
         assert_eq!(
             route(EntityType::Task, Action::StatusChanged),
             &[Sink::Activity][..]
         );
-        assert!(!route(EntityType::Task, Action::StatusChanged)[0].is_strict());
     }
 
     #[test]
     fn stored_strings_match_the_existing_journals() {
         assert_eq!(Action::Update.as_str(), "UPDATE");
-        assert_eq!(
-            Action::AllocationKeyShareSet.as_str(),
-            "allocation_key.share_set"
-        );
+        assert_eq!(Action::ShareSet.as_str(), "SHARE_SET");
         assert_eq!(Action::StatusChanged.as_str(), "status_changed");
         assert_eq!(EntityType::VendorContract.as_str(), "vendor_contract");
         assert_eq!(EntityType::AllocationKey.as_str(), "allocation_key");

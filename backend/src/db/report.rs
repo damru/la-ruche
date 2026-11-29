@@ -1,4 +1,4 @@
-use crate::db::activity_log::{self, ENTITY_REPORT, actions};
+use crate::db::activity_log::ENTITY_REPORT;
 use crate::domain::journal;
 use crate::errors::{AppError, AppResult};
 use chrono::{DateTime, Utc};
@@ -140,6 +140,7 @@ pub async fn create(
     // Using a plain INSERT … RETURNING id (not a CTE) so that the INSERT is never
     // committed while the subsequent enriched SELECT fails, which would save the
     // report in the DB but return a "Database error" to the caller.
+    let mut tx = pool.begin().await?;
     let row = sqlx::query(
         "INSERT INTO report (building_id, author_id, title, description, unit_id, is_anonymous) \
          VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
@@ -150,25 +151,31 @@ pub async fn create(
     .bind(&input.description)
     .bind(input.unit_id)
     .bind(input.is_anonymous)
-    .fetch_one(pool)
+    .fetch_one(&mut *tx)
     .await?;
     let id: Uuid = row.try_get("id")?;
+    journal::emit(
+        &mut *tx,
+        &journal::Event::new(
+            building_id,
+            journal::EntityType::Report,
+            id,
+            journal::Action::Created,
+            Some(author_id),
+            serde_json::Value::Null,
+            None,
+            None,
+            "db::report",
+        ),
+    )
+    .await?;
+    tx.commit().await?;
 
     // Step 2: fetch the enriched row (JOINs user_account + document_count subquery)
     // reusing the same query used by the GET endpoint.
     let row = get(pool, id, building_id)
         .await?
         .ok_or_else(|| AppError::Internal(anyhow::anyhow!("created report not found")))?;
-    activity_log::emit_best_effort(
-        pool,
-        building_id,
-        ENTITY_REPORT,
-        id,
-        actions::CREATED,
-        Some(author_id),
-        None,
-    )
-    .await;
     Ok(row)
 }
 
@@ -189,29 +196,36 @@ pub async fn update_status(
         None => return Err(AppError::NotFound),
         Some(s) => s,
     };
+    let mut tx = pool.begin().await?;
     let result = sqlx::query(
         "UPDATE report SET status = $3::text::report_status, updated_at = NOW() WHERE id = $1 AND building_id = $2",
     )
     .bind(id)
     .bind(building_id)
     .bind(status)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
     if result.rows_affected() == 0 {
         return Err(AppError::NotFound);
     }
     if old_status != status {
-        activity_log::emit_status_change_best_effort(
-            pool,
-            building_id,
-            ENTITY_REPORT,
-            id,
-            &old_status,
-            status,
-            actor_id,
+        journal::emit(
+            &mut *tx,
+            &journal::Event::new(
+                building_id,
+                journal::EntityType::Report,
+                id,
+                journal::Action::StatusChanged,
+                actor_id,
+                serde_json::json!({ "old_status": old_status, "new_status": status }),
+                None,
+                None,
+                "db::report",
+            ),
         )
-        .await;
+        .await?;
     }
+    tx.commit().await?;
     Ok(())
 }
 

@@ -1,4 +1,4 @@
-use crate::db::activity_log::{self, ENTITY_TASK, actions};
+use crate::db::activity_log::ENTITY_TASK;
 use crate::domain::journal;
 use crate::errors::AppResult;
 use chrono::{DateTime, Utc};
@@ -337,6 +337,7 @@ pub async fn create(
 ) -> AppResult<TaskRow> {
     let priority = input.priority.as_deref().unwrap_or(DEFAULT_PRIORITY);
     let contractor_name = normalize_optional_text(input.contractor_name.as_deref());
+    let mut tx = pool.begin().await?;
     let row = sqlx::query(
         r#"INSERT INTO task (building_id, title, description, priority, contract_id, contractor_id, contractor_name, assigned_to, created_by)
            VALUES ($1, $2, $3, $4::text::task_priority, $5, $6, $7, $8, $9)
@@ -357,19 +358,25 @@ pub async fn create(
     .bind(contractor_name)
     .bind(input.assigned_to)
     .bind(user_id)
-    .fetch_one(pool)
+    .fetch_one(&mut *tx)
     .await?;
     let row: TaskRow = task_row_from_query(&row)?;
-    activity_log::emit_best_effort(
-        pool,
-        building_id,
-        ENTITY_TASK,
-        row.id,
-        actions::CREATED,
-        Some(user_id),
-        None,
+    journal::emit(
+        &mut *tx,
+        &journal::Event::new(
+            building_id,
+            journal::EntityType::Task,
+            row.id,
+            journal::Action::Created,
+            Some(user_id),
+            serde_json::Value::Null,
+            None,
+            None,
+            "db::task",
+        ),
     )
-    .await;
+    .await?;
+    tx.commit().await?;
     Ok(row)
 }
 
@@ -396,6 +403,7 @@ pub async fn update_status(
     } else {
         None
     };
+    let mut tx = pool.begin().await?;
     let result = sqlx::query(
         "UPDATE task SET status = $3::text::task_status, closed_at = $4, updated_at = NOW()
          WHERE id = $1 AND building_id = $2",
@@ -404,23 +412,40 @@ pub async fn update_status(
     .bind(building_id)
     .bind(status)
     .bind(closed_at)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
     if result.rows_affected() == 0 {
         return Err(crate::errors::AppError::NotFound);
     }
     if old_status != status {
-        activity_log::emit_status_change_best_effort(
-            pool,
-            building_id,
-            ENTITY_TASK,
-            id,
-            &old_status,
-            status,
-            actor_id,
+        let (action, payload) = if status == status::CLOSED {
+            (
+                journal::Action::Closed,
+                serde_json::json!({ "old_status": old_status }),
+            )
+        } else {
+            (
+                journal::Action::StatusChanged,
+                serde_json::json!({ "old_status": old_status, "new_status": status }),
+            )
+        };
+        journal::emit(
+            &mut *tx,
+            &journal::Event::new(
+                building_id,
+                journal::EntityType::Task,
+                id,
+                action,
+                actor_id,
+                payload,
+                None,
+                None,
+                "db::task",
+            ),
         )
-        .await;
+        .await?;
     }
+    tx.commit().await?;
     Ok(())
 }
 

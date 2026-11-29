@@ -592,7 +592,7 @@ pub async fn link_to_entity(
     document_id: Uuid,
     actor_id: Option<Uuid>,
 ) -> AppResult<bool> {
-    use crate::db::activity_log::{self, ENTITY_REPORT, ENTITY_TASK, actions};
+    use crate::db::activity_log::{ENTITY_REPORT, ENTITY_TASK};
 
     let file_name = match entity_type {
         ENTITY_REPORT => {
@@ -627,33 +627,43 @@ pub async fn link_to_entity(
         return Ok(false);
     };
 
-    let (insert_sql, action) = match entity_type {
-        ENTITY_REPORT => (
-            "INSERT INTO report_document (report_id, document_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
-            actions::PHOTO_ADDED,
-        ),
-        ENTITY_TASK => (
-            "INSERT INTO task_document (task_id, document_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
-            actions::DOCUMENT_UPLOADED,
-        ),
+    let insert_sql = match entity_type {
+        ENTITY_REPORT => {
+            "INSERT INTO report_document (report_id, document_id) VALUES ($1, $2) ON CONFLICT DO NOTHING"
+        }
+        ENTITY_TASK => {
+            "INSERT INTO task_document (task_id, document_id) VALUES ($1, $2) ON CONFLICT DO NOTHING"
+        }
         _ => unreachable!(),
     };
+    let mut tx = pool.begin().await?;
     sqlx::query(insert_sql)
         .bind(entity_id)
         .bind(document_id)
-        .execute(pool)
+        .execute(&mut *tx)
         .await?;
 
-    activity_log::emit_best_effort(
-        pool,
-        building_id,
-        entity_type,
-        entity_id,
-        action,
-        actor_id,
-        Some(serde_json::json!({ "document_id": document_id, "file_name": file_name })),
+    let (entity, action) = match entity_type {
+        ENTITY_REPORT => (journal::EntityType::Report, journal::Action::PhotoAdded),
+        ENTITY_TASK => (journal::EntityType::Task, journal::Action::DocumentUploaded),
+        _ => unreachable!(),
+    };
+    journal::emit(
+        &mut *tx,
+        &journal::Event::new(
+            building_id,
+            entity,
+            entity_id,
+            action,
+            actor_id,
+            serde_json::json!({ "document_id": document_id, "file_name": file_name }),
+            None,
+            None,
+            "db::document",
+        ),
     )
-    .await;
+    .await?;
 
+    tx.commit().await?;
     Ok(true)
 }
