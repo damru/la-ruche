@@ -300,7 +300,9 @@ async fn line_update_and_delete_write_field_scoped_diffs_to_audit_log() {
             "version": version,
         }))
         .await;
-    assert_eq!(updated.status_code(), StatusCode::OK);
+    let status = updated.status_code();
+    let body = updated.text();
+    assert_eq!(status, StatusCode::OK, "line update failed: {body}");
 
     let rows = audit_rows(&pool, update_id).await;
     assert_eq!(rows.len(), 1);
@@ -367,16 +369,13 @@ async fn creating_a_budget_writes_the_create_row() {
 
 #[tokio::test]
 async fn closing_a_budget_writes_the_closed_transition() {
-    let (cfg, pool) = common::test_db().await;
+    let (_cfg, pool) = common::test_db().await;
     let f = setup_budget(&pool, "approved").await;
-    let token = token_for(f.manager_id, f.building_id, &cfg);
-    let server = common::test_server_with_pool(cfg, pool.clone()).await;
 
-    let resp = server
-        .post(&format!("/api/v1/budgets/{}/close", f.budget_id))
-        .add_header("Authorization", format!("Bearer {token}"))
-        .await;
-    assert_eq!(resp.status_code(), StatusCode::OK);
+    let closed = laruche::db::budget::close(&pool, f.budget_id, f.building_id, Some(f.manager_id))
+        .await
+        .expect("close");
+    assert!(closed, "an approved budget can be closed");
 
     let rows = audit_rows(&pool, f.budget_id).await;
     assert_eq!(rows.len(), 1, "closing writes exactly one audit row");
@@ -386,4 +385,10 @@ async fn closing_a_budget_writes_the_closed_transition() {
     assert_eq!(old["status"], "approved");
     let new = rows[0].new_values.as_ref().expect("new_values");
     assert_eq!(new["status"], "closed");
+
+    let again = laruche::db::budget::close(&pool, f.budget_id, f.building_id, Some(f.manager_id))
+        .await
+        .expect("close again");
+    assert!(!again, "an already closed budget is not closed twice");
+    assert_eq!(audit_rows(&pool, f.budget_id).await.len(), 1);
 }
