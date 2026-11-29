@@ -25,6 +25,10 @@ pub enum EntityType {
     Task,
     Report,
     UserAccount,
+    Assembly,
+    Resolution,
+    GovernanceMandate,
+    JudicialProceeding,
 }
 
 impl EntityType {
@@ -39,6 +43,10 @@ impl EntityType {
             EntityType::Task => "task",
             EntityType::Report => "report",
             EntityType::UserAccount => "user_account",
+            EntityType::Assembly => "assembly",
+            EntityType::Resolution => "resolution",
+            EntityType::GovernanceMandate => "governance_mandate",
+            EntityType::JudicialProceeding => "judicial_proceeding",
         }
     }
 
@@ -53,6 +61,10 @@ impl EntityType {
         EntityType::Task,
         EntityType::Report,
         EntityType::UserAccount,
+        EntityType::Assembly,
+        EntityType::Resolution,
+        EntityType::GovernanceMandate,
+        EntityType::JudicialProceeding,
     ];
 }
 
@@ -65,6 +77,11 @@ pub enum Action {
     Create,
     Update,
     Delete,
+    Call,
+    Start,
+    Close,
+    Vote,
+    Sign,
     ShareSet,
     Created,
     StatusChanged,
@@ -95,6 +112,11 @@ impl Action {
             Action::Create => "CREATE",
             Action::Update => "UPDATE",
             Action::Delete => "DELETE",
+            Action::Call => "CALL",
+            Action::Start => "START",
+            Action::Close => "CLOSE",
+            Action::Vote => "VOTE",
+            Action::Sign => "SIGN",
             Action::ShareSet => "SHARE_SET",
             Action::Created => "created",
             Action::StatusChanged => "status_changed",
@@ -166,6 +188,11 @@ impl Action {
         Action::Create,
         Action::Update,
         Action::Delete,
+        Action::Call,
+        Action::Start,
+        Action::Close,
+        Action::Vote,
+        Action::Sign,
         Action::ShareSet,
         Action::Created,
         Action::StatusChanged,
@@ -348,6 +375,23 @@ pub fn route(entity_type: EntityType, action: Action) -> &'static [Sink] {
         (E::UserAccount, A::Reactivate) => &[Audit],
         (E::UserAccount, A::Accept) => &[Audit],
         (E::UserAccount, A::Invite) => &[Audit],
+        (E::Assembly, A::Create) => &[Audit],
+        (E::Assembly, A::Update) => &[Audit],
+        (E::Assembly, A::Delete) => &[Audit],
+        (E::Assembly, A::Call) => &[Audit],
+        (E::Assembly, A::Start) => &[Audit],
+        (E::Assembly, A::Close) => &[Audit],
+        (E::Assembly, A::Sign) => &[Audit],
+        (E::Resolution, A::Create) => &[Audit],
+        (E::Resolution, A::Update) => &[Audit],
+        (E::Resolution, A::Delete) => &[Audit],
+        (E::Resolution, A::Vote) => &[Audit],
+        (E::GovernanceMandate, A::Create) => &[Audit],
+        (E::GovernanceMandate, A::Update) => &[Audit],
+        (E::GovernanceMandate, A::Delete) => &[Audit],
+        (E::JudicialProceeding, A::Create) => &[Audit],
+        (E::JudicialProceeding, A::Update) => &[Audit],
+        (E::JudicialProceeding, A::Delete) => &[Audit],
         _ => &[],
     }
 }
@@ -575,6 +619,24 @@ mod tests {
                 "ACCEPT",
                 "INVITE",
             ]
+        );
+        assert_eq!(
+            routed_actions(EntityType::Assembly),
+            vec![
+                "CREATE", "UPDATE", "DELETE", "CALL", "START", "CLOSE", "SIGN"
+            ]
+        );
+        assert_eq!(
+            routed_actions(EntityType::Resolution),
+            vec!["CREATE", "UPDATE", "DELETE", "VOTE"]
+        );
+        assert_eq!(
+            routed_actions(EntityType::GovernanceMandate),
+            vec!["CREATE", "UPDATE", "DELETE"]
+        );
+        assert_eq!(
+            routed_actions(EntityType::JudicialProceeding),
+            vec!["CREATE", "UPDATE", "DELETE"]
         );
     }
 

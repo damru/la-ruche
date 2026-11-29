@@ -3,7 +3,10 @@ use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::errors::{AppError, AppResult};
+use crate::{
+    domain::journal,
+    errors::{AppError, AppResult},
+};
 
 #[derive(Debug, Serialize, sqlx::FromRow)]
 pub struct GovernanceMandateRow {
@@ -157,6 +160,12 @@ pub async fn create(
         .await?;
     }
 
+    let role = input.role.clone();
+    let holder_name = input.holder_name.trim().to_string();
+    let notes = input.notes.as_deref().map(str::trim).map(str::to_string);
+
+    let mut tx = pool.begin().await?;
+
     let new_id: Uuid = sqlx::query_scalar(
         r#"INSERT INTO governance_mandate
                (building_id, role, holder_name, user_id, start_date, end_date, notes, created_by)
@@ -171,8 +180,32 @@ pub async fn create(
     .bind(input.end_date)
     .bind(input.notes.as_deref().map(str::trim))
     .bind(created_by)
-    .fetch_one(pool)
+    .fetch_one(&mut *tx)
     .await?;
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::governance_mandate",
+            building_id,
+            Some(created_by),
+            journal::EntityType::GovernanceMandate,
+            new_id,
+            journal::Action::Create,
+            None,
+            Some(serde_json::json!({
+                "role": role,
+                "holder_name": holder_name,
+                "user_id": input.user_id,
+                "start_date": input.start_date,
+                "end_date": input.end_date,
+                "notes": notes,
+            })),
+        ),
+    )
+    .await?;
+
+    tx.commit().await?;
 
     get(pool, new_id, building_id)
         .await?
@@ -184,6 +217,7 @@ pub async fn update(
     id: Uuid,
     building_id: Uuid,
     input: UpdateMandateInput,
+    actor_id: Option<Uuid>,
 ) -> AppResult<Option<GovernanceMandateRow>> {
     validate_payload(
         &input.role,
@@ -192,13 +226,46 @@ pub async fn update(
         input.end_date,
     )?;
 
-    if get(pool, id, building_id).await?.is_none() {
+    let mut tx = pool.begin().await?;
+
+    let before = sqlx::query_as::<
+        _,
+        (
+            String,
+            String,
+            Option<Uuid>,
+            NaiveDate,
+            Option<NaiveDate>,
+            Option<String>,
+        ),
+    >(
+        "SELECT role::text, holder_name, user_id, start_date, end_date, notes \
+         FROM governance_mandate WHERE id = $1 AND building_id = $2 FOR UPDATE",
+    )
+    .bind(id)
+    .bind(building_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+
+    let Some((
+        before_role,
+        before_holder_name,
+        before_user_id,
+        before_start_date,
+        before_end_date,
+        before_notes,
+    )) = before
+    else {
         return Ok(None);
-    }
+    };
 
     if input.role == ROLE_SYNDIC {
         assert_no_syndic_overlap(pool, building_id, id, input.start_date, input.end_date).await?;
     }
+
+    let role = input.role.clone();
+    let holder_name = input.holder_name.trim().to_string();
+    let notes = input.notes.as_deref().map(str::trim).map(str::to_string);
 
     sqlx::query(
         r#"UPDATE governance_mandate SET
@@ -219,19 +286,94 @@ pub async fn update(
     .bind(input.start_date)
     .bind(input.end_date)
     .bind(input.notes.as_deref().map(str::trim))
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::governance_mandate",
+            building_id,
+            actor_id,
+            journal::EntityType::GovernanceMandate,
+            id,
+            journal::Action::Update,
+            Some(serde_json::json!({
+                "role": before_role,
+                "holder_name": before_holder_name,
+                "user_id": before_user_id,
+                "start_date": before_start_date,
+                "end_date": before_end_date,
+                "notes": before_notes,
+            })),
+            Some(serde_json::json!({
+                "role": role,
+                "holder_name": holder_name,
+                "user_id": input.user_id,
+                "start_date": input.start_date,
+                "end_date": input.end_date,
+                "notes": notes,
+            })),
+        ),
+    )
+    .await?;
+
+    tx.commit().await?;
 
     get(pool, id, building_id).await
 }
 
-pub async fn delete(pool: &PgPool, id: Uuid, building_id: Uuid) -> AppResult<bool> {
+pub async fn delete(
+    pool: &PgPool,
+    id: Uuid,
+    building_id: Uuid,
+    actor_id: Option<Uuid>,
+) -> AppResult<bool> {
+    let mut tx = pool.begin().await?;
+
+    let before: Option<(String, String)> = sqlx::query_as(
+        "SELECT role::text, holder_name FROM governance_mandate \
+         WHERE id = $1 AND building_id = $2 FOR UPDATE",
+    )
+    .bind(id)
+    .bind(building_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+
+    let Some((role, holder_name)) = before else {
+        return Ok(false);
+    };
+
     let result = sqlx::query("DELETE FROM governance_mandate WHERE id = $1 AND building_id = $2")
         .bind(id)
         .bind(building_id)
-        .execute(pool)
+        .execute(&mut *tx)
         .await?;
-    Ok(result.rows_affected() > 0)
+
+    let deleted = result.rows_affected();
+
+    if deleted > 0 {
+        journal::emit(
+            &mut *tx,
+            &journal::Event::audit(
+                "db::governance_mandate",
+                building_id,
+                actor_id,
+                journal::EntityType::GovernanceMandate,
+                id,
+                journal::Action::Delete,
+                Some(serde_json::json!({
+                    "role": role,
+                    "holder_name": holder_name,
+                })),
+                None,
+            ),
+        )
+        .await?;
+    }
+
+    tx.commit().await?;
+    Ok(deleted > 0)
 }
 
 /// Holder name of the currently-active syndic mandate (role='syndic', already

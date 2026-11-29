@@ -3,7 +3,10 @@ use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::errors::{AppError, AppResult};
+use crate::{
+    domain::journal,
+    errors::{AppError, AppResult},
+};
 
 #[derive(Debug, Serialize, sqlx::FromRow)]
 pub struct JudicialProceedingRow {
@@ -188,6 +191,23 @@ pub async fn create(
         None,
     )?;
 
+    let proceeding_type = input.proceeding_type.clone();
+    let subject = input.subject.trim().to_string();
+    let claimant = input.claimant.trim().to_string();
+    let defendant = input.defendant.trim().to_string();
+    let jurisdiction = input
+        .jurisdiction
+        .as_deref()
+        .map(str::trim)
+        .map(str::to_string);
+    let case_reference = input
+        .case_reference
+        .as_deref()
+        .map(str::trim)
+        .map(str::to_string);
+
+    let mut tx = pool.begin().await?;
+
     let new_id: Uuid = sqlx::query_scalar(
         r#"INSERT INTO judicial_proceeding
                (building_id, proceeding_type, subject, claimant, defendant,
@@ -204,8 +224,33 @@ pub async fn create(
     .bind(input.case_reference.as_deref().map(str::trim))
     .bind(input.opened_at)
     .bind(created_by)
-    .fetch_one(pool)
+    .fetch_one(&mut *tx)
     .await?;
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::judicial_proceeding",
+            building_id,
+            Some(created_by),
+            journal::EntityType::JudicialProceeding,
+            new_id,
+            journal::Action::Create,
+            None,
+            Some(serde_json::json!({
+                "proceeding_type": proceeding_type,
+                "subject": subject,
+                "claimant": claimant,
+                "defendant": defendant,
+                "jurisdiction": jurisdiction,
+                "case_reference": case_reference,
+                "opened_at": input.opened_at,
+            })),
+        ),
+    )
+    .await?;
+
+    tx.commit().await?;
 
     get(pool, new_id, building_id)
         .await?
@@ -217,6 +262,7 @@ pub async fn update(
     id: Uuid,
     building_id: Uuid,
     input: UpdateProceedingInput,
+    actor_id: Option<Uuid>,
 ) -> AppResult<Option<JudicialProceedingRow>> {
     validate_payload(
         &input.proceeding_type,
@@ -227,6 +273,64 @@ pub async fn update(
         input.opened_at,
         input.closed_at,
     )?;
+
+    let mut tx = pool.begin().await?;
+
+    type Before = (
+        String,
+        String,
+        String,
+        String,
+        String,
+        Option<String>,
+        Option<String>,
+        NaiveDate,
+        NaiveDate,
+        Option<String>,
+    );
+
+    let before: Option<Before> = sqlx::query_as(
+        "SELECT proceeding_type::text, status::text, subject, claimant, defendant, \
+                jurisdiction, case_reference, opened_at, closed_at, outcome \
+         FROM judicial_proceeding WHERE id = $1 AND building_id = $2 FOR UPDATE",
+    )
+    .bind(id)
+    .bind(building_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+
+    let Some((
+        before_proceeding_type,
+        before_status,
+        before_subject,
+        before_claimant,
+        before_defendant,
+        before_jurisdiction,
+        before_case_reference,
+        before_opened_at,
+        before_closed_at,
+        before_outcome,
+    )) = before
+    else {
+        return Ok(None);
+    };
+
+    let proceeding_type = input.proceeding_type.clone();
+    let status = input.status.clone();
+    let subject = input.subject.trim().to_string();
+    let claimant = input.claimant.trim().to_string();
+    let defendant = input.defendant.trim().to_string();
+    let jurisdiction = input
+        .jurisdiction
+        .as_deref()
+        .map(str::trim)
+        .map(str::to_string);
+    let case_reference = input
+        .case_reference
+        .as_deref()
+        .map(str::trim)
+        .map(str::to_string);
+    let outcome = input.outcome.as_deref().map(str::trim).map(str::to_string);
 
     let result = sqlx::query(
         r#"UPDATE judicial_proceeding SET
@@ -255,22 +359,106 @@ pub async fn update(
     .bind(input.opened_at)
     .bind(input.closed_at)
     .bind(input.outcome.as_deref().map(str::trim))
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
 
     if result.rows_affected() == 0 {
         return Ok(None);
     }
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::judicial_proceeding",
+            building_id,
+            actor_id,
+            journal::EntityType::JudicialProceeding,
+            id,
+            journal::Action::Update,
+            Some(serde_json::json!({
+                "proceeding_type": before_proceeding_type,
+                "status": before_status,
+                "subject": before_subject,
+                "claimant": before_claimant,
+                "defendant": before_defendant,
+                "jurisdiction": before_jurisdiction,
+                "case_reference": before_case_reference,
+                "opened_at": before_opened_at,
+                "closed_at": before_closed_at,
+                "outcome": before_outcome,
+            })),
+            Some(serde_json::json!({
+                "proceeding_type": proceeding_type,
+                "status": status,
+                "subject": subject,
+                "claimant": claimant,
+                "defendant": defendant,
+                "jurisdiction": jurisdiction,
+                "case_reference": case_reference,
+                "opened_at": input.opened_at,
+                "closed_at": input.closed_at,
+                "outcome": outcome,
+            })),
+        ),
+    )
+    .await?;
+
+    tx.commit().await?;
+
     get(pool, id, building_id).await
 }
 
-pub async fn delete(pool: &PgPool, id: Uuid, building_id: Uuid) -> AppResult<bool> {
+pub async fn delete(
+    pool: &PgPool,
+    id: Uuid,
+    building_id: Uuid,
+    actor_id: Option<Uuid>,
+) -> AppResult<bool> {
+    let mut tx = pool.begin().await?;
+
+    let before: Option<(String, String)> = sqlx::query_as(
+        "SELECT proceeding_type::text, subject FROM judicial_proceeding \
+         WHERE id = $1 AND building_id = $2 FOR UPDATE",
+    )
+    .bind(id)
+    .bind(building_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+
+    let Some((proceeding_type, subject)) = before else {
+        return Ok(false);
+    };
+
     let result = sqlx::query("DELETE FROM judicial_proceeding WHERE id = $1 AND building_id = $2")
         .bind(id)
         .bind(building_id)
-        .execute(pool)
+        .execute(&mut *tx)
         .await?;
-    Ok(result.rows_affected() > 0)
+
+    let deleted = result.rows_affected();
+
+    if deleted > 0 {
+        journal::emit(
+            &mut *tx,
+            &journal::Event::audit(
+                "db::judicial_proceeding",
+                building_id,
+                actor_id,
+                journal::EntityType::JudicialProceeding,
+                id,
+                journal::Action::Delete,
+                Some(serde_json::json!({
+                    "proceeding_type": proceeding_type,
+                    "subject": subject,
+                })),
+                None,
+            ),
+        )
+        .await?;
+    }
+
+    tx.commit().await?;
+    Ok(deleted > 0)
 }
 
 #[cfg(test)]
