@@ -6,7 +6,6 @@
 //! new sink; moving a couple to another journal is one line in [`route`],
 //! never an edit in a call site.
 
-use chrono::{DateTime, Utc};
 use serde_json::Value;
 use sqlx::{PgConnection, Postgres};
 use uuid::Uuid;
@@ -122,19 +121,17 @@ pub enum Sink {
 /// One captured event, before dispatch.
 #[derive(Debug, Clone)]
 pub struct Event {
-    pub event_id: Uuid,
-    pub occurred_at: DateTime<Utc>,
     pub building_id: Uuid,
     pub actor: Option<Uuid>,
     pub entity_type: EntityType,
     pub entity_id: Uuid,
     pub action: Action,
-    /// Projection payload (`activity_log.payload`), never a secret.
-    pub payload: Value,
+    /// Projection payload (`activity_log.payload`). Redacted by [`redact`]
+    /// before it reaches the sink, so a token can never land in a journal.
+    pub payload: Option<Value>,
     /// Probative diff (`audit_log.old_values` / `new_values`).
     pub old_values: Option<Value>,
     pub new_values: Option<Value>,
-    pub correlation_id: Uuid,
     pub source: &'static str,
 }
 
@@ -146,14 +143,12 @@ impl Event {
         entity_id: Uuid,
         action: Action,
         actor: Option<Uuid>,
-        payload: Value,
+        payload: Option<Value>,
         old_values: Option<Value>,
         new_values: Option<Value>,
         source: &'static str,
     ) -> Self {
         Self {
-            event_id: Uuid::new_v4(),
-            occurred_at: Utc::now(),
             building_id,
             actor,
             entity_type,
@@ -162,7 +157,6 @@ impl Event {
             payload,
             old_values,
             new_values,
-            correlation_id: Uuid::new_v4(),
             source,
         }
     }
@@ -233,6 +227,37 @@ pub async fn emit(conn: &mut PgConnection, event: &Event) -> AppResult<()> {
     Ok(())
 }
 
+/// Masks the values of the keys that must never reach a journal, at any depth.
+pub fn redact(payload: Value) -> Value {
+    const SECRET_KEYS: &[&str] = &[
+        "token",
+        "vendor_token",
+        "access_token",
+        "refresh_token",
+        "secret",
+        "password",
+        "api_key",
+    ];
+    match payload {
+        Value::Object(map) => Value::Object(
+            map.into_iter()
+                .map(|(key, value)| {
+                    if SECRET_KEYS
+                        .iter()
+                        .any(|secret| key.eq_ignore_ascii_case(secret))
+                    {
+                        (key, Value::String("[REDACTED]".into()))
+                    } else {
+                        (key, redact(value))
+                    }
+                })
+                .collect(),
+        ),
+        Value::Array(items) => Value::Array(items.into_iter().map(redact).collect()),
+        other => other,
+    }
+}
+
 async fn write_audit<'e, E>(executor: E, event: &Event) -> AppResult<()>
 where
     E: sqlx::Executor<'e, Database = Postgres>,
@@ -257,11 +282,7 @@ async fn write_activity<'e, E>(executor: E, event: &Event) -> AppResult<()>
 where
     E: sqlx::Executor<'e, Database = Postgres>,
 {
-    let payload = if event.payload.is_null() {
-        None
-    } else {
-        Some(event.payload.clone())
-    };
+    let payload = event.payload.clone().map(redact);
     activity_log::insert(
         executor,
         event.building_id,
@@ -344,6 +365,20 @@ mod tests {
             route(EntityType::Task, Action::StatusChanged),
             &[Sink::Activity][..]
         );
+    }
+
+    #[test]
+    fn redact_masks_secret_keys_at_any_depth() {
+        let payload = serde_json::json!({
+            "vendor_token": "abc",
+            "nested": { "password": "p", "ok": 1 },
+            "list": [{ "api_key": "k" }],
+        });
+        let redacted = redact(payload);
+        assert_eq!(redacted["vendor_token"], "[REDACTED]");
+        assert_eq!(redacted["nested"]["password"], "[REDACTED]");
+        assert_eq!(redacted["nested"]["ok"], 1);
+        assert_eq!(redacted["list"][0]["api_key"], "[REDACTED]");
     }
 
     #[test]

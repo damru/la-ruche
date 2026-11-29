@@ -94,7 +94,7 @@ pub async fn create(
             row.id,
             journal::Action::Create,
             Some(user_id),
-            serde_json::json!({}),
+            None,
             None,
             Some(serde_json::json!({
                 "name": row.name,
@@ -160,7 +160,7 @@ pub async fn update(
             row.id,
             journal::Action::Update,
             Some(user_id),
-            serde_json::json!({}),
+            None,
             Some(serde_json::json!({
                 "name": before.name,
                 "description": before.description,
@@ -258,7 +258,7 @@ pub async fn delete(
             id,
             journal::Action::Delete,
             Some(user_id),
-            serde_json::json!({}),
+            None,
             Some(serde_json::json!({
                 "name": key.name,
                 "description": key.description,
@@ -483,7 +483,7 @@ pub async fn set_share(
             key_id,
             journal::Action::ShareSet,
             Some(user_id),
-            serde_json::json!({}),
+            None,
             Some(serde_json::json!({ "unit_id": unit_id, "share_value": current })),
             Some(serde_json::json!({
                 "unit_id": unit_id,

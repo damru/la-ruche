@@ -565,7 +565,7 @@ pub async fn create_rectificatif(
             rectificatif.id,
             journal::Action::Create,
             Some(user_id),
-            serde_json::json!({}),
+            None,
             None,
             Some(serde_json::json!({
                 "status": budget_status::DRAFT,
@@ -663,7 +663,7 @@ pub async fn approve(
                 parent_id,
                 journal::Action::Update,
                 Some(user_id),
-                serde_json::json!({}),
+                None,
                 Some(serde_json::json!({ "status": budget_status::APPROVED })),
                 Some(serde_json::json!({ "status": budget_status::CLOSED })),
                 "db::budget",
@@ -695,7 +695,7 @@ pub async fn approve(
                     line_id,
                     journal::Action::Update,
                     Some(user_id),
-                    serde_json::json!({}),
+                    None,
                     Some(serde_json::json!({ "valid_to": null })),
                     Some(serde_json::json!({ "valid_to": "CURRENT_DATE" })),
                     "db::budget",
@@ -738,7 +738,7 @@ pub async fn approve(
             budget_id,
             journal::Action::Update,
             Some(user_id),
-            serde_json::json!({}),
+            None,
             Some(serde_json::json!({ "status": budget_status::DRAFT })),
             Some(serde_json::json!({
                 "status": budget_status::APPROVED,
@@ -920,7 +920,7 @@ pub async fn update_line(
             line_id,
             journal::Action::Update,
             Some(user_id),
-            serde_json::json!({}),
+            None,
             Some(serde_json::json!({
                 "label": before.label,
                 "key_id": before.key_id,
@@ -982,7 +982,7 @@ pub async fn delete_line(
             line_id,
             journal::Action::Delete,
             Some(user_id),
-            serde_json::json!({}),
+            None,
             Some(serde_json::json!({
                 "label": before.label,
                 "key_id": before.key_id,

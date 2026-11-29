@@ -369,7 +369,7 @@ pub async fn create(
             row.id,
             journal::Action::Created,
             Some(user_id),
-            serde_json::Value::Null,
+            None,
             None,
             None,
             "db::task",
@@ -421,12 +421,12 @@ pub async fn update_status(
         let (action, payload) = if status == status::CLOSED {
             (
                 journal::Action::Closed,
-                serde_json::json!({ "old_status": old_status }),
+                Some(serde_json::json!({ "old_status": old_status })),
             )
         } else {
             (
                 journal::Action::StatusChanged,
-                serde_json::json!({ "old_status": old_status, "new_status": status }),
+                Some(serde_json::json!({ "old_status": old_status, "new_status": status })),
             )
         };
         journal::emit(
@@ -498,7 +498,7 @@ pub async fn generate_token(
             id,
             journal::Action::VendorLinkGenerated,
             actor_id,
-            serde_json::json!({ "expires_at": expires_at }),
+            Some(serde_json::json!({ "expires_at": expires_at })),
             None,
             None,
             "db::task",
@@ -514,7 +514,7 @@ pub async fn generate_token(
                 id,
                 journal::Action::StatusChanged,
                 actor_id,
-                serde_json::json!({ "old_status": old_status, "new_status": status::AWAITING_VENDOR }),
+                Some(serde_json::json!({ "old_status": old_status, "new_status": status::AWAITING_VENDOR })),
                 None,
                 None,
                 "db::task",
@@ -648,7 +648,7 @@ pub async fn cancel(
             id,
             journal::Action::StatusChanged,
             actor_id,
-            serde_json::json!({ "old_status": old_status, "new_status": status::CANCELLED }),
+            Some(serde_json::json!({ "old_status": old_status, "new_status": status::CANCELLED })),
             None,
             None,
             "db::task",
@@ -675,10 +675,10 @@ async fn emit_assignee_changed(
             task_id,
             journal::Action::AssigneeChanged,
             actor_id,
-            serde_json::json!({
+            Some(serde_json::json!({
                 "old_assignee_id": old_assignee,
                 "new_assignee_id": new_assignee,
-            }),
+            })),
             None,
             None,
             "db::task",
@@ -703,10 +703,10 @@ async fn emit_contractor_assigned(
             task_id,
             journal::Action::ContractorAssigned,
             actor_id,
-            serde_json::json!({
+            Some(serde_json::json!({
                 "contractor_id": contractor_id,
                 "contractor_name": contractor_name,
-            }),
+            })),
             None,
             None,
             "db::task",
@@ -756,7 +756,9 @@ pub async fn reopen(
             id,
             journal::Action::StatusChanged,
             actor_id,
-            serde_json::json!({ "old_status": old_status, "new_status": status::IN_PROGRESS }),
+            Some(
+                serde_json::json!({ "old_status": old_status, "new_status": status::IN_PROGRESS }),
+            ),
             None,
             None,
             "db::task",
@@ -871,7 +873,7 @@ pub async fn update_fields(
                     id,
                     journal::Action::Closed,
                     Some(actor_user_id),
-                    serde_json::json!({ "old_status": current_status }),
+                    Some(serde_json::json!({ "old_status": current_status })),
                     None,
                     None,
                     "db::task",
@@ -887,7 +889,7 @@ pub async fn update_fields(
                     id,
                     journal::Action::StatusChanged,
                     Some(actor_user_id),
-                    serde_json::json!({ "old_status": current_status, "new_status": new_status }),
+                    Some(serde_json::json!({ "old_status": current_status, "new_status": new_status })),
                     None,
                     None,
                     "db::task",
@@ -997,7 +999,9 @@ pub async fn take_back(
             id,
             journal::Action::StatusChanged,
             actor_id,
-            serde_json::json!({ "old_status": old_status, "new_status": status::IN_PROGRESS }),
+            Some(
+                serde_json::json!({ "old_status": old_status, "new_status": status::IN_PROGRESS }),
+            ),
             None,
             None,
             "db::task",
@@ -1181,7 +1185,7 @@ pub async fn create_submission(
             task_id,
             journal::Action::VendorSubmissionReceived,
             None,
-            serde_json::json!({ "submission_id": submission_id }),
+            Some(serde_json::json!({ "submission_id": submission_id })),
             None,
             None,
             "db::task",
