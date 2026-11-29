@@ -3,7 +3,7 @@ use serde::Serialize;
 use sqlx::{PgPool, Postgres};
 use uuid::Uuid;
 
-use crate::db::audit::{self, NewAuditEntry, entity_type};
+use crate::domain::journal;
 
 /// `allocation_key_type` values (PG enum `allocation_key_type`).
 pub mod key_type {
@@ -86,21 +86,23 @@ pub async fn create(
     .fetch_one(&mut *tx)
     .await?;
 
-    audit::insert(
+    journal::emit(
         &mut *tx,
-        NewAuditEntry {
+        &journal::Event::new(
             building_id,
-            entity_type: entity_type::ALLOCATION_KEY,
-            entity_id: row.id,
-            operation: "allocation_key.created",
-            changed_by: Some(user_id),
-            old_values: None,
-            new_values: Some(serde_json::json!({
+            journal::EntityType::AllocationKey,
+            row.id,
+            journal::Action::AllocationKeyCreated,
+            Some(user_id),
+            serde_json::json!({}),
+            None,
+            Some(serde_json::json!({
                 "name": row.name,
                 "description": row.description,
                 "justification": justification,
             })),
-        },
+            "db::allocation_key",
+        ),
     )
     .await?;
 
@@ -150,24 +152,26 @@ pub async fn update(
         None => return Ok(None),
     };
 
-    audit::insert(
+    journal::emit(
         &mut *tx,
-        NewAuditEntry {
+        &journal::Event::new(
             building_id,
-            entity_type: entity_type::ALLOCATION_KEY,
-            entity_id: row.id,
-            operation: "allocation_key.updated",
-            changed_by: Some(user_id),
-            old_values: Some(serde_json::json!({
+            journal::EntityType::AllocationKey,
+            row.id,
+            journal::Action::AllocationKeyUpdated,
+            Some(user_id),
+            serde_json::json!({}),
+            Some(serde_json::json!({
                 "name": before.name,
                 "description": before.description,
             })),
-            new_values: Some(serde_json::json!({
+            Some(serde_json::json!({
                 "name": row.name,
                 "description": row.description,
                 "justification": justification,
             })),
-        },
+            "db::allocation_key",
+        ),
     )
     .await?;
 
@@ -246,21 +250,23 @@ pub async fn delete(
         return Ok(false);
     }
 
-    audit::insert(
+    journal::emit(
         &mut *tx,
-        NewAuditEntry {
+        &journal::Event::new(
             building_id,
-            entity_type: entity_type::ALLOCATION_KEY,
-            entity_id: id,
-            operation: "allocation_key.deleted",
-            changed_by: Some(user_id),
-            old_values: Some(serde_json::json!({
+            journal::EntityType::AllocationKey,
+            id,
+            journal::Action::AllocationKeyDeleted,
+            Some(user_id),
+            serde_json::json!({}),
+            Some(serde_json::json!({
                 "name": key.name,
                 "description": key.description,
                 "justification": justification,
             })),
-            new_values: None,
-        },
+            None,
+            "db::allocation_key",
+        ),
     )
     .await?;
 
@@ -469,21 +475,23 @@ pub async fn set_share(
     .execute(&mut *tx)
     .await?;
 
-    audit::insert(
+    journal::emit(
         &mut *tx,
-        NewAuditEntry {
+        &journal::Event::new(
             building_id,
-            entity_type: entity_type::ALLOCATION_KEY,
-            entity_id: key_id,
-            operation: "allocation_key.share_set",
-            changed_by: Some(user_id),
-            old_values: Some(serde_json::json!({ "unit_id": unit_id, "share_value": current })),
-            new_values: Some(serde_json::json!({
+            journal::EntityType::AllocationKey,
+            key_id,
+            journal::Action::AllocationKeyShareSet,
+            Some(user_id),
+            serde_json::json!({}),
+            Some(serde_json::json!({ "unit_id": unit_id, "share_value": current })),
+            Some(serde_json::json!({
                 "unit_id": unit_id,
                 "share_value": share_value,
                 "justification": justification,
             })),
-        },
+            "db::allocation_key",
+        ),
     )
     .await?;
 

@@ -5,7 +5,7 @@ use sqlx::types::Decimal;
 use std::collections::HashMap;
 use uuid::Uuid;
 
-use crate::db::audit::{self, NewAuditEntry, entity_type, operation};
+use crate::domain::journal;
 
 /// `budget_status` values (PG enum `budget_status`).
 pub mod budget_status {
@@ -557,22 +557,24 @@ pub async fn create_rectificatif(
     .await
     .map_err(map_budget_constraint)?;
 
-    audit::insert(
+    journal::emit(
         &mut *tx,
-        NewAuditEntry {
+        &journal::Event::new(
             building_id,
-            entity_type: entity_type::BUDGET,
-            entity_id: rectificatif.id,
-            operation: operation::CREATE,
-            changed_by: Some(user_id),
-            old_values: None,
-            new_values: Some(serde_json::json!({
+            journal::EntityType::Budget,
+            rectificatif.id,
+            journal::Action::Create,
+            Some(user_id),
+            serde_json::json!({}),
+            None,
+            Some(serde_json::json!({
                 "status": budget_status::DRAFT,
                 "parent_budget_id": original_budget_id,
                 "fiscal_year": original.fiscal_year,
                 "rectificatif_version": next_rectificatif_version,
             })),
-        },
+            "db::budget",
+        ),
     )
     .await?;
 
@@ -653,17 +655,19 @@ pub async fn approve(
         .execute(&mut *tx)
         .await?;
 
-        audit::insert(
+        journal::emit(
             &mut *tx,
-            NewAuditEntry {
+            &journal::Event::new(
                 building_id,
-                entity_type: entity_type::BUDGET,
-                entity_id: parent_id,
-                operation: operation::UPDATE,
-                changed_by: Some(user_id),
-                old_values: Some(serde_json::json!({ "status": budget_status::APPROVED })),
-                new_values: Some(serde_json::json!({ "status": budget_status::CLOSED })),
-            },
+                journal::EntityType::Budget,
+                parent_id,
+                journal::Action::Update,
+                Some(user_id),
+                serde_json::json!({}),
+                Some(serde_json::json!({ "status": budget_status::APPROVED })),
+                Some(serde_json::json!({ "status": budget_status::CLOSED })),
+                "db::budget",
+            ),
         )
         .await?;
 
@@ -683,17 +687,19 @@ pub async fn approve(
         .map_err(map_budget_constraint)?;
 
         for line_id in closed_line_ids {
-            audit::insert(
+            journal::emit(
                 &mut *tx,
-                NewAuditEntry {
+                &journal::Event::new(
                     building_id,
-                    entity_type: entity_type::BUDGET_LINE,
-                    entity_id: line_id,
-                    operation: operation::UPDATE,
-                    changed_by: Some(user_id),
-                    old_values: Some(serde_json::json!({ "valid_to": null })),
-                    new_values: Some(serde_json::json!({ "valid_to": "CURRENT_DATE" })),
-                },
+                    journal::EntityType::BudgetLine,
+                    line_id,
+                    journal::Action::Update,
+                    Some(user_id),
+                    serde_json::json!({}),
+                    Some(serde_json::json!({ "valid_to": null })),
+                    Some(serde_json::json!({ "valid_to": "CURRENT_DATE" })),
+                    "db::budget",
+                ),
             )
             .await?;
         }
@@ -724,20 +730,22 @@ pub async fn approve(
     .await
     .map_err(map_budget_constraint)?;
 
-    audit::insert(
+    journal::emit(
         &mut *tx,
-        NewAuditEntry {
+        &journal::Event::new(
             building_id,
-            entity_type: entity_type::BUDGET,
-            entity_id: budget_id,
-            operation: operation::UPDATE,
-            changed_by: Some(user_id),
-            old_values: Some(serde_json::json!({ "status": budget_status::DRAFT })),
-            new_values: Some(serde_json::json!({
+            journal::EntityType::Budget,
+            budget_id,
+            journal::Action::Update,
+            Some(user_id),
+            serde_json::json!({}),
+            Some(serde_json::json!({ "status": budget_status::DRAFT })),
+            Some(serde_json::json!({
                 "status": budget_status::APPROVED,
                 "approval_meeting_id": approval_meeting_id,
             })),
-        },
+            "db::budget",
+        ),
     )
     .await?;
 
@@ -904,27 +912,29 @@ pub async fn update_line(
     .map_err(map_budget_constraint)?
     .ok_or_else(|| crate::errors::AppError::conflict_code("errors.budget_line.version_mismatch"))?;
 
-    audit::insert(
+    journal::emit(
         &mut *tx,
-        NewAuditEntry {
+        &journal::Event::new(
             building_id,
-            entity_type: entity_type::BUDGET_LINE,
-            entity_id: line_id,
-            operation: operation::UPDATE,
-            changed_by: Some(user_id),
-            old_values: Some(serde_json::json!({
+            journal::EntityType::BudgetLine,
+            line_id,
+            journal::Action::Update,
+            Some(user_id),
+            serde_json::json!({}),
+            Some(serde_json::json!({
                 "label": before.label,
                 "key_id": before.key_id,
                 "budgeted_amount": before.budgeted_amount.to_string(),
                 "account_code": before.account_code,
             })),
-            new_values: Some(serde_json::json!({
+            Some(serde_json::json!({
                 "label": after.label,
                 "key_id": after.key_id,
                 "budgeted_amount": after.budgeted_amount.to_string(),
                 "account_code": after.account_code,
             })),
-        },
+            "db::budget",
+        ),
     )
     .await?;
 
@@ -964,22 +974,24 @@ pub async fn delete_line(
     .execute(&mut *tx)
     .await?;
 
-    audit::insert(
+    journal::emit(
         &mut *tx,
-        NewAuditEntry {
+        &journal::Event::new(
             building_id,
-            entity_type: entity_type::BUDGET_LINE,
-            entity_id: line_id,
-            operation: operation::DELETE,
-            changed_by: Some(user_id),
-            old_values: Some(serde_json::json!({
+            journal::EntityType::BudgetLine,
+            line_id,
+            journal::Action::Delete,
+            Some(user_id),
+            serde_json::json!({}),
+            Some(serde_json::json!({
                 "label": before.label,
                 "key_id": before.key_id,
                 "budgeted_amount": before.budgeted_amount.to_string(),
                 "account_code": before.account_code,
             })),
-            new_values: None,
-        },
+            None,
+            "db::budget",
+        ),
     )
     .await?;
 

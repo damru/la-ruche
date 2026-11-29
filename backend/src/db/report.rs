@@ -1,4 +1,5 @@
-use crate::db::activity_log::{self, ENTITY_REPORT, ENTITY_TASK, actions};
+use crate::db::activity_log::{self, ENTITY_REPORT, actions};
+use crate::domain::journal;
 use crate::errors::{AppError, AppResult};
 use chrono::{DateTime, Utc};
 use serde::Serialize;
@@ -299,24 +300,34 @@ pub async fn convert_to_task(
     .await?;
 
     // Lifecycle events join the same transaction as the conversion.
-    activity_log::insert(
+    journal::emit(
         &mut *tx,
-        building_id,
-        ENTITY_REPORT,
-        report_id,
-        actions::CONVERTED_TO_TASK,
-        Some(created_by),
-        Some(serde_json::json!({ "task_id": task_id })),
+        &journal::Event::new(
+            building_id,
+            journal::EntityType::Report,
+            report_id,
+            journal::Action::ConvertedToTask,
+            Some(created_by),
+            serde_json::json!({ "task_id": task_id }),
+            None,
+            None,
+            "db::report",
+        ),
     )
     .await?;
-    activity_log::insert(
+    journal::emit(
         &mut *tx,
-        building_id,
-        ENTITY_TASK,
-        task_id,
-        actions::CREATED,
-        Some(created_by),
-        Some(serde_json::json!({ "source_report_id": report_id })),
+        &journal::Event::new(
+            building_id,
+            journal::EntityType::Task,
+            task_id,
+            journal::Action::Created,
+            Some(created_by),
+            serde_json::json!({ "source_report_id": report_id }),
+            None,
+            None,
+            "db::report",
+        ),
     )
     .await?;
 
@@ -355,14 +366,19 @@ pub async fn close_linked_to_task(
     if result.rows_affected() > 0
         && let Some((report_id, old_status)) = old
     {
-        activity_log::emit_status_change(
+        journal::emit(
             &mut *conn,
-            building_id,
-            ENTITY_REPORT,
-            report_id,
-            &old_status,
-            STATUS_CLOSED,
-            actor_id,
+            &journal::Event::new(
+                building_id,
+                journal::EntityType::Report,
+                report_id,
+                journal::Action::StatusChanged,
+                actor_id,
+                serde_json::json!({ "old_status": old_status, "new_status": STATUS_CLOSED }),
+                None,
+                None,
+                "db::report",
+            ),
         )
         .await?;
     }

@@ -1,3 +1,4 @@
+use crate::domain::journal;
 use crate::errors::{AppError, AppResult};
 use chrono::{DateTime, Utc};
 use serde::Serialize;
@@ -307,17 +308,19 @@ pub async fn create_version(
     .execute(&mut *tx)
     .await?;
 
-    crate::db::audit::insert(
+    journal::emit(
         &mut *tx,
-        crate::db::audit::NewAuditEntry {
+        &journal::Event::new(
             building_id,
-            entity_type: crate::db::audit::entity_type::DOCUMENT,
-            entity_id: row.id,
-            operation: crate::db::audit::operation::UPDATE,
-            changed_by: Some(user_id),
-            old_values: Some(serde_json::json!({ "id": supersedes_id })),
-            new_values: Some(serde_json::json!({ "id": row.id, "reason": reason })),
-        },
+            journal::EntityType::Document,
+            row.id,
+            journal::Action::Update,
+            Some(user_id),
+            serde_json::json!({}),
+            Some(serde_json::json!({ "id": supersedes_id })),
+            Some(serde_json::json!({ "id": row.id, "reason": reason })),
+            "db::document",
+        ),
     )
     .await?;
 

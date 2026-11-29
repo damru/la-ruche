@@ -1,3 +1,5 @@
+#![allow(clippy::explicit_auto_deref)] // journal::emit takes &mut PgConnection; `&mut *tx` is the only form valid for both PgConnection and Transaction callers
+
 pub mod accounting_code;
 pub mod activity_log;
 pub mod allocation_key;
