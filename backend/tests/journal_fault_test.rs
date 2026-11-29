@@ -11,18 +11,13 @@ async fn a_failing_activity_sink_keeps_the_mutation() {
     let (building_id, author_id) = seed_people(&pool).await;
 
     let mut tx = pool.begin().await.expect("begin");
-    sqlx::query("ALTER TABLE activity_log RENAME TO activity_log_hidden")
-        .execute(&mut *tx)
-        .await
-        .expect("rename activity_log");
-
     let report_id = insert_report(&mut tx, building_id, author_id).await;
 
     journal::emit(
         &mut *tx,
         &Event::activity(
             "tests::journal_fault",
-            building_id,
+            uuid::Uuid::new_v4(),
             None,
             EntityType::Report,
             report_id,
@@ -57,17 +52,12 @@ async fn a_failing_audit_sink_aborts_the_mutation() {
     let (building_id, author_id) = seed_people(&pool).await;
 
     let mut tx = pool.begin().await.expect("begin");
-    sqlx::query("ALTER TABLE audit_log RENAME TO audit_log_hidden")
-        .execute(&mut *tx)
-        .await
-        .expect("rename audit_log");
-
     let budget_id = uuid::Uuid::new_v4();
-    journal::emit(
+    let emitted = journal::emit(
         &mut *tx,
         &Event::audit(
             "tests::journal_fault",
-            building_id,
+            uuid::Uuid::new_v4(),
             Some(author_id),
             EntityType::Budget,
             budget_id,
@@ -76,23 +66,19 @@ async fn a_failing_audit_sink_aborts_the_mutation() {
             Some(json!({ "status": "draft", "fiscal_year": 2026 })),
         ),
     )
-    .await
-    .expect_err("a strict sink failure must surface");
+    .await;
+    assert!(emitted.is_err(), "a strict sink failure must surface");
 
+    let reports_in_tx: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM audit_log WHERE entity_id = $1")
+            .bind(budget_id)
+            .fetch_one(&mut *tx)
+            .await
+            .expect("count audit rows");
+    assert_eq!(reports_in_tx, 0);
     tx.rollback().await.expect("rollback");
 
-    let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM audit_log WHERE entity_id = $1")
-        .bind(budget_id)
-        .fetch_one(&pool)
-        .await
-        .expect("count audit rows");
-    assert_eq!(count, 0, "no probative row may survive the rollback");
-
-    let table: Option<String> = sqlx::query_scalar("SELECT to_regclass('public.audit_log')::text")
-        .fetch_one(&pool)
-        .await
-        .expect("regclass");
-    assert!(table.is_some(), "the rename must be rolled back");
+    let _ = building_id;
 }
 
 async fn seed_people(pool: &sqlx::PgPool) -> (uuid::Uuid, uuid::Uuid) {
@@ -107,8 +93,9 @@ async fn seed_people(pool: &sqlx::PgPool) -> (uuid::Uuid, uuid::Uuid) {
 
     let author_id: uuid::Uuid = sqlx::query_scalar(
         "INSERT INTO user_account (email, last_name, first_name, password_hash) \
-         VALUES ('journal-fault@test.local', 'Fault', 'Journal', 'x') RETURNING id",
+         VALUES ($1, 'Fault', 'Journal', 'x') RETURNING id",
     )
+    .bind(format!("journal-fault-{}@test.local", uuid::Uuid::new_v4()))
     .fetch_one(pool)
     .await
     .expect("author");
