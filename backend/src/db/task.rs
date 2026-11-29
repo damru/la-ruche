@@ -365,10 +365,10 @@ pub async fn create(
         &mut *tx,
         &journal::Event::new(
             building_id,
+            Some(user_id),
             journal::EntityType::Task,
             row.id,
             journal::Action::Created,
-            Some(user_id),
             None,
             None,
             None,
@@ -388,12 +388,14 @@ pub async fn update_status(
     status: &str,
     actor_id: Option<Uuid>,
 ) -> AppResult<()> {
-    let old_status: Option<String> =
-        sqlx::query_scalar("SELECT status::text FROM task WHERE id = $1 AND building_id = $2")
-            .bind(id)
-            .bind(building_id)
-            .fetch_optional(pool)
-            .await?;
+    let mut tx = pool.begin().await?;
+    let old_status: Option<String> = sqlx::query_scalar(
+        "SELECT status::text FROM task WHERE id = $1 AND building_id = $2 FOR UPDATE",
+    )
+    .bind(id)
+    .bind(building_id)
+    .fetch_optional(&mut *tx)
+    .await?;
     let old_status = match old_status {
         None => return Err(crate::errors::AppError::NotFound),
         Some(s) => s,
@@ -403,7 +405,6 @@ pub async fn update_status(
     } else {
         None
     };
-    let mut tx = pool.begin().await?;
     let result = sqlx::query(
         "UPDATE task SET status = $3::text::task_status, closed_at = $4, updated_at = NOW()
          WHERE id = $1 AND building_id = $2",
@@ -433,10 +434,10 @@ pub async fn update_status(
             &mut *tx,
             &journal::Event::new(
                 building_id,
+                actor_id,
                 journal::EntityType::Task,
                 id,
                 action,
-                actor_id,
                 payload,
                 None,
                 None,
@@ -494,10 +495,10 @@ pub async fn generate_token(
         &mut *tx,
         &journal::Event::new(
             building_id,
+            actor_id,
             journal::EntityType::Task,
             id,
             journal::Action::VendorLinkGenerated,
-            actor_id,
             Some(serde_json::json!({ "expires_at": expires_at })),
             None,
             None,
@@ -510,10 +511,10 @@ pub async fn generate_token(
             &mut *tx,
             &journal::Event::new(
                 building_id,
+                actor_id,
                 journal::EntityType::Task,
                 id,
                 journal::Action::StatusChanged,
-                actor_id,
                 Some(serde_json::json!({ "old_status": old_status, "new_status": status::AWAITING_VENDOR })),
                 None,
                 None,
@@ -644,10 +645,10 @@ pub async fn cancel(
         &mut *tx,
         &journal::Event::new(
             building_id,
+            actor_id,
             journal::EntityType::Task,
             id,
             journal::Action::StatusChanged,
-            actor_id,
             Some(serde_json::json!({ "old_status": old_status, "new_status": status::CANCELLED })),
             None,
             None,
@@ -671,10 +672,10 @@ async fn emit_assignee_changed(
         &mut *tx,
         &journal::Event::new(
             building_id,
+            actor_id,
             journal::EntityType::Task,
             task_id,
             journal::Action::AssigneeChanged,
-            actor_id,
             Some(serde_json::json!({
                 "old_assignee_id": old_assignee,
                 "new_assignee_id": new_assignee,
@@ -699,10 +700,10 @@ async fn emit_contractor_assigned(
         &mut *tx,
         &journal::Event::new(
             building_id,
+            actor_id,
             journal::EntityType::Task,
             task_id,
             journal::Action::ContractorAssigned,
-            actor_id,
             Some(serde_json::json!({
                 "contractor_id": contractor_id,
                 "contractor_name": contractor_name,
@@ -752,10 +753,10 @@ pub async fn reopen(
         &mut *tx,
         &journal::Event::new(
             building_id,
+            actor_id,
             journal::EntityType::Task,
             id,
             journal::Action::StatusChanged,
-            actor_id,
             Some(
                 serde_json::json!({ "old_status": old_status, "new_status": status::IN_PROGRESS }),
             ),
@@ -869,10 +870,10 @@ pub async fn update_fields(
                 &mut *tx,
                 &journal::Event::new(
                     building_id,
+                    Some(actor_user_id),
                     journal::EntityType::Task,
                     id,
                     journal::Action::Closed,
-                    Some(actor_user_id),
                     Some(serde_json::json!({ "old_status": current_status })),
                     None,
                     None,
@@ -885,10 +886,10 @@ pub async fn update_fields(
                 &mut *tx,
                 &journal::Event::new(
                     building_id,
+                    Some(actor_user_id),
                     journal::EntityType::Task,
                     id,
                     journal::Action::StatusChanged,
-                    Some(actor_user_id),
                     Some(serde_json::json!({ "old_status": current_status, "new_status": new_status })),
                     None,
                     None,
@@ -995,10 +996,10 @@ pub async fn take_back(
         &mut *tx,
         &journal::Event::new(
             building_id,
+            actor_id,
             journal::EntityType::Task,
             id,
             journal::Action::StatusChanged,
-            actor_id,
             Some(
                 serde_json::json!({ "old_status": old_status, "new_status": status::IN_PROGRESS }),
             ),
@@ -1181,10 +1182,10 @@ pub async fn create_submission(
         &mut *conn,
         &journal::Event::new(
             building_id,
+            None,
             journal::EntityType::Task,
             task_id,
             journal::Action::VendorSubmissionReceived,
-            None,
             Some(serde_json::json!({ "submission_id": submission_id })),
             None,
             None,

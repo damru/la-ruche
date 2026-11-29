@@ -7,10 +7,10 @@
 //! never an edit in a call site.
 
 use serde_json::Value;
-use sqlx::{PgConnection, Postgres};
+use sqlx::PgConnection;
 use uuid::Uuid;
 
-use crate::{db::activity_log, db::audit, errors::AppResult};
+use crate::{db::activity_log, errors::AppResult};
 
 /// Entities that can produce journal rows. The string is the value stored in
 /// `audit_log.entity_type` / `activity_log.entity_type`.
@@ -139,10 +139,10 @@ impl Event {
     #[allow(clippy::too_many_arguments)]
     pub fn new(
         building_id: Uuid,
+        actor: Option<Uuid>,
         entity_type: EntityType,
         entity_id: Uuid,
         action: Action,
-        actor: Option<Uuid>,
         payload: Option<Value>,
         old_values: Option<Value>,
         new_values: Option<Value>,
@@ -183,7 +183,6 @@ pub fn route(entity_type: EntityType, action: Action) -> &'static [Sink] {
         (E::Document, A::Update) => &[Audit],
         (E::Task, A::Created) => &[Activity],
         (E::Task, A::StatusChanged) => &[Activity],
-        (E::Task, A::PhotoAdded) => &[Activity],
         (E::Task, A::AssigneeChanged) => &[Activity],
         (E::Task, A::ContractorAssigned) => &[Activity],
         (E::Task, A::VendorLinkGenerated) => &[Activity],
@@ -219,8 +218,8 @@ pub async fn emit(conn: &mut PgConnection, event: &Event) -> AppResult<()> {
 
     for sink in sinks {
         match sink {
-            Sink::Audit => write_audit(&mut *conn, event).await?,
-            Sink::Activity => write_activity(&mut *conn, event).await?,
+            Sink::Audit => write_audit(conn, event).await?,
+            Sink::Activity => write_activity(conn, event).await?,
         }
     }
 
@@ -258,41 +257,39 @@ pub fn redact(payload: Value) -> Value {
     }
 }
 
-async fn write_audit<'e, E>(executor: E, event: &Event) -> AppResult<()>
-where
-    E: sqlx::Executor<'e, Database = Postgres>,
-{
-    audit::insert(
-        executor,
-        audit::NewAuditEntry {
-            building_id: event.building_id,
-            entity_type: event.entity_type.as_str(),
-            entity_id: event.entity_id,
-            operation: event.action.as_str(),
-            changed_by: event.actor,
-            old_values: event.old_values.clone(),
-            new_values: event.new_values.clone(),
-        },
+async fn write_audit(conn: &mut PgConnection, event: &Event) -> AppResult<()> {
+    sqlx::query(
+        r#"INSERT INTO audit_log
+               (building_id, entity_type, entity_id, operation, changed_by, old_values, new_values)
+           VALUES ($1, $2, $3, $4, $5, $6, $7)"#,
     )
+    .bind(event.building_id)
+    .bind(event.entity_type.as_str())
+    .bind(event.entity_id)
+    .bind(event.action.as_str())
+    .bind(event.actor)
+    .bind(event.old_values.clone())
+    .bind(event.new_values.clone())
+    .execute(&mut *conn)
     .await?;
     Ok(())
 }
 
-async fn write_activity<'e, E>(executor: E, event: &Event) -> AppResult<()>
-where
-    E: sqlx::Executor<'e, Database = Postgres>,
-{
+async fn write_activity(conn: &mut PgConnection, event: &Event) -> AppResult<()> {
     let payload = event.payload.clone().map(redact);
-    activity_log::insert(
-        executor,
-        event.building_id,
-        event.entity_type.as_str(),
-        event.entity_id,
-        event.action.as_str(),
-        event.actor,
-        payload,
+    sqlx::query(
+        "INSERT INTO activity_log (building_id, entity_type, entity_id, action, actor_id, payload) \
+         VALUES ($1, $2, $3, $4, $5, $6)",
     )
-    .await
+    .bind(event.building_id)
+    .bind(event.entity_type.as_str())
+    .bind(event.entity_id)
+    .bind(event.action.as_str())
+    .bind(event.actor)
+    .bind(payload)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
 }
 
 #[cfg(test)]
@@ -347,6 +344,19 @@ mod tests {
                 "converted_to_task",
             ]
         );
+    }
+
+    #[test]
+    fn every_action_is_routed_for_at_least_one_entity() {
+        for action in Action::ALL {
+            assert!(
+                EntityType::ALL
+                    .iter()
+                    .any(|entity| is_journalled(*entity, *action)),
+                "action {} is declared but never routed",
+                action.as_str()
+            );
+        }
     }
 
     #[test]

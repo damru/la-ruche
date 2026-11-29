@@ -561,10 +561,10 @@ pub async fn create_rectificatif(
         &mut *tx,
         &journal::Event::new(
             building_id,
+            Some(user_id),
             journal::EntityType::Budget,
             rectificatif.id,
             journal::Action::Create,
-            Some(user_id),
             None,
             None,
             Some(serde_json::json!({
@@ -659,10 +659,10 @@ pub async fn approve(
             &mut *tx,
             &journal::Event::new(
                 building_id,
+                Some(user_id),
                 journal::EntityType::Budget,
                 parent_id,
                 journal::Action::Update,
-                Some(user_id),
                 None,
                 Some(serde_json::json!({ "status": budget_status::APPROVED })),
                 Some(serde_json::json!({ "status": budget_status::CLOSED })),
@@ -691,10 +691,10 @@ pub async fn approve(
                 &mut *tx,
                 &journal::Event::new(
                     building_id,
+                    Some(user_id),
                     journal::EntityType::BudgetLine,
                     line_id,
                     journal::Action::Update,
-                    Some(user_id),
                     None,
                     Some(serde_json::json!({ "valid_to": null })),
                     Some(serde_json::json!({ "valid_to": "CURRENT_DATE" })),
@@ -734,10 +734,10 @@ pub async fn approve(
         &mut *tx,
         &journal::Event::new(
             building_id,
+            Some(user_id),
             journal::EntityType::Budget,
             budget_id,
             journal::Action::Update,
-            Some(user_id),
             None,
             Some(serde_json::json!({ "status": budget_status::DRAFT })),
             Some(serde_json::json!({
@@ -916,10 +916,10 @@ pub async fn update_line(
         &mut *tx,
         &journal::Event::new(
             building_id,
+            Some(user_id),
             journal::EntityType::BudgetLine,
             line_id,
             journal::Action::Update,
-            Some(user_id),
             None,
             Some(serde_json::json!({
                 "label": before.label,
@@ -978,10 +978,10 @@ pub async fn delete_line(
         &mut *tx,
         &journal::Event::new(
             building_id,
+            Some(user_id),
             journal::EntityType::BudgetLine,
             line_id,
             journal::Action::Delete,
-            Some(user_id),
             None,
             Some(serde_json::json!({
                 "label": before.label,

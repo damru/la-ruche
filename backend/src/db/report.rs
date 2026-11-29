@@ -136,10 +136,9 @@ pub async fn create(
     author_id: Uuid,
     input: CreateReportInput,
 ) -> AppResult<ReportRow> {
-    // Step 1: insert and obtain the new row's id.
-    // Using a plain INSERT … RETURNING id (not a CTE) so that the INSERT is never
-    // committed while the subsequent enriched SELECT fails, which would save the
-    // report in the DB but return a "Database error" to the caller.
+    // Step 1: insert, emit the journal event and commit in one transaction, so
+    // the report never exists without its lifecycle row; the enriched read
+    // below happens after the commit.
     let mut tx = pool.begin().await?;
     let row = sqlx::query(
         "INSERT INTO report (building_id, author_id, title, description, unit_id, is_anonymous) \
@@ -158,10 +157,10 @@ pub async fn create(
         &mut *tx,
         &journal::Event::new(
             building_id,
+            Some(author_id),
             journal::EntityType::Report,
             id,
             journal::Action::Created,
-            Some(author_id),
             None,
             None,
             None,
@@ -186,17 +185,18 @@ pub async fn update_status(
     status: &str,
     actor_id: Option<Uuid>,
 ) -> AppResult<()> {
-    let old_status: Option<String> =
-        sqlx::query_scalar("SELECT status::text FROM report WHERE id = $1 AND building_id = $2")
-            .bind(id)
-            .bind(building_id)
-            .fetch_optional(pool)
-            .await?;
+    let mut tx = pool.begin().await?;
+    let old_status: Option<String> = sqlx::query_scalar(
+        "SELECT status::text FROM report WHERE id = $1 AND building_id = $2 FOR UPDATE",
+    )
+    .bind(id)
+    .bind(building_id)
+    .fetch_optional(&mut *tx)
+    .await?;
     let old_status = match old_status {
         None => return Err(AppError::NotFound),
         Some(s) => s,
     };
-    let mut tx = pool.begin().await?;
     let result = sqlx::query(
         "UPDATE report SET status = $3::text::report_status, updated_at = NOW() WHERE id = $1 AND building_id = $2",
     )
@@ -213,10 +213,10 @@ pub async fn update_status(
             &mut *tx,
             &journal::Event::new(
                 building_id,
+                actor_id,
                 journal::EntityType::Report,
                 id,
                 journal::Action::StatusChanged,
-                actor_id,
                 Some(serde_json::json!({ "old_status": old_status, "new_status": status })),
                 None,
                 None,
@@ -318,10 +318,10 @@ pub async fn convert_to_task(
         &mut *tx,
         &journal::Event::new(
             building_id,
+            Some(created_by),
             journal::EntityType::Report,
             report_id,
             journal::Action::ConvertedToTask,
-            Some(created_by),
             Some(serde_json::json!({ "task_id": task_id })),
             None,
             None,
@@ -333,10 +333,10 @@ pub async fn convert_to_task(
         &mut *tx,
         &journal::Event::new(
             building_id,
+            Some(created_by),
             journal::EntityType::Task,
             task_id,
             journal::Action::Created,
-            Some(created_by),
             Some(serde_json::json!({ "source_report_id": report_id })),
             None,
             None,
@@ -384,10 +384,10 @@ pub async fn close_linked_to_task(
             &mut *conn,
             &journal::Event::new(
                 building_id,
+                actor_id,
                 journal::EntityType::Report,
                 report_id,
                 journal::Action::StatusChanged,
-                actor_id,
                 Some(serde_json::json!({ "old_status": old_status, "new_status": STATUS_CLOSED })),
                 None,
                 None,

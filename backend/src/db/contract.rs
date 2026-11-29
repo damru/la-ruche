@@ -337,10 +337,10 @@ pub async fn create_amendment(
         &mut *tx,
         &journal::Event::new(
             building_id,
+            Some(user_id),
             journal::EntityType::VendorContract,
             row.id,
             journal::Action::Update,
-            Some(user_id),
             None,
             None,
             Some(serde_json::json!({
@@ -409,10 +409,10 @@ pub async fn activate(
         &mut *tx,
         &journal::Event::new(
             building_id,
+            Some(user_id),
             journal::EntityType::VendorContract,
             row.id,
             journal::Action::Update,
-            Some(user_id),
             None,
             Some(serde_json::json!({ "status": contract_status::DRAFT })),
             Some(serde_json::json!({ "status": contract_status::ACTIVE })),
@@ -435,10 +435,10 @@ pub async fn activate(
             &mut *tx,
             &journal::Event::new(
                 building_id,
+                Some(user_id),
                 journal::EntityType::VendorContract,
                 predecessor_id,
                 journal::Action::Update,
-                Some(user_id),
                 None,
                 Some(serde_json::json!({ "status": contract_status::ACTIVE })),
                 Some(serde_json::json!({ "status": contract_status::TERMINATED })),

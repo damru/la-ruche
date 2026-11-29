@@ -90,10 +90,10 @@ pub async fn create(
         &mut *tx,
         &journal::Event::new(
             building_id,
+            Some(user_id),
             journal::EntityType::AllocationKey,
             row.id,
             journal::Action::Create,
-            Some(user_id),
             None,
             None,
             Some(serde_json::json!({
@@ -156,10 +156,10 @@ pub async fn update(
         &mut *tx,
         &journal::Event::new(
             building_id,
+            Some(user_id),
             journal::EntityType::AllocationKey,
             row.id,
             journal::Action::Update,
-            Some(user_id),
             None,
             Some(serde_json::json!({
                 "name": before.name,
@@ -254,10 +254,10 @@ pub async fn delete(
         &mut *tx,
         &journal::Event::new(
             building_id,
+            Some(user_id),
             journal::EntityType::AllocationKey,
             id,
             journal::Action::Delete,
-            Some(user_id),
             None,
             Some(serde_json::json!({
                 "name": key.name,
@@ -479,10 +479,10 @@ pub async fn set_share(
         &mut *tx,
         &journal::Event::new(
             building_id,
+            Some(user_id),
             journal::EntityType::AllocationKey,
             key_id,
             journal::Action::ShareSet,
-            Some(user_id),
             None,
             Some(serde_json::json!({ "unit_id": unit_id, "share_value": current })),
             Some(serde_json::json!({

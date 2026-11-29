@@ -312,10 +312,10 @@ pub async fn create_version(
         &mut *tx,
         &journal::Event::new(
             building_id,
+            Some(user_id),
             journal::EntityType::Document,
             row.id,
             journal::Action::Update,
-            Some(user_id),
             None,
             Some(serde_json::json!({ "id": supersedes_id })),
             Some(serde_json::json!({ "id": row.id, "reason": reason })),
@@ -582,8 +582,8 @@ pub async fn purge(pool: &PgPool, id: Uuid) -> AppResult<()> {
 }
 
 /// Links a document to a report or task and emits the matching lifecycle
-/// event (best-effort: the link itself must succeed). Returns false when the
-/// entity or the document is not in the building.
+/// event in the same transaction. Returns false when the entity or the
+/// document is not in the building.
 pub async fn link_to_entity(
     pool: &PgPool,
     entity_type: &str,
@@ -652,10 +652,10 @@ pub async fn link_to_entity(
         &mut *tx,
         &journal::Event::new(
             building_id,
+            actor_id,
             entity,
             entity_id,
             action,
-            actor_id,
             Some(serde_json::json!({ "document_id": document_id, "file_name": file_name })),
             None,
             None,

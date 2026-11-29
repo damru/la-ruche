@@ -4,7 +4,7 @@
 
 use chrono::{DateTime, Utc};
 use serde::Serialize;
-use sqlx::{PgPool, Postgres};
+use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::errors::AppResult;
@@ -110,71 +110,6 @@ pub struct TimelineEventRow {
     pub actor_name: Option<String>,
     pub payload: Option<serde_json::Value>,
     pub created_at: DateTime<Utc>,
-}
-
-/// Generic over the executor so callers can join an open transaction.
-pub async fn insert<'e, E>(
-    executor: E,
-    building_id: Uuid,
-    entity_type: &str,
-    entity_id: Uuid,
-    action: &str,
-    actor_id: Option<Uuid>,
-    payload: Option<serde_json::Value>,
-) -> AppResult<()>
-where
-    E: sqlx::Executor<'e, Database = Postgres>,
-{
-    sqlx::query(
-        "INSERT INTO activity_log (building_id, entity_type, entity_id, action, actor_id, payload) \
-         VALUES ($1, $2, $3, $4, $5, $6)",
-    )
-    .bind(building_id)
-    .bind(entity_type)
-    .bind(entity_id)
-    .bind(action)
-    .bind(actor_id)
-    .bind(payload)
-    .execute(executor)
-    .await?;
-    Ok(())
-}
-
-/// Emits a status transition: `closed` for task closure, `status_changed`
-/// otherwise (report closure stays `status_changed`). Callers guard no-ops.
-pub async fn emit_status_change<'e, E>(
-    executor: E,
-    building_id: Uuid,
-    entity_type: &str,
-    entity_id: Uuid,
-    old_status: &str,
-    new_status: &str,
-    actor_id: Option<Uuid>,
-) -> AppResult<()>
-where
-    E: sqlx::Executor<'e, Database = Postgres>,
-{
-    let (action, payload) = if entity_type == ENTITY_TASK && new_status == "closed" {
-        (
-            actions::CLOSED,
-            serde_json::json!({ "old_status": old_status }),
-        )
-    } else {
-        (
-            actions::STATUS_CHANGED,
-            serde_json::json!({ "old_status": old_status, "new_status": new_status }),
-        )
-    };
-    insert(
-        executor,
-        building_id,
-        entity_type,
-        entity_id,
-        action,
-        actor_id,
-        Some(payload),
-    )
-    .await
 }
 
 /// Events of ONE entity, chronological ascending (deterministic tie-break on id).
