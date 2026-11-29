@@ -67,17 +67,22 @@ async fn insert_and_list_for_entity_are_ordered_and_transactional() {
 
     // Insert inside a rolled-back transaction: nothing must persist.
     let mut tx = pool.begin().await.expect("begin");
-    laruche::db::activity_log::insert(
+    laruche::domain::journal::emit(
         &mut *tx,
-        building_id,
-        laruche::db::activity_log::ENTITY_TASK,
-        entity_id,
-        laruche::db::activity_log::actions::CREATED,
-        None,
-        Some(json!({ "rolled_back": true })),
+        &laruche::domain::journal::Event::new(
+            building_id,
+            None,
+            laruche::domain::journal::EntityType::Task,
+            entity_id,
+            laruche::domain::journal::Action::Created,
+            Some(json!({ "rolled_back": true })),
+            None,
+            None,
+            "tests::activity_log",
+        ),
     )
     .await
-    .expect("insert in tx");
+    .expect("emit in tx");
     tx.rollback().await.expect("rollback");
     let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM activity_log WHERE entity_id = $1")
         .bind(entity_id)
@@ -86,26 +91,32 @@ async fn insert_and_list_for_entity_are_ordered_and_transactional() {
         .expect("count");
     assert_eq!(count, 0, "rolled-back insert must not persist");
 
-    for (action, actor, payload) in [
-        ("created", None, None),
+    for (action, payload) in [
+        (laruche::domain::journal::Action::Created, None),
         (
-            "status_changed",
-            None,
+            laruche::domain::journal::Action::StatusChanged,
             Some(json!({ "old_status": "open", "new_status": "in_progress" })),
         ),
-        ("closed", None, None),
+        (laruche::domain::journal::Action::Closed, None),
     ] {
-        laruche::db::activity_log::insert(
-            &pool,
-            building_id,
-            laruche::db::activity_log::ENTITY_TASK,
-            entity_id,
-            action,
-            actor,
-            payload,
+        let mut tx = pool.begin().await.expect("begin");
+        laruche::domain::journal::emit(
+            &mut *tx,
+            &laruche::domain::journal::Event::new(
+                building_id,
+                None,
+                laruche::domain::journal::EntityType::Task,
+                entity_id,
+                action,
+                payload,
+                None,
+                None,
+                "tests::activity_log",
+            ),
         )
         .await
-        .expect("insert");
+        .expect("emit");
+        tx.commit().await.expect("commit");
     }
     let rows = laruche::db::activity_log::list_for_entity(
         &pool,
