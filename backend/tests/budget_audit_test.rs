@@ -311,7 +311,7 @@ async fn line_update_and_delete_write_field_scoped_diffs_to_audit_log() {
     assert_eq!(new["label"], "Charge 1 modifiée");
     assert_eq!(old["key_id"].as_str().unwrap(), f.key_id_1.to_string());
     assert_eq!(new["key_id"].as_str().unwrap(), f.key_id_2.to_string());
-    assert_eq!(old["budgeted_amount"], "50000");
+    assert_eq!(old["budgeted_amount"], "50000.00");
     assert_eq!(new["budgeted_amount"], "12345.00");
     assert_eq!(old["account_code"], "602");
     assert!(new["account_code"].is_null(), "the code is cleared");

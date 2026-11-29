@@ -490,9 +490,19 @@ pub async fn generate_token(
     )
     .await?;
     if old_status != status::AWAITING_VENDOR {
+        let (action, payload) =
+            journal::Action::status_change(&old_status, status::AWAITING_VENDOR);
         journal::emit(
             &mut *tx,
-            &journal::Event::activity("db::task", building_id, actor_id, journal::EntityType::Task, id, journal::Action::StatusChanged, Some(serde_json::json!({ "old_status": old_status, "new_status": status::AWAITING_VENDOR }))),
+            &journal::Event::activity(
+                "db::task",
+                building_id,
+                actor_id,
+                journal::EntityType::Task,
+                id,
+                action,
+                payload,
+            ),
         )
         .await?;
     }
@@ -614,6 +624,7 @@ pub async fn cancel(
             "errors.immutability.frozen",
         ));
     }
+    let (action, payload) = journal::Action::status_change(&old_status, status::CANCELLED);
     journal::emit(
         &mut *tx,
         &journal::Event::activity(
@@ -622,8 +633,8 @@ pub async fn cancel(
             actor_id,
             journal::EntityType::Task,
             id,
-            journal::Action::StatusChanged,
-            Some(serde_json::json!({ "old_status": old_status, "new_status": status::CANCELLED })),
+            action,
+            payload,
         ),
     )
     .await?;
@@ -716,6 +727,7 @@ pub async fn reopen(
     if result.rows_affected() == 0 {
         return Err(crate::errors::AppError::NotFound);
     }
+    let (action, payload) = journal::Action::status_change(&old_status, status::IN_PROGRESS);
     journal::emit(
         &mut *tx,
         &journal::Event::activity(
@@ -724,10 +736,8 @@ pub async fn reopen(
             actor_id,
             journal::EntityType::Task,
             id,
-            journal::Action::StatusChanged,
-            Some(
-                serde_json::json!({ "old_status": old_status, "new_status": status::IN_PROGRESS }),
-            ),
+            action,
+            payload,
         ),
     )
     .await?;
@@ -938,6 +948,7 @@ pub async fn take_back(
     if result.rows_affected() == 0 {
         return Err(crate::errors::AppError::NotFound);
     }
+    let (action, payload) = journal::Action::status_change(&old_status, status::IN_PROGRESS);
     journal::emit(
         &mut *tx,
         &journal::Event::activity(
@@ -946,10 +957,8 @@ pub async fn take_back(
             actor_id,
             journal::EntityType::Task,
             id,
-            journal::Action::StatusChanged,
-            Some(
-                serde_json::json!({ "old_status": old_status, "new_status": status::IN_PROGRESS }),
-            ),
+            action,
+            payload,
         ),
     )
     .await?;
