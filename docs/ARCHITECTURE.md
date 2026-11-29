@@ -15,6 +15,20 @@ rules:
   - Le tableau « Schéma DB » est un listing des noms de tables par domaine — pas un descriptif (pas de détails de colonnes).
   - Les entités marquées "prévu, non encore implémenté" ne doivent pas être codées sans décision d'architecture ou spécification associée.
   - Les invariants listés dans "Schéma DB" ont valeur de contrat : toute modification nécessite une mise à jour synchrone de ce document.
+references:
+  - ADR-001
+  - ADR-002
+  - ADR-003
+  - ADR-004
+  - ADR-005
+  - ADR-006
+  - ADR-007
+  - ADR-008
+  - ADR-009
+  - ADR-010
+  - ADR-011
+  - ADR-012
+  - ADR-013
 
 ---
 
@@ -28,32 +42,32 @@ rules:
 
 ## Stack technique
 
-| Couche | Technologie |
-|---|---|
-| Runtime | Rust (édition 2024) |
-| Framework HTTP | Axum 0.8 |
-| Base de données | PostgreSQL 16 |
-| ORM / Query | SQLx 0.9 (compile-time) |
-| Migrations | SQLx migrate (embedded) |
-| Auth | JWT + Argon2id + webauthn-rs (passkeys **stubs** — `auth/passkey.rs` compilable, 4 handlers retournent `tracing::warn!` + 501 ; pas de roadmap active) |
-| Stockage | S3-compatible — self-hosted (RustFS) |
-| API | REST JSON + OpenAPI (utoipa) |
-| Edge runtime | Caddy sur Debian slim |
-| Distribution image conteneur | Docker Hub (`docker.io/damru/la-ruche`) |
-| Versioning tantièmes + snapshot levy | `valid_from`/`valid_to` + colonnes snapshot `levy_call` |
-| Clé générale système | `key_type` enum + soft delete sur `allocation_key` |
-| Traçabilité tâches ↔ carnet | Lien informatif `task_id` + multiples clôtures + `completion_cost` courant sur `task` |
-| Immutabilité comptable + audit log | Guards de domaine + `audit_log` append-only réservé à la preuve comptable/juridique + `valid_from`/`valid_to` sur `budget_line` + `predecessor_id` sur `vendor_contract` |
-| Timeline métier tâches/signalements | `activity_log` polymorphique (`entity_type`/`entity_id`) distinct de `audit_log` pour la frise UX — append-only applicatif, scoping immeuble via l'entité référencée |
-| Logs | tracing + tracing-subscriber (JSON) |
-| Config | dotenvy + config crate (LA_RUCHE__*) ; `LA_RUCHE__APP__DEMO_MODE=true` rejoue `backend/seeds/demo.sql` au démarrage |
-| Frontend | Vue 3 + Vite + TypeScript + Tailwind CSS v4 (couche utilitaire) |
-| État UI | Pinia |
-| Préférences UI persistées | `localStorage` `laruche-theme` (`light` / `dark`), absence de clé = `auto` |
-| État serveur | TanStack Query |
-| HTTP client | Axios + intercepteurs refresh |
-| i18n | vue-i18n (fr uniquement MVP) |
-| Accessibilité | Radix Vue (Dialog, Dropdown) |
+| Couche | Technologie | Référence |
+|---|---|---|
+| Runtime | Rust (édition 2024) | ADR-001 |
+| Framework HTTP | Axum 0.8 | ADR-001 |
+| Base de données | PostgreSQL 16 | ADR-001 |
+| ORM / Query | SQLx 0.9 (compile-time) | ADR-001 |
+| Migrations | SQLx migrate (embedded) | ADR-001 |
+| Auth | JWT + Argon2id + webauthn-rs (passkeys **stubs** — `auth/passkey.rs` compilable, 4 handlers retournent `tracing::warn!` + 501 ; pas de roadmap active) | ADR-002 |
+| Stockage | S3-compatible — self-hosted (RustFS) | ADR-001 |
+| API | REST JSON + OpenAPI (utoipa) | ADR-001 |
+| Edge runtime | Caddy sur Debian slim | ADR-005 |
+| Distribution image conteneur | Docker Hub (`docker.io/damru/la-ruche`) | — |
+| Versioning tantièmes + snapshot levy | `valid_from`/`valid_to` + colonnes snapshot `levy_call` | ADR-006 |
+| Clé générale système | `key_type` enum + soft delete sur `allocation_key` | ADR-007 |
+| Traçabilité tâches ↔ carnet | Lien informatif `task_id` + multiples clôtures + `completion_cost` courant sur `task` | ADR-008 |
+| Immutabilité comptable + audit log | Guards de domaine + `audit_log` append-only réservé à la preuve comptable/juridique + `valid_from`/`valid_to` sur `budget_line` + `predecessor_id` sur `vendor_contract` | ADR-009 |
+| Timeline métier tâches/signalements | `activity_log` polymorphique (`entity_type`/`entity_id`) distinct de `audit_log` pour la frise UX — append-only applicatif, scoping immeuble via l'entité référencée | — |
+| Logs | tracing + tracing-subscriber (JSON) | — |
+| Config | dotenvy + config crate (LA_RUCHE__*) ; `LA_RUCHE__APP__DEMO_MODE=true` rejoue `backend/seeds/demo.sql` au démarrage | — |
+| Frontend | Vue 3 + Vite + TypeScript + Tailwind CSS v4 (couche utilitaire) | — |
+| État UI | Pinia | — |
+| Préférences UI persistées | `localStorage` `laruche-theme` (`light` / `dark`), absence de clé = `auto` | — |
+| État serveur | TanStack Query | — |
+| HTTP client | Axios + intercepteurs refresh | — |
+| i18n | vue-i18n (fr uniquement MVP) | — |
+| Accessibilité | Radix Vue (Dialog, Dropdown) | — |
 
 ---
 
@@ -218,17 +232,17 @@ HTTP → Tower (CORS, trace, timeout 30s)
 
 ## Décisions techniques
 
-| Sujet | Décision |
-|---|---|
-| Stack & API | Rust + Axum + SQLx + REST + utoipa |
-| Auth | JWT + Argon2id + webauthn-rs, intégré |
-| Structure | Single crate modulaire |
-| Onboarding | First-run public wizard (status + bootstrap transactionnel) |
-| Runtime edge | Caddy installé dans l'image Debian slim |
-| Versioning tantièmes & snapshot levy | `valid_from`/`valid_to` sur `unit_allocation_key` ; colonnes `shares_snapshot`, `shares_total_snapshot`, `key_id` sur `levy_call` |
-| Clé générale système | `key_type allocation_key_type` enum + `deleted_at` soft delete sur `allocation_key` ; clé Charges Générales créée à l'onboarding, indestructible |
-| Traçabilité tâches / carnet / soumissions prestataire | `maintenance_log.task_id` et `vendor_submission.task_id` deviennent informatifs (`ON DELETE SET NULL`) ; suppression de l'unicité 1 tâche → 1 entrée ; `task.completion_cost` porte le montant courant jusqu'à la clôture validée |
-| Immutabilité des données comptables + audit log | Guards `is_mutable`/`is_deletable` dans `domain/` ; table `audit_log` append-only (diff JSONB `old_values`/`new_values` ; statut `draft` sur `levy_call` ; `predecessor_id` sur `vendor_contract` (pattern avenant) ; `parent_budget_id` + `valid_from`/`valid_to` sur `budget_line` ; trigger PG défensif sur `levy_call` |
-| PV conseil syndical | Extension `meeting_type` ENUM (`annual` / `extraordinary` / `council`) ; réutilisation de `general_meeting` + `general_meeting_document` ; champ `minutes_document_id` référence le PV signé — pas de nouvelle table |
-| Génération PDF réglementaire | Génération serveur via crate Rust pur (`typst`, moteur embarqué) ; module `domain/` dédié + templates `.typ` embarqués (`domain/typst/`, polices embarquées) ; syndic uniquement ; rendu direct (non persisté en GED, le snapshot JSONB restant la valeur probante) |
-| Verrouillage optimiste des lignes budgétaires | Colonne `budget_line.version` cantonnée au contrôle de concurrence (409 sur jeton périmé) ; incrément par trigger, clôture système exclue ; distinct du versioning temporel |
+| Sujet | Décision | Référence |
+|---|---|---|
+| Stack & API | Rust + Axum + SQLx + REST + utoipa | ADR-001 |
+| Auth | JWT + Argon2id + webauthn-rs, intégré | ADR-002 |
+| Structure | Single crate modulaire | ADR-003 |
+| Onboarding | First-run public wizard (status + bootstrap transactionnel) | ADR-004 |
+| Runtime edge | Caddy installé dans l'image Debian slim | ADR-005 |
+| Versioning tantièmes & snapshot levy | `valid_from`/`valid_to` sur `unit_allocation_key` ; colonnes `shares_snapshot`, `shares_total_snapshot`, `key_id` sur `levy_call` | ADR-006 |
+| Clé générale système | `key_type allocation_key_type` enum + `deleted_at` soft delete sur `allocation_key` ; clé Charges Générales créée à l'onboarding, indestructible | ADR-007 |
+| Traçabilité tâches / carnet / soumissions prestataire | `maintenance_log.task_id` et `vendor_submission.task_id` deviennent informatifs (`ON DELETE SET NULL`) ; suppression de l'unicité 1 tâche → 1 entrée ; `task.completion_cost` porte le montant courant jusqu'à la clôture validée | ADR-008 |
+| Immutabilité des données comptables + audit log | Guards `is_mutable`/`is_deletable` dans `domain/` ; table `audit_log` append-only (diff JSONB `old_values`/`new_values` ; statut `draft` sur `levy_call` ; `predecessor_id` sur `vendor_contract` (pattern avenant) ; `parent_budget_id` + `valid_from`/`valid_to` sur `budget_line` ; trigger PG défensif sur `levy_call` | ADR-009 |
+| PV conseil syndical | Extension `meeting_type` ENUM (`annual` / `extraordinary` / `council`) ; réutilisation de `general_meeting` + `general_meeting_document` ; champ `minutes_document_id` référence le PV signé — pas de nouvelle table | ADR-010 |
+| Génération PDF réglementaire | Génération serveur via crate Rust pur (`typst`, moteur embarqué) ; module `domain/` dédié + templates `.typ` embarqués (`domain/typst/`, polices embarquées) ; syndic uniquement ; rendu direct (non persisté en GED, le snapshot JSONB restant la valeur probante) | ADR-011 |
+| Verrouillage optimiste des lignes budgétaires | Colonne `budget_line.version` cantonnée au contrôle de concurrence (409 sur jeton périmé) ; incrément par trigger, clôture système exclue ; distinct du versioning temporel | ADR-012 |
