@@ -191,7 +191,7 @@ pub async fn delete(
     // Serialize concurrent delete calls on the same key. Without this lock,
     // N racers can all read the same "before" row (fetched outside any
     // lock), all pass the not-yet-deleted check, and all write their own
-    // `allocation_key.deleted` audit entry even though only the first
+    // `DELETE` audit entry even though only the first
     // UPDATE actually flips deleted_at — corrupting the audit trail with
     // duplicate entries for a single deletion.
     sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))")
