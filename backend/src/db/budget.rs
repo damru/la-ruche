@@ -359,8 +359,21 @@ pub async fn update_works_fund_rate(
     building_id: Uuid,
     fiscal_year: i32,
     contribution_rate_pct: Decimal,
+    actor_id: Option<Uuid>,
 ) -> crate::errors::AppResult<Option<WorksFundRow>> {
-    Ok(sqlx::query_as::<_, WorksFundRow>(
+    let mut tx = pool.begin().await?;
+    let previous: Option<Decimal> = sqlx::query_scalar(
+        "SELECT contribution_rate_pct FROM works_fund
+         WHERE building_id = $1 AND fiscal_year = $2 FOR UPDATE",
+    )
+    .bind(building_id)
+    .bind(fiscal_year)
+    .fetch_optional(&mut *tx)
+    .await?;
+    let Some(previous) = previous else {
+        return Ok(None);
+    };
+    let fund = sqlx::query_as::<_, WorksFundRow>(
         r#"UPDATE works_fund
            SET contribution_rate_pct = $3,
                updated_at = NOW()
@@ -370,8 +383,32 @@ pub async fn update_works_fund_rate(
     .bind(building_id)
     .bind(fiscal_year)
     .bind(contribution_rate_pct)
-    .fetch_optional(pool)
-    .await?)
+    .fetch_one(&mut *tx)
+    .await?;
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::budget",
+            building_id,
+            actor_id,
+            journal::EntityType::WorksFund,
+            fund.id,
+            journal::Action::Update,
+            Some(serde_json::json!({
+                "fiscal_year": fiscal_year,
+                "contribution_rate_pct": previous.to_string(),
+            })),
+            Some(serde_json::json!({
+                "fiscal_year": fiscal_year,
+                "contribution_rate_pct": fund.contribution_rate_pct.to_string(),
+            })),
+        ),
+    )
+    .await?;
+
+    tx.commit().await?;
+    Ok(Some(fund))
 }
 
 pub async fn ensure_budget_is_mutable(
@@ -875,13 +912,16 @@ pub async fn list_lines(
 /// rectificatif inherits the rectificatif's number.
 pub async fn create_line(
     pool: &PgPool,
+    building_id: Uuid,
     budget_id: Uuid,
     label: &str,
     key_id: Uuid,
     budgeted_amount: Decimal,
     account_code: Option<&str>,
+    actor_id: Option<Uuid>,
 ) -> crate::errors::AppResult<BudgetLineRow> {
-    sqlx::query_as::<_, BudgetLineRow>(
+    let mut tx = pool.begin().await?;
+    let line = sqlx::query_as::<_, BudgetLineRow>(
         r#"INSERT INTO budget_line
                (budget_id, label, key_id, budgeted_amount, account_code, rectificatif_version)
            VALUES ($1, $2, $3, $4, $5,
@@ -894,9 +934,33 @@ pub async fn create_line(
     .bind(key_id)
     .bind(budgeted_amount)
     .bind(account_code)
-    .fetch_one(pool)
+    .fetch_one(&mut *tx)
     .await
-    .map_err(map_budget_constraint)
+    .map_err(map_budget_constraint)?;
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::budget",
+            building_id,
+            actor_id,
+            journal::EntityType::BudgetLine,
+            line.id,
+            journal::Action::Create,
+            None,
+            Some(serde_json::json!({
+                "budget_id": line.budget_id,
+                "label": line.label,
+                "key_id": line.key_id,
+                "budgeted_amount": line.budgeted_amount.to_string(),
+                "account_code": line.account_code,
+            })),
+        ),
+    )
+    .await?;
+
+    tx.commit().await?;
+    Ok(line)
 }
 
 /// Updates the active version of a budget line, guarded by its optimistic-locking

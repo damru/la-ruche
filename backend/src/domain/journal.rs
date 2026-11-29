@@ -19,6 +19,7 @@ pub enum EntityType {
     AllocationKey,
     Budget,
     BudgetLine,
+    WorksFund,
     VendorContract,
     Document,
     Task,
@@ -31,6 +32,7 @@ impl EntityType {
             EntityType::AllocationKey => "allocation_key",
             EntityType::Budget => "budget",
             EntityType::BudgetLine => "budget_line",
+            EntityType::WorksFund => "works_fund",
             EntityType::VendorContract => "vendor_contract",
             EntityType::Document => "document",
             EntityType::Task => "task",
@@ -43,6 +45,7 @@ impl EntityType {
         EntityType::AllocationKey,
         EntityType::Budget,
         EntityType::BudgetLine,
+        EntityType::WorksFund,
         EntityType::VendorContract,
         EntityType::Document,
         EntityType::Task,
@@ -266,6 +269,8 @@ pub fn route(entity_type: EntityType, action: Action) -> &'static [Sink] {
         (E::AllocationKey, A::ShareSet) => &[Audit],
         (E::Budget, A::Create) => &[Audit],
         (E::Budget, A::Update) => &[Audit],
+        (E::WorksFund, A::Update) => &[Audit],
+        (E::BudgetLine, A::Create) => &[Audit],
         (E::BudgetLine, A::Update) => &[Audit],
         (E::BudgetLine, A::Delete) => &[Audit],
         (E::VendorContract, A::Update) => &[Audit],
@@ -428,8 +433,9 @@ mod tests {
         assert_eq!(routed_actions(EntityType::Budget), vec!["CREATE", "UPDATE"]);
         assert_eq!(
             routed_actions(EntityType::BudgetLine),
-            vec!["UPDATE", "DELETE"]
+            vec!["CREATE", "UPDATE", "DELETE"]
         );
+        assert_eq!(routed_actions(EntityType::WorksFund), vec!["UPDATE"]);
         assert_eq!(routed_actions(EntityType::VendorContract), vec!["UPDATE"]);
         assert_eq!(routed_actions(EntityType::Document), vec!["UPDATE"]);
         assert_eq!(

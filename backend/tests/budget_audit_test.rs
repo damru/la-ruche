@@ -389,3 +389,64 @@ async fn closing_a_budget_writes_the_closed_transition() {
     assert!(!again, "an already closed budget is not closed twice");
     assert_eq!(audit_rows(&pool, f.budget_id).await.len(), 1);
 }
+
+#[tokio::test]
+async fn line_creation_writes_the_create_row() {
+    let (_cfg, pool) = common::test_db().await;
+    let f = setup_budget(&pool, "draft").await;
+
+    let line = laruche::db::budget::create_line(
+        &pool,
+        f.building_id,
+        f.budget_id,
+        "Charge nouvelle",
+        f.key_id_1,
+        "1000.00".parse().expect("decimal"),
+        Some("602"),
+        Some(f.manager_id),
+    )
+    .await
+    .expect("create_line");
+
+    let rows = audit_rows(&pool, line.id).await;
+    assert_eq!(rows.len(), 1, "a new line writes exactly one audit row");
+    assert_eq!(rows[0].entity_type, "budget_line");
+    assert_eq!(rows[0].operation, "CREATE");
+    assert!(rows[0].old_values.is_none());
+    let new = rows[0].new_values.as_ref().expect("new_values");
+    assert_eq!(new["label"], "Charge nouvelle");
+    assert_eq!(new["budgeted_amount"], "1000.00");
+    assert_eq!(new["budget_id"], f.budget_id.to_string());
+}
+
+#[tokio::test]
+async fn raising_the_works_fund_rate_records_both_rates() {
+    let (_cfg, pool) = common::test_db().await;
+    let f = setup_budget(&pool, "draft").await;
+    let fund = laruche::db::budget::get_or_create_works_fund(&pool, f.building_id, f.fiscal_year)
+        .await
+        .expect("works fund");
+
+    let updated = laruche::db::budget::update_works_fund_rate(
+        &pool,
+        f.building_id,
+        f.fiscal_year,
+        "7.50".parse().expect("decimal"),
+        Some(f.manager_id),
+    )
+    .await
+    .expect("update_works_fund_rate")
+    .expect("existing fund");
+
+    let rows = audit_rows(&pool, updated.id).await;
+    assert_eq!(rows.len(), 1, "a rate change writes exactly one audit row");
+    assert_eq!(rows[0].entity_type, "works_fund");
+    assert_eq!(rows[0].operation, "UPDATE");
+    let old = rows[0].old_values.as_ref().expect("old_values");
+    let new = rows[0].new_values.as_ref().expect("new_values");
+    assert_eq!(
+        old["contribution_rate_pct"],
+        fund.contribution_rate_pct.to_string()
+    );
+    assert_eq!(new["contribution_rate_pct"], "7.50");
+}

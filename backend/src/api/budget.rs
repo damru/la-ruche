@@ -199,11 +199,13 @@ pub async fn create_line(
     db::budget::ensure_budget_lines_mutable(&state.pool, id, auth.building_id).await?;
     let l = db::budget::create_line(
         &state.pool,
+        auth.building_id,
         id,
         &input.label,
         input.key_id,
         input.budgeted_amount,
         input.account_code.as_deref(),
+        Some(auth.user_id),
     )
     .await?;
     Ok((StatusCode::CREATED, Json(l)))
@@ -647,6 +649,7 @@ pub async fn update_works_fund(
         auth.building_id,
         fiscal_year,
         input.contribution_rate_pct.round_dp(2),
+        Some(auth.user_id),
     )
     .await?
     .ok_or(AppError::NotFound)?;
