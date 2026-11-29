@@ -2,7 +2,7 @@
 
 **Story :** Auditer les actes d'assemblée et de gouvernance — chaque acte probant d'une assemblée (convocation, ouverture, clôture, feuille de présence, résolutions, votes, procès-verbal, signatures) et de la gouvernance (mandats, procédures judiciaires) écrit une ligne `audit_log`.
 
-**État :** NON IMPLÉMENTÉ
+**État :** IMPLÉMENTÉ (backend)
 **Épic :** EP-018 — Immutabilité comptable & auditabilité probante
 **Réf. :** [LEGAL.md](../LEGAL.md) §3 (AG), §1.6 (mandats) | [PRD - Assemblée Générale.md](../product/PRD%20-%20Assembl%C3%A9e%20G%C3%A9n%C3%A9rale.md) | ADR-009, ADR-010, ADR-013
 **Stories liées :** EP-018-S08 (module `domain/journal`), EP-021-S03 (endpoint `GET /audit` et UI)
