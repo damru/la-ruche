@@ -228,6 +228,7 @@ pub async fn create(
     pool: &PgPool,
     building_id: Uuid,
     fiscal_year: i32,
+    actor_id: Option<Uuid>,
 ) -> crate::errors::AppResult<BudgetRow> {
     let mut tx = pool.begin().await?;
 
@@ -253,6 +254,24 @@ pub async fn create(
     .await?;
 
     ensure_works_fund(&mut *tx, building_id, fiscal_year).await?;
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::budget",
+            building_id,
+            actor_id,
+            journal::EntityType::Budget,
+            budget.id,
+            journal::Action::Create,
+            None,
+            Some(serde_json::json!({
+                "status": budget.status,
+                "fiscal_year": budget.fiscal_year,
+            })),
+        ),
+    )
+    .await?;
 
     tx.commit().await?;
     Ok(budget)
@@ -443,18 +462,47 @@ pub async fn close(
     pool: &PgPool,
     budget_id: Uuid,
     building_id: Uuid,
+    actor_id: Option<Uuid>,
 ) -> crate::errors::AppResult<bool> {
-    let result = sqlx::query(
-        r#"UPDATE budget
-           SET status = $3::text::budget_status, updated_at = NOW()
-           WHERE id = $1 AND building_id = $2 AND status != $3::text::budget_status"#,
+    let mut tx = pool.begin().await?;
+    let old_status: Option<String> = sqlx::query_scalar(
+        "SELECT status::text FROM budget WHERE id = $1 AND building_id = $2 FOR UPDATE",
+    )
+    .bind(budget_id)
+    .bind(building_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+    let Some(old_status) = old_status else {
+        return Ok(false);
+    };
+    if old_status == budget_status::CLOSED {
+        return Ok(false);
+    }
+    sqlx::query(
+        "UPDATE budget SET status = $3::text::budget_status, updated_at = NOW()
+         WHERE id = $1 AND building_id = $2",
     )
     .bind(budget_id)
     .bind(building_id)
     .bind(budget_status::CLOSED)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
-    Ok(result.rows_affected() > 0)
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::budget",
+            building_id,
+            actor_id,
+            journal::EntityType::Budget,
+            budget_id,
+            journal::Action::Update,
+            Some(serde_json::json!({ "status": old_status })),
+            Some(serde_json::json!({ "status": budget_status::CLOSED })),
+        ),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(true)
 }
 
 /// Creates a rectificatif (amendment) budget for an existing approved budget.

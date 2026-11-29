@@ -108,7 +108,13 @@ pub async fn create(
     Json(input): Json<CreateBudgetInput>,
 ) -> AppResult<(StatusCode, Json<serde_json::Value>)> {
     auth.require_role(&Role::Manager)?;
-    let b = db::budget::create(&state.pool, auth.building_id, input.fiscal_year).await?;
+    let b = db::budget::create(
+        &state.pool,
+        auth.building_id,
+        input.fiscal_year,
+        Some(auth.user_id),
+    )
+    .await?;
     Ok((
         StatusCode::CREATED,
         Json(serde_json::to_value(b).map_err(|e| AppError::Internal(e.into()))?),
@@ -153,7 +159,7 @@ pub async fn close(
         ));
     }
 
-    let closed = db::budget::close(&state.pool, id, auth.building_id).await?;
+    let closed = db::budget::close(&state.pool, id, auth.building_id, Some(auth.user_id)).await?;
     if closed {
         Ok(StatusCode::NO_CONTENT)
     } else {
