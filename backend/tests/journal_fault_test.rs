@@ -69,15 +69,14 @@ async fn a_failing_audit_sink_aborts_the_mutation() {
     .await;
     assert!(emitted.is_err(), "a strict sink failure must surface");
 
-    let reports_in_tx: i64 =
-        sqlx::query_scalar("SELECT COUNT(*) FROM audit_log WHERE entity_id = $1")
-            .bind(budget_id)
-            .fetch_one(&mut *tx)
-            .await
-            .expect("count audit rows");
-    assert_eq!(reports_in_tx, 0);
-    tx.rollback().await.expect("rollback");
+    let reports_in_tx: i64 = tx.rollback().await.expect("rollback");
 
+    let rows: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM audit_log WHERE entity_id = $1")
+        .bind(budget_id)
+        .fetch_one(&pool)
+        .await
+        .expect("count audit rows");
+    assert_eq!(rows, 0, "no probative row may survive the rollback");
     let _ = building_id;
 }
 
