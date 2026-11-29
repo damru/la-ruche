@@ -5,7 +5,7 @@
 **Épic :** EP-021 — Conformité & communications
 **Réf. ADR :** ADR-009 (piste d'audit probante) · **Réf. LEGAL :** §11
 
-> Statut : PARTIEL. L'**infrastructure est correcte et terminée** ; il manque le câblage de la majorité des sites d'écriture, tout endpoint de lecture, et toute UI.
+> Statut : PARTIEL. L'**infrastructure est terminée** (dispatcher `domain::journal`, ADR-013) et le budget est câblé — création, approbation, clôture, rectificatif, lignes (création, mise à jour, suppression), taux du fonds de travaux. Il manque le câblage des appels de fonds (émission, avoir, marquage payé), le transfert de lot, tout endpoint de lecture, et toute UI.
 
 ---
 
@@ -34,9 +34,8 @@
    - émission d'appels de fonds (`generate_levies` / issue) ;
    - avoir / annulation d'appel (credit note) ;
    - marquage payé (`mark_paid`) ;
-   - ligne budgétaire : create / update / delete ;
-   - mise à jour du taux fonds travaux ;
    - mutation de lot (transfert de propriété, `db/unit.rs` ou équivalent).
+   - **déjà livrés depuis** : création de ligne budgétaire (`budget_line` / `CREATE`) et mise à jour du taux du fonds de travaux (`works_fund` / `UPDATE`, avec l'ancien et le nouveau taux — l'entité auditée est la ligne `works_fund`, pas le budget : elle porte un identifiant propre et le taux lui appartient).
 2. **Endpoint de lecture** : aucune route `/audit` n'existe.
 3. **UI** : aucune section historique.
 
