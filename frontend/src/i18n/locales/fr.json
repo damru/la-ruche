@@ -1654,10 +1654,11 @@
       "historyTitle": "Historique de la clé « {name} »",
       "historyEmpty": "Aucune modification enregistrée.",
       "historyActions": {
-        "CREATE": "Création",
-        "UPDATE": "Modification",
-        "DELETE": "Suppression",
-        "SHARE_SET": "Modification des tantièmes"
+        "create": "Création",
+        "update": "Modification",
+        "delete": "Suppression",
+        "shareSet": "Modification des tantièmes",
+        "unknown": "Événement"
       },
       "historyShareChange": "Lot {unit} : {oldValue} → {newValue} tantièmes",
       "historyNameChange": "{oldName} → {newName}"
