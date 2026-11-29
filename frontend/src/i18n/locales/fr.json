@@ -1657,13 +1657,7 @@
         "CREATE": "Création",
         "UPDATE": "Modification",
         "DELETE": "Suppression",
-        "SHARE_SET": "Modification des tantièmes",
-        "allocation_key": {
-          "created": "Création",
-          "updated": "Modification",
-          "deleted": "Suppression",
-          "share_set": "Modification des tantièmes"
-        }
+        "SHARE_SET": "Modification des tantièmes"
       },
       "historyShareChange": "Lot {unit} : {oldValue} → {newValue} tantièmes",
       "historyNameChange": "{oldName} → {newName}"

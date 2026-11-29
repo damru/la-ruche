@@ -5,7 +5,7 @@
 **Épic :** EP-018 — Immutabilité comptable & auditabilité probante  
 **Réf. ADR :** ADR-013 (journal d'événements centralisé) · ADR-009 (immuabilité comptable)
 
-> Statut : ✅ LIVRÉ — phase 1 (catalogue, dispatcher, `AuditSink`, `ActivitySink`). Le `MaintenanceSink` (phase 2, §4.5) reste à livrer. Deux écarts vs la spec d'origine, tranchés avec le demandeur : (1) le vocabulaire est **normalisé** (`CREATE`/`UPDATE`/`DELETE`/`SHARE_SET`, plus de formes `allocation_key.*`) — le critère « lignes byte-identiques » est abandonné, l'historique pré-v1 n'a pas à être préservé ; (2) les deux sinks sont **stricts** (plus de `SAVEPOINT` ni de `emit_after_commit`) : une frise incomplète est inacceptable, un process de récupération asynchrone fera l'objet d'un suivi séparé.
+> Statut : ✅ LIVRÉ — phase 1 (catalogue, dispatcher, `AuditSink`, `ActivitySink`). Le `MaintenanceSink` (phase 2, §4.5) reste à livrer. Un seul sink livré en phase 1 (`AuditSink` strict, `ActivitySink` **lenient** : SAVEPOINT + warn, la mutation survit) ; la perte d'un événement lenient reste possible et un outbox transactionnel rejoué par un worker idempotent est requis pour l'éliminer. Deux écarts vs la spec d'origine, tranchés avec le demandeur : (1) le vocabulaire est **normalisé** (`CREATE`/`UPDATE`/`DELETE`/`SHARE_SET`, plus de formes `allocation_key.*`) — le critère « lignes byte-identiques » est abandonné, l'historique pré-v1 n'a pas à être préservé ; (2) aucun chemin post-commit ne subsiste (`emit_after_commit` supprimé) : les deux sinks écrivent dans la transaction de la mutation, `Audit` strictement et `Activity` sous `SAVEPOINT`, conformément à ADR-013 §3.
 
 ---
 

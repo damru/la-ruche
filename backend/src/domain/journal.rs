@@ -144,8 +144,8 @@ impl Action {
 
 /// A destination journal. `Audit` is strict (ADR-009: a failed probative write
 /// aborts the mutation); `Activity` is lenient (ADR-013 §3: a failed projection
-/// is logged and contained in a savepoint, the mutation survives — the outbox
-/// of #205 is what will make it recoverable).
+/// is logged and contained in a savepoint, the mutation survives —
+/// recoverability depends on a transactional outbox that does not exist yet).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Sink {
     Audit,
