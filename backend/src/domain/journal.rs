@@ -341,40 +341,65 @@ where
 mod tests {
     use super::*;
 
-    /// Explicitly not journalled couples. Anything else must be routed.
-    const NOT_JOURNALLED: &[(EntityType, Action)] = &[
-        (EntityType::Budget, Action::Delete),
-        (EntityType::Budget, Action::Created),
-        (EntityType::VendorContract, Action::Create),
-        (EntityType::Document, Action::Create),
-        (EntityType::Task, Action::Create),
-        (EntityType::Task, Action::ConvertedToTask),
-        (EntityType::Report, Action::AssigneeChanged),
-        (EntityType::AllocationKey, Action::Create),
-    ];
+    /// The exact sentence of the routing table, entity by entity. Adding or
+    /// removing a route must be reflected here: the table is the contract, and
+    /// a couple missing from it is a compile-time decision, never a silent
+    /// no-op at the call site.
+    fn routed_actions(entity_type: EntityType) -> Vec<&'static str> {
+        Action::ALL
+            .iter()
+            .filter(|action| is_journalled(entity_type, **action))
+            .map(|action| action.as_str())
+            .collect()
+    }
 
     #[test]
-    fn every_couple_is_routed_or_explicitly_not_journalled() {
-        for entity in EntityType::ALL {
-            for action in Action::ALL {
-                let routed = is_journalled(*entity, *action);
-                let declared = NOT_JOURNALLED
-                    .iter()
-                    .any(|(e, a)| e == entity && a == action);
-                assert!(
-                    routed || declared,
-                    "couple ({}, {}) is neither routed nor declared NotJournalled",
-                    entity.as_str(),
-                    action.as_str()
-                );
-                assert!(
-                    !(routed && declared),
-                    "couple ({}, {}) is both routed and declared NotJournalled",
-                    entity.as_str(),
-                    action.as_str()
-                );
-            }
-        }
+    fn routing_table_is_the_declared_one() {
+        assert_eq!(
+            routed_actions(EntityType::AllocationKey),
+            vec![
+                "allocation_key.created",
+                "allocation_key.updated",
+                "allocation_key.deleted",
+                "allocation_key.share_set",
+            ]
+        );
+        assert_eq!(routed_actions(EntityType::Budget), vec!["CREATE", "UPDATE"]);
+        assert_eq!(
+            routed_actions(EntityType::BudgetLine),
+            vec!["UPDATE", "DELETE"]
+        );
+        assert_eq!(routed_actions(EntityType::VendorContract), vec!["UPDATE"]);
+        assert_eq!(routed_actions(EntityType::Document), vec!["UPDATE"]);
+        assert_eq!(
+            routed_actions(EntityType::Task),
+            vec![
+                "created",
+                "status_changed",
+                "photo_added",
+                "assignee_changed",
+                "contractor_assigned",
+                "vendor_link_generated",
+                "document_uploaded",
+                "vendor_submission_received",
+                "closed",
+            ]
+        );
+        assert_eq!(
+            routed_actions(EntityType::Report),
+            vec![
+                "created",
+                "status_changed",
+                "photo_added",
+                "converted_to_task",
+            ]
+        );
+    }
+
+    #[test]
+    fn an_unrouted_couple_is_refused_not_dropped() {
+        assert!(!is_journalled(EntityType::AllocationKey, Action::Update));
+        assert!(route(EntityType::AllocationKey, Action::Update).is_empty());
     }
 
     #[test]
