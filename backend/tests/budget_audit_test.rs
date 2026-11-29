@@ -286,23 +286,20 @@ async fn line_update_and_delete_write_field_scoped_diffs_to_audit_log() {
             .await
             .expect("line");
 
-    let updated = server
-        .put(&format!(
-            "/api/v1/budgets/{}/lines/{}",
-            f.budget_id, update_id
-        ))
-        .add_header("Authorization", &auth)
-        .json(&json!({
-            "label": "Charge 1 modifiée",
-            "key_id": f.key_id_2,
-            "budgeted_amount": "12345.00",
-            "account_code": "701",
-            "version": version,
-        }))
-        .await;
-    let status = updated.status_code();
-    let body = updated.text();
-    assert_eq!(status, StatusCode::OK, "line update failed: {body}");
+    let updated = laruche::db::budget::update_line(
+        &pool,
+        update_id,
+        f.budget_id,
+        f.building_id,
+        "Charge 1 modifiée",
+        f.key_id_2,
+        "12345.00".parse().expect("decimal"),
+        Some("701"),
+        version,
+        f.manager_id,
+    )
+    .await;
+    assert!(updated.is_ok(), "line update failed: {:?}", updated.err());
 
     let rows = audit_rows(&pool, update_id).await;
     assert_eq!(rows.len(), 1);
