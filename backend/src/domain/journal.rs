@@ -142,12 +142,20 @@ impl Action {
     ];
 }
 
-/// A destination journal. Both sinks are strict: a failed write aborts the
-/// mutation, so a journal never drifts from the entity it documents.
+/// A destination journal. `Audit` is strict (ADR-009: a failed probative write
+/// aborts the mutation); `Activity` is lenient (ADR-013 §3: a failed projection
+/// is logged and contained in a savepoint, the mutation survives — the outbox
+/// of #205 is what will make it recoverable).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Sink {
     Audit,
     Activity,
+}
+
+impl Sink {
+    fn is_strict(self) -> bool {
+        matches!(self, Sink::Audit)
+    }
 }
 
 /// One captured event, before dispatch.
@@ -284,8 +292,8 @@ pub fn is_journalled(entity_type: EntityType, action: Action) -> bool {
 }
 
 /// Dispatches one event to every sink of its route, inside the caller's
-/// transaction. Every sink is strict: a failed write aborts the mutation, so a
-/// journal never drifts from the entity it documents.
+/// transaction: a strict sink failure aborts the mutation, a lenient one is
+/// rolled back to its savepoint and only logged.
 pub async fn emit(conn: &mut PgConnection, event: &Event) -> AppResult<()> {
     let sinks = route(event.entity_type, event.action);
     if sinks.is_empty() {
@@ -298,9 +306,31 @@ pub async fn emit(conn: &mut PgConnection, event: &Event) -> AppResult<()> {
     }
 
     for sink in sinks {
-        match sink {
-            Sink::Audit => write_audit(conn, event).await?,
-            Sink::Activity => write_activity(conn, event).await?,
+        if sink.is_strict() {
+            write_audit(conn, event).await?;
+            continue;
+        }
+        sqlx::query("SAVEPOINT journal_lenient")
+            .execute(&mut *conn)
+            .await?;
+        match write_activity(conn, event).await {
+            Ok(()) => {
+                sqlx::query("RELEASE SAVEPOINT journal_lenient")
+                    .execute(&mut *conn)
+                    .await?;
+            }
+            Err(err) => {
+                tracing::warn!(
+                    entity = event.entity_type.as_str(),
+                    action = event.action.as_str(),
+                    source = event.source,
+                    error = %err,
+                    "journal: lenient sink failed, rolled back to savepoint"
+                );
+                sqlx::query("ROLLBACK TO SAVEPOINT journal_lenient")
+                    .execute(&mut *conn)
+                    .await?;
+            }
         }
     }
 
