@@ -333,7 +333,7 @@ async fn line_update_and_delete_write_field_scoped_diffs_to_audit_log() {
     let old = rows[0].old_values.as_ref().unwrap();
     assert_eq!(old["label"], "Charge 2");
     assert_eq!(old["key_id"].as_str().unwrap(), f.key_id_2.to_string());
-    assert_eq!(old["budgeted_amount"], "30000");
+    assert_eq!(old["budgeted_amount"], "30000.00");
     assert_eq!(old["account_code"], "602");
 }
 
