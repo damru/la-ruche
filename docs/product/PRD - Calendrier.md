@@ -116,7 +116,7 @@ Offrir une **vue calendaire unifiée** de tous les événements datés de la cop
 | Could | US-CAL-004 | Vue agenda (prochains 30 j) | Liste linéaire des échéances entrantes |
 | Should | US-CAL-006 | Consulter le détail d'un événement avant navigation | Modale de description avec lien vers la page cible |
 
-### User stories détaillées
+### Cas d'usage détaillés
 
 #### US-CAL-001 — Afficher la vue calendaire
 

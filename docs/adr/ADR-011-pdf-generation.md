@@ -11,9 +11,9 @@
 Plusieurs obligations légales imposent la production de documents PDF officiels générés
 côté serveur à partir des données de l'application :
 
-- **État daté** (`EP-002-S06`) — synthèse financière d'un lot lors d'une vente.
-- **Pré-état daté** (`EP-002-S07`) — synthèse financière de la copropriété.
-- **Annexes comptables I/II/III** (`EP-004-S13`) — états réglementaires de l'arrêté du 14/03/2005.
+- **État daté** — synthèse financière d'un lot lors d'une vente.
+- **Pré-état daté** — synthèse financière de la copropriété.
+- **Annexes comptables I/II/III** — états réglementaires de l'arrêté du 14/03/2005.
 
 À ce jour le backend **ne génère aucun PDF** : la table `document` et le stockage S3 ne
 servent qu'à héberger des fichiers **téléversés** par les utilisateurs. Il n'existe donc
@@ -44,39 +44,37 @@ maintenance active. `genpdf` (API Rust directe, sans langage de balisage) reste 
 si l'intégration de `typst` s'avère trop lourde ; `printpdf` est jugé trop bas niveau pour
 des documents tabulaires.
 
-### Principes d'implémentation (pour S06 / S07 / S13)
+### Principes d'implémentation (état daté / pré-état daté / annexes comptables)
 
 - La génération vit dans un module `domain/` dédié (ex. `domain/legal_documents.rs`) :
   aucune logique de rendu dans les handlers `api/`.
 - Le PDF produit est **persisté dans la GED** (`document` + table de liaison) conformément
-  à la règle « Upload = GED » de `ARCHITECTURE.md`, puis servi via flux pré-signé S3.
+  à la règle « Upload = GED », puis servi via flux pré-signé S3.
 - Les montants sont formatés depuis `Decimal` (jamais `f64`).
 - Le rendu doit être déterministe (mêmes données → même PDF) pour la valeur probatoire.
 - Génération réservée au syndic (`Role::Manager`).
 
 ## Conséquences
 
-- Ajout d'une dépendance crate (`typst` ou `genpdf`) au `Cargo.toml` lors de la première
-  story PDF ; aucun changement de l'image conteneur (Debian slim inchangée).
+- Ajout d'une dépendance crate (`typst` ou `genpdf`) au `Cargo.toml` lors de la mise en
+  œuvre de la génération PDF ; aucun changement de l'image conteneur (Debian slim
+  inchangée).
 - Les templates des documents réglementaires (état daté, annexes) suivent les **modèles
   réglementaires standard** (décret 67-223 art. 5 ; arrêté du 14/03/2005), sans gabarit
   client spécifique au MVP.
-- `ARCHITECTURE.md` devra référencer ADR-011 lors de l'implémentation de la première
-  story de génération PDF.
 
 ---
 
-## Amendement (2026-09-17) — EP-002-S06 / EP-002-S07
+## Amendement (2026-09-17) — état daté / pré-état daté
 
-L'implémentation de la première story de génération PDF (état daté S06, pré-état daté
-S07) dévie de trois principes de la Décision initiale. Cet amendement réconcilie l'ADR
-avec le code livré.
+L'implémentation de la génération PDF (état daté, pré-état daté) dévie de trois
+principes de la Décision initiale. Cet amendement réconcilie l'ADR avec le code livré.
 
 - **Livraison en téléchargement direct.** Le PDF n'est **pas** persisté dans la GED ni
   servi via flux pré-signé S3 : il est renvoyé en réponse directe (`application/pdf` +
-  `Content-Disposition: attachment`). L'archivage est explicitement reporté par la spec
-  EP-002-S07 §3 (« hors scope »), et le document probant est déjà l'instantané JSONB figé
-  (S06) — le PDF n'en est qu'un rendu de présentation.
+  `Content-Disposition: attachment`). L'archivage est explicitement reporté (« hors
+  scope »), et le document probant est déjà l'instantané JSONB figé de l'état daté — le
+  PDF n'en est qu'un rendu de présentation.
 - **Rendu non déterministe accepté.** `genpdf`/`printpdf` inscrivent un identifiant de
   document aléatoire et la date de création ; le flux d'octets n'est donc pas déterministe
   d'une exécution à l'autre. Acceptable : la valeur probatoire est portée par l'instantané

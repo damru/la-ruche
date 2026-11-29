@@ -5,11 +5,9 @@ owner: Damien
 status: validé
 last_updated: 2026-06-03
 references:
-  - EP-002
   - LEGAL.md §1.5
   - LEGAL.md §7
   - LEGAL.md §8
-  - ADR-009
 llm_directives:
   temperature: 0.2
   persona: >
@@ -108,7 +106,7 @@ Trois risques à couvrir :
 | Persona-Copro | Copropriétaire | Accéder à l'espace sécurisé | Invitation simple et sécurisée |
 | Persona-Locataire | Locataire | Accéder à l'espace sécurisé | Invitation simple, périmètre limité |
 
-### User stories de haut niveau
+### Cas d'usage de haut niveau
 
 - En tant que `Persona-Syndic`, je veux maintenir la liste complète des copropriétaires pour remplir mon obligation légale (art. 18-I-1° loi 1965).
 - En tant que `Persona-Syndic`, je veux inviter un résident par lien tokenisé pour lui donner accès à l'espace sécurisé.
@@ -235,7 +233,7 @@ Un même utilisateur peut être copropriétaire dans plusieurs copropriétés g�
 | Should | US-GP-007 | Consulter l'historique de propriété d'un lot | Vue chronologique par lot |
 | Should | US-GP-009 | Vue des charges par lot avec filtre propriétaire | Tableau de bord syndic : appels de fonds par lot, filtrable par propriétaire historique |
 
-### User stories détaillées
+### Cas d'usage détaillés
 
 #### US-GP-001 — Gérer la liste des résidents
 

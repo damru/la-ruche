@@ -114,7 +114,7 @@ Centraliser l'**annuaire des prestataires** utilisés ou référencés par la co
 | Must | US-RP-005 | Accès lecture copropriétaires | Annuaire simplifié (fiche publique) |
 | Could | US-RP-006 | Détecter les doublons | Alerte si SIRET identique existant |
 
-### User stories détaillées
+### Cas d'usage détaillés
 
 #### US-RP-001 — Créer et gérer un prestataire
 

@@ -5,7 +5,6 @@ owner: Damien
 status: validé
 last_updated: 2026-10-22
 references:
-  - EP-019
   - DDR-004
   - DDR-006
   - LEGAL.md §8
@@ -50,9 +49,9 @@ Aucun KPI prioritaire n'est retenu à ce stade. La feature est un socle de confo
 
 ### Stack
 
-- **Backend** : Rust (Axum / SQLx / PostgreSQL) — voir ADR-001
+- **Backend** : Rust (Axum / SQLx / PostgreSQL)
 - **Frontend** : Vue 3 Composition API + TypeScript — voir DDR-001/002
-- **Auth** : JWT / tokens opaques — voir ADR-002
+- **Auth** : JWT / tokens opaques
 
 ### Isolation utilisateur (RGPD)
 
@@ -91,7 +90,7 @@ Aucun KPI prioritaire n'est retenu à ce stade. La feature est un socle de confo
 
 > Tous les personas partagent le même niveau d'accès à leur propre profil (R¹/U¹). La distinction métier n'affecte pas cette feature.
 
-### User stories de haut niveau
+### Cas d'usage de haut niveau
 
 - En tant que `utilisateur authentifié`, je veux consulter mes informations personnelles et mes préférences dans un espace dédié.
 - En tant que `utilisateur authentifié`, je veux modifier les informations dont je suis propriétaire pour garder un compte à jour.
@@ -136,7 +135,7 @@ Aucun KPI prioritaire n'est retenu à ce stade. La feature est un socle de confo
 | `prefilled` | Valeur importée d'une autre source, lisible mais non modifiable ici |
 | `read_only` | Donnée système ou juridique — affichée en lecture seule (voir DDR-004) |
 
-> **Règle** : `full_name` est `prefilled` depuis EP-002 (fiche copropriétaire). Il n'est modifiable que par le syndic via EP-002, jamais depuis cette feature.
+> **Règle** : `full_name` est `prefilled` depuis la fiche copropriétaire. Il n'est modifiable que par le syndic via la fiche copropriétaire, jamais depuis cette feature.
 
 ### Réinitialisation des préférences
 
@@ -168,7 +167,7 @@ Aucun KPI prioritaire n'est retenu à ce stade. La feature est un socle de confo
 | Should | US-PP-005 | Réinitialiser ses préférences | Retour aux valeurs par défaut avec confirmation |
 | Should | US-PP-007 | Afficher le contexte utilisateur | Rôle, résidence, périmètre de compte en lecture seule |
 
-### User stories détaillées
+### Cas d'usage détaillés
 
 #### US-PP-001 — Consulter son profil
 
@@ -192,7 +191,7 @@ Aucun KPI prioritaire n'est retenu à ce stade. La feature est un socle de confo
 **Critères d'acceptation** :
 
 - **AC-PP-002-A** : L'utilisateur PEUT modifier son email (identifiant de connexion unique — mise à jour directe sans vérification) et son numéro de téléphone.
-- **AC-PP-002-B** : Le nom complet (synchronisé depuis EP-002), le rôle, la résidence et les tantiemes NE DOIVENT PAS apparaître comme éditables — rendus en classe `prefilled`.
+- **AC-PP-002-B** : Le nom complet (synchronisé depuis la fiche copropriétaire), le rôle, la résidence et les tantiemes NE DOIVENT PAS apparaître comme éditables — rendus en classe `prefilled`.
 - **AC-PP-002-C** : Un email ou téléphone au format invalide DOIT afficher un message d'erreur précis au champ concerné.
 - **AC-PP-002-D** : Tentative de modifier une donnée verrouillée via l'API DOIT retourner 403.
 - **AC-PP-002-E** : Une confirmation de sauvegarde réussie DOIT être affichée de manière non intrusive après enregistrement.
@@ -347,7 +346,7 @@ Aucun KPI prioritaire n'est retenu à ce stade. La feature est un socle de confo
 | # | Question | Owner | Condition de révision |
 |---|---|---|---|
 | ~~Q-PP-001~~ | ✅ **Résolu** — Granularité par événement. 16 événements catalogués (3 obligatoires toggle désactivé, 13 optionnels). Catalogue figé dans AC-PP-004-F. | Damien | 2026-05-20 |
-| ~~Q-PP-002~~ | ✅ **Résolu** — Champs éditables : email (login unique) + téléphone. Nom (`full_name`) = `prefilled` depuis EP-002, non modifiable. Email verification hors scope MVP. | Damien | 2026-05-20 |
+| ~~Q-PP-002~~ | ✅ **Résolu** — Champs éditables : email (login unique) + téléphone. Nom (`full_name`) = `prefilled` depuis la fiche copropriétaire, non modifiable. Email verification hors scope MVP. | Damien | 2026-05-20 |
 | ~~Q-PP-003~~ | ✅ **Résolu** — Un seul bouton global en bas de page (couvre Notifications + Apparence). AC-PP-005-E ajouté. | Équipe | 2026-05-20 |
 
 ---

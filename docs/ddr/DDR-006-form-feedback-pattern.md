@@ -35,7 +35,7 @@ Transition CSS grid (`grid-template-rows: 0fr → 1fr`) sur un wrapper, couplée
 
 ## Fenêtre de succès et fermeture automatique
 
-Après une validation réussie, le bouton de soumission passe en état `closing` (remplissage animé + libellé « Fermeture… ») et la modale se ferme automatiquement à l'expiration du délai. Ce délai est **une préférence utilisateur** (EP-019-S09, PRD US-PP-008), réglable de `0` (fermeture immédiate, fenêtre de succès désactivée) à `10` secondes, **défaut 3 s** :
+Après une validation réussie, le bouton de soumission passe en état `closing` (remplissage animé + libellé « Fermeture… ») et la modale se ferme automatiquement à l'expiration du délai. Ce délai est **une préférence utilisateur**, réglable de `0` (fermeture immédiate, fenêtre de succès désactivée) à `10` secondes, **défaut 3 s** :
 
 - Le délai se lit depuis le store UI (`autoCloseDelayMs`) — jamais de constante locale dans une modale.
 - `0` signifie exécution immédiate du callback de fermeture, sans état `closing` visible.

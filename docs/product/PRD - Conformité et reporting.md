@@ -7,7 +7,6 @@ last_updated: 2026-05-22
 references:
   - LEGAL.md §8
   - LEGAL.md §9
-  - ADR-009
 llm_directives:
   temperature: 0.2
   persona: >
@@ -137,7 +136,7 @@ Conformément à l'art. 8-2 loi 1965 et au décret n° 2016-1822 :
 | Should | US-CR-005 | Exporter la fiche en PDF | Pour remise physique ou email |
 | Could | US-CR-006 | Exporter les données RNC | Fichier structuré pour déclaration ANAH |
 
-### User stories détaillées
+### Cas d'usage détaillés
 
 #### US-CR-001 — Générer la fiche synthétique
 

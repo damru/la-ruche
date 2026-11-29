@@ -2,7 +2,7 @@
 
 **Date :** 22 avril 2026  
 **Statut :** Accepté  
-**Contexte :** LEGAL.md §2.2 et §2.3 — EP-001 (Registre), EP-004 (Budget)
+**Contexte :** LEGAL.md §2.2 et §2.3
 
 ---
 
@@ -37,7 +37,7 @@ Ces valeurs sont **immuables après INSERT** : elles représentent l'état du re
 | Alternative | Raison du rejet |
 |---|---|
 | Table d'audit séparée (triggers) | Complexité infra, pas de garantie d'intégrité applicative |
-| JSONB history column | Non queryable, pas typé, complique les requêtes d'audit |
+| Colonne historique JSONB | Non queryable, pas typé, complique les requêtes d'audit |
 | Garde uniquement les valeurs courantes | Illégal : rend toute justification comptable historique impossible |
 | `valid_from`/`valid_to` via `tstzrange` (temporal table) | Nécessite `btree_gist`, complexifie les requêtes sans bénéfice au stade actuel |
 

@@ -5,11 +5,7 @@ owner: Damien
 status: validé
 last_updated: 2026-05-20
 references:
-  - EP-003
-  - EP-013
   - LEGAL.md §3
-  - ADR-009
-  - ADR-006
 llm_directives:
   temperature: 0.2
   persona: >
@@ -58,11 +54,11 @@ L'AG est le point de bascule entre décision collective, opposabilité et exécu
 
 ### Stack
 
-- **Backend** : Rust (Axum / SQLx / PostgreSQL) — voir ADR-001
+- **Backend** : Rust (Axum / SQLx / PostgreSQL)
 - **Frontend** : Vue 3 Composition API + TypeScript — voir DDR-001/002
-- **Auth** : JWT / tokens opaques — voir ADR-002
+- **Auth** : JWT / tokens opaques
 
-### Immutabilité comptable et juridique (ADR-009 — Pattern A)
+### Immutabilité comptable et juridique
 
 Les données suivantes sont **figées dès leurs états respectifs** et ne peuvent plus être modifiées :
 
@@ -78,7 +74,7 @@ Toute mutation sur des données juridiquement engagées DOIT écrire dans `audit
 
 ### Dépendances obligatoires
 
-- **Module tantièmes** (ADR-006) : DOIT être disponible et cohérent avant tout démarrage de séance. Le calcul du quorum et des résultats dépend des clés de répartition en vigueur.
+- **Module tantièmes** : DOIT être disponible et cohérent avant tout démarrage de séance. Le calcul du quorum et des résultats dépend des clés de répartition en vigueur.
 - **Ordre du jour verrouillé** : figé à la transition `convoque` → `en_seance` — tout ajout post-démarrage est interdit.
 
 ### Moteur de vote
@@ -116,7 +112,7 @@ Le moteur DOIT implémenter les règles suivantes **sans raccourci** :
 | Persona-Copro | Copropriétaire | Comprendre, participer, voter | Voir les informations utiles et exercer son droit |
 | Persona-Locataire | Locataire | Suivre les décisions sans voter | Accéder à l'information sans confusion sur ses droits |
 
-### User stories de haut niveau
+### Cas d'usage de haut niveau
 
 **Préparation avant séance**
 
@@ -159,7 +155,7 @@ Le moteur DOIT implémenter les règles suivantes **sans raccourci** :
 ### Règles de sécurité
 
 - Les actions de transition d'état doivent être des endpoints dédiés — non fondues dans un `Modifier` générique.
-- Les données votées et les éléments figés de séance suivent ADR-009 après clôture.
+- Les données votées et les éléments figés de séance sont immuables après clôture.
 - `Persona-Locataire` n'entre jamais dans un parcours de vote — aucun lien ou bouton de vote NE DOIT lui être présenté.
 - Les droits de lecture résidentielle distinguent l'information consultable du pouvoir d'action.
 
@@ -174,7 +170,7 @@ Le moteur DOIT implémenter les règles suivantes **sans raccourci** :
 | `draft` | Dossier créé, non encore convoqué |
 | `called` | Convocation envoyée, AG programmée |
 | `ongoing` | Séance démarrée, OJ et assiette gelés |
-| `closed` | Séance clôturée, données de séance figées (ADR-009) |
+| `closed` | Séance clôturée, données de séance figées |
 | `cancelled` | AG annulée définitivement |
 
 ### Transitions autorisées
@@ -221,7 +217,7 @@ Le moteur DOIT implémenter les règles suivantes **sans raccourci** :
 | Should | US-AG-012 | Désigner les rôles de séance | Président, secrétaire, scrutateurs |
 | Should | US-AG-013 | Gérer les passerelles art. 25-1 et 26-1 | Détection auto + traçabilité seconde délibération |
 
-### User stories détaillées
+### Cas d'usage détaillés
 
 #### US-AG-001 — Créer une AG
 
@@ -342,7 +338,7 @@ Le moteur DOIT implémenter les règles suivantes **sans raccourci** :
 **Critères d'acceptation** :
 
 - **AC-AG-009-A** : La clôture DOIT être une transition explicite `ongoing` → `closed`.
-- **AC-AG-009-B** : Les votes, feuille de présence et résultats DOIVENT être figés à la clôture (ADR-009 Pattern A).
+- **AC-AG-009-B** : Les votes, feuille de présence et résultats DOIVENT être figés à la clôture.
 - **AC-AG-009-C** : Des résolutions incomplètes (sans vote saisi) DOIVENT bloquer la transition avec liste des résolutions manquantes.
 - **AC-AG-009-D** : Toute tentative de modifier un vote ou un résultat après clôture DOIT retourner 403.
 - **AC-AG-009-E** : La transition DOIT écrire une entrée dans `audit_log` avec snapshot des données figées.
@@ -425,7 +421,7 @@ Le moteur DOIT implémenter les règles suivantes **sans raccourci** :
 | NFR-Sec-001 | Sécurité | Données figées après clôture protégées en écriture | Retourne 403 sur tout PUT/PATCH interdit — 0 exception |
 | NFR-Audit-001 | Traçabilité | Toute transition d'état AG | Entrée dans `audit_log` avec `old_values`/`new_values` — 100 % de couverture |
 | NFR-Legal-001 | Conformité | Délai légal de convocation | Calculé automatiquement (≥ 21 jours AG ordinaire, art. 9 décret n°67-223) |
-| NFR-Integ-001 | Intégration | Calcul quorum et résultats | DOIT utiliser les clés de répartition du module tantièmes (ADR-006) — 0 calcul hardcodé |
+| NFR-Integ-001 | Intégration | Calcul quorum et résultats | DOIT utiliser les clés de répartition du module tantièmes — 0 calcul hardcodé |
 
 ---
 

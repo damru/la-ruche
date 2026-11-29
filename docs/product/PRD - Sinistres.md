@@ -6,7 +6,6 @@ status: validé
 last_updated: 2026-05-22
 references:
   - LEGAL.md §6
-  - ADR-009
 llm_directives:
   temperature: 0.2
   persona: >
@@ -129,7 +128,7 @@ draft ──(déclarer)──▶ declared ──(transmettre)──▶ transmitt
 | Should | US-SIN-006 | Rattacher des documents | Catégorie `SINISTRE` via module Documents |
 | Could | US-SIN-007 | Export récapitulatif annuel | Liste des sinistres pour arrêté de comptes |
 
-### User stories détaillées
+### Cas d'usage détaillés
 
 #### US-SIN-001 — Saisir un sinistre
 

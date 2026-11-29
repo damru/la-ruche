@@ -117,7 +117,7 @@ draft ──(ouvrir)──▶ open ──(fermer / date fin)──▶ closed
 | Must | US-CS-003 | Consulter les résultats | Agrégats en temps réel + final |
 | Should | US-CS-004 | Relancer les non-répondants | Notification ciblée aux participants sans réponse (désactivée en mode anonyme) |
 
-### User stories détaillées
+### Cas d'usage détaillés
 
 #### US-CS-001 — Créer une consultation ou un sondage
 

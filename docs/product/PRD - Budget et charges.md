@@ -5,11 +5,8 @@ owner: Damien
 status: validé
 last_updated: 2026-05-21
 references:
-  - EP-004
   - LEGAL.md §4
   - LEGAL.md §11
-  - ADR-006
-  - ADR-009
 llm_directives:
   temperature: 0.2
   persona: >
@@ -22,13 +19,13 @@ llm_directives:
     Les lignes budgétaires PEUVENT porter un code du plan comptable
     (arrêté 14/03/2005) — ce code est optionnel mais requis pour générer
     les documents comptables légaux (annexes I/II/III).
-    Un appel de fonds émis (status = 'issued') est immuable — ADR-009 Pattern A.
+    Un appel de fonds émis (status = 'issued') est immuable.
     Toute correction d'un appel émis DOIT passer par un avoir (nouvelle ligne
     levy_call à montant négatif — Pattern C). Ne jamais modifier l'original.
     Un budget approuvé est immuable — un rectificatif crée un nouveau budget
-    avec parent_budget_id référençant l'approuvé — ADR-009 Pattern B.
+    avec parent_budget_id référençant l'approuvé.
     Le snapshot des tantièmes DOIT être figé au moment de la génération
-    de chaque appel de fonds (ADR-006).
+    de chaque appel de fonds.
 ---
 
 # PRD — Budget et charges
@@ -118,7 +115,7 @@ Le budget et les charges représentent le cœur de la relation contractuelle ent
 | Persona-Copro | Copropriétaire | Consulter ses charges personnelles | Comprendre ses appels et son solde |
 | Persona-Locataire | Locataire | — | Hors périmètre (charges directes inexistantes) |
 
-### User stories de haut niveau
+### Cas d'usage de haut niveau
 
 - En tant que `Persona-Syndic`, je veux créer un budget prévisionnel par exercice pour planifier les charges de l'année.
 - En tant que `Persona-Syndic`, je veux générer les appels de fonds automatiquement au prorata des tantièmes pour ne pas faire d'erreur de calcul.
@@ -187,7 +184,7 @@ Le budget et les charges représentent le cœur de la relation contractuelle ent
 | Should | US-BC-008 | Produire l'arrêté de comptes | Comparatif prévu/réalisé par clé |
 | Should | US-BC-009 | Créer un budget rectificatif | Nouveau budget avec `parent_budget_id` — Pattern B |
 
-### User stories détaillées
+### Cas d'usage détaillés
 
 #### US-BC-001 — Créer un budget prévisionnel
 
@@ -334,7 +331,7 @@ Le budget et les charges représentent le cœur de la relation contractuelle ent
 
 ## 6. Exigences fonctionnelles complémentaires — Plan comptable et documents légaux
 
-> Ces user stories complètent les exigences Must pour la production de documents comptables annuels obligatoires (arrêté 14/03/2005). La génération et le stockage des PDF s'appuient sur le module Documents.
+> Ces cas d'usage complètent les exigences Must pour la production de documents comptables annuels obligatoires (arrêté 14/03/2005). La génération et le stockage des PDF s'appuient sur le module Documents.
 
 ### MoSCoW complémentaire
 
@@ -344,7 +341,7 @@ Le budget et les charges représentent le cœur de la relation contractuelle ent
 | Should | US-BC-011 | Associer un code plan comptable | Code `account_code` par ligne budgétaire, référentiel intégré |
 | Should | US-BC-012 | Générer les documents comptables légaux | Annexe I (arrêté de comptes), Annexe II (compte individuel), Annexe III (note budgétaire) |
 
-### User stories complémentaires détaillées
+### Cas d'usage complémentaires détaillés
 
 #### US-BC-010 — Consulter le budget (Conseil syndical et copropriétaires)
 

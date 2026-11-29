@@ -4,8 +4,6 @@ version: 1.0.0
 owner: Damien
 status: validé
 last_updated: 2026-05-22
-references:
-  - ADR-009
 llm_directives:
     temperature: 0.2
     persona: >
@@ -137,7 +135,7 @@ Seules les transitions de cycle de vie des **signalements** et des **tâches** s
 | Must | US-JA-002 | Filtrer par type et période | Sélection du type d'entité et plage de dates |
 | Should | US-JA-003 | Voir le détail d'un événement | Lien vers l'entité source dans le module |
 
-### User stories détaillées
+### Cas d'usage détaillés
 
 #### US-JA-001 — Afficher le journal d'activité
 

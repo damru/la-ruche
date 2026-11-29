@@ -5,12 +5,7 @@ owner: Damien
 status: en cours
 last_updated: 2026-05-22
 references:
-  - EP-007
-  - EP-015
-  - EP-009-S03
-  - EP-018-S04
   - LEGAL.md §1.4
-  - ADR-009
 llm_directives:
   temperature: 0.2
   persona: >
@@ -52,11 +47,11 @@ La valeur métier de la feature n'est pas la création d'une tâche en soi, mais
 
 ### Stack
 
-- **Backend** : Rust (Axum / SQLx / PostgreSQL) — voir ADR-001
+- **Backend** : Rust (Axum / SQLx / PostgreSQL)
 - **Frontend** : Vue 3 Composition API + TypeScript — voir DDR-001/002
-- **Auth** : JWT / tokens opaques — voir ADR-002
+- **Auth** : JWT / tokens opaques
 
-### Immutabilité comptable (ADR-009 — Pattern A)
+### Immutabilité comptable
 
 Les champs suivants sont **figés dès l'état `closed`** et ne peuvent plus être modifiés, même après réouverture :
 
@@ -106,7 +101,7 @@ Toute mutation financière DOIT écrire dans `audit_log` via `db::audit_log::rec
 | Persona-Copro | Copropriétaire | Être indirectement servi par la résolution | Pas de back-office tâche |
 | Persona-Locataire | Locataire | Signaler en amont, pas gérer | Comprendre que la résolution passe côté gestionnaires |
 
-### User stories de haut niveau
+### Cas d'usage de haut niveau
 
 - En tant que `Persona-Syndic`, je veux créer et qualifier une tâche pour piloter une résolution sans perdre d'information.
 - En tant que `Persona-Syndic`, je veux convertir un signalement en tâche pour éviter une ressaisie.
@@ -134,7 +129,7 @@ Toute mutation financière DOIT écrire dans `audit_log` via `db::audit_log::rec
 - Le lien prestataire ne donne accès qu'à un périmètre ultra-minimal et contextuel.
 - Le coût proposé par le prestataire n'est jamais traité comme une validation de dépense.
 - Les actions destructives doivent être masquées ou bloquées après état terminal ou alimentation du carnet.
-- Les champs figés après clôture suivent les principes d'immutabilité portés par `EP-018`.
+- Les champs figés après clôture suivent les principes d'immutabilité comptable.
 
 ---
 
@@ -208,7 +203,7 @@ Chaque clôture constitue un **cycle de résolution** historisé : `completion_c
 
 ---
 
-### User stories et critères d'acceptation
+### Cas d'usage et critères d'acceptation
 
 ---
 
@@ -446,7 +441,7 @@ Chaque clôture constitue un **cycle de résolution** historisé : `completion_c
 
 **En tant qu'** architecte système,
 **je veux** que les champs sensibles soient immuables après clôture,
-**afin de** garantir la traçabilité légale et financière (ADR-009).
+**afin de** garantir la traçabilité légale et financière.
 
 > Voir §2 pour la liste des champs figés.
 

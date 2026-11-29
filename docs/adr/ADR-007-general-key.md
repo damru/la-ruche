@@ -2,7 +2,7 @@
 
 **Date :** 22 avril 2026  
 **Statut :** Accepté  
-**Contexte :** LEGAL.md §2.1, §2.2 — EP-001-S03, EP-001-S07, EP-001-S08
+**Contexte :** LEGAL.md §2.1, §2.2
 
 ---
 
@@ -32,7 +32,7 @@ Ajout d'une colonne `deleted_at TIMESTAMPTZ` sur `allocation_key`.
 
 - `list()` filtre `deleted_at IS NULL`.
 - `delete()` effectue `UPDATE SET deleted_at = NOW()` au lieu d'un `DELETE`.
-- Les shares actifs de la clé sont fermés (`valid_to = CURRENT_DATE`) avant le soft-delete pour respecter l'invariant ADR-006.
+- Les shares actifs de la clé sont fermés (`valid_to = CURRENT_DATE`) avant le soft-delete, de sorte qu'aucun enregistrement actif ne référence la clé supprimée.
 - Les données historiques (snapshots dans `levy_call.key_id`) restent intactes.
 
 ### §3 — Tantièmes généraux à la création d'un lot

@@ -5,11 +5,8 @@ owner: Damien
 status: validé
 last_updated: 2026-05-21
 references:
-  - EP-001
   - LEGAL.md §1
   - LEGAL.md §2
-  - ADR-006
-  - ADR-009
 llm_directives:
   temperature: 0.2
   persona: >
@@ -17,7 +14,7 @@ llm_directives:
     « Registre de la copropriété » de La Ruche. Tu DOIS respecter les
     contraintes techniques et les critères d'acceptation sans dérogation.
     Tu NE DOIS PAS implémenter de fonctionnalités listées dans Hors scope.
-    Les tantièmes sont versionnés (valid_from / valid_to — ADR-006) :
+    Les tantièmes sont versionnés (valid_from / valid_to) :
     toute modification crée une nouvelle version, jamais un écrasement.
     Tout appel de fonds DOIT être bloqué si la somme des tantièmes actifs
     est différente du total déclaré pour la clé concernée.
@@ -105,7 +102,7 @@ Les tantièmes sont **versionnés par lot et par clé** avec colonnes `valid_fro
 | Persona-Copro | Copropriétaire | Connaître ses lots et ses tantièmes | Clarté sur sa part dans les charges |
 | Persona-Locataire | Locataire | Connaître son lot de résidence | Information minimale de contexte |
 
-### User stories de haut niveau
+### Cas d'usage de haut niveau
 
 - En tant que `Persona-Syndic`, je veux créer la fiche identité de ma copropriété pour poser le socle de tout l'outil.
 - En tant que `Persona-Syndic`, je veux configurer les clés de répartition pour disposer d'une base de calcul légalement conforme.
@@ -197,7 +194,7 @@ Les tantièmes ne portent pas d'état propre — ils sont versionés par colonne
 | Should | US-RC-007 | Consulter le registre (résidents) | Vue lecture par lot pour copropriétaire |
 | Should | US-RC-008 | Archiver un lot | Marquage inactif, exclusion des calculs |
 
-### User stories détaillées
+### Cas d'usage détaillés
 
 #### US-RC-001 — Créer/modifier la fiche identité de la copropriété
 
@@ -328,7 +325,7 @@ Les tantièmes ne portent pas d'état propre — ils sont versionés par colonne
 
 - Soumission automatisée au Registre National des Copropriétés (RNC) — export assisté.
 - Génération de la fiche synthétique de copropriété (art. 8-2 loi 1965).
-- Plan Pluriannuel de Travaux (PPT) — EP-009-S04.
+- Plan Pluriannuel de Travaux (PPT).
 - Vérification de concordance entre les tantièmes saisis et l'EDD physique.
 - Gestion des divisions ou fusions de lots (réallocation judiciaire de tantièmes).
 - Immatriculation RNC en ligne.
