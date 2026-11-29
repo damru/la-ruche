@@ -419,17 +419,7 @@ pub async fn update_status(
         return Err(crate::errors::AppError::NotFound);
     }
     if old_status != status {
-        let (action, payload) = if status == status::CLOSED {
-            (
-                journal::Action::Closed,
-                Some(serde_json::json!({ "old_status": old_status })),
-            )
-        } else {
-            (
-                journal::Action::StatusChanged,
-                Some(serde_json::json!({ "old_status": old_status, "new_status": status })),
-            )
-        };
+        let (action, payload) = journal::Action::status_change(&old_status, status);
         journal::emit(
             &mut *tx,
             &journal::Event::new(
@@ -865,39 +855,22 @@ pub async fn update_fields(
         return Err(crate::errors::AppError::NotFound);
     }
     if current_status != new_status {
-        if new_status == status::CLOSED {
-            journal::emit(
-                &mut *tx,
-                &journal::Event::new(
-                    building_id,
-                    Some(actor_user_id),
-                    journal::EntityType::Task,
-                    id,
-                    journal::Action::Closed,
-                    Some(serde_json::json!({ "old_status": current_status })),
-                    None,
-                    None,
-                    "db::task",
-                ),
-            )
-            .await?;
-        } else {
-            journal::emit(
-                &mut *tx,
-                &journal::Event::new(
-                    building_id,
-                    Some(actor_user_id),
-                    journal::EntityType::Task,
-                    id,
-                    journal::Action::StatusChanged,
-                    Some(serde_json::json!({ "old_status": current_status, "new_status": new_status })),
-                    None,
-                    None,
-                    "db::task",
-                ),
-            )
-            .await?;
-        }
+        let (action, payload) = journal::Action::status_change(&current_status, &new_status);
+        journal::emit(
+            &mut *tx,
+            &journal::Event::new(
+                building_id,
+                Some(actor_user_id),
+                journal::EntityType::Task,
+                id,
+                action,
+                payload,
+                None,
+                None,
+                "db::task",
+            ),
+        )
+        .await?;
     }
     if current.assigned_to != new_assigned_to {
         emit_assignee_changed(

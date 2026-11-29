@@ -24,8 +24,21 @@ const error = ref('')
 const entries = ref<AuditEntry[]>([])
 const units = ref<Unit[]>([])
 
+// Rows written before the vocabulary was normalised still carry the dotted
+// form; both must render until the history is migrated.
+const LEGACY_OPERATIONS: Record<string, string> = {
+  'allocation_key.created': 'CREATE',
+  'allocation_key.updated': 'UPDATE',
+  'allocation_key.deleted': 'DELETE',
+  'allocation_key.share_set': 'SHARE_SET',
+}
+
+function normalizeOperation(operation: string) {
+  return LEGACY_OPERATIONS[operation] ?? operation
+}
+
 function actionLabel(operation: string) {
-  const key = `settings.keys.historyActions.${operation}`
+  const key = `settings.keys.historyActions.${normalizeOperation(operation)}`
   const translated = t(key)
   return translated === key ? operation : translated
 }
@@ -43,7 +56,8 @@ function unitLabel(unitId: string) {
 function detailsOf(entry: AuditEntry): string {
   const newValues = entry.new_values ?? {}
   const oldValues = entry.old_values ?? {}
-  if (entry.operation === 'allocation_key.share_set') {
+  const operation = normalizeOperation(entry.operation)
+  if (operation === 'SHARE_SET') {
     const unitId = newValues.unit_id as string | undefined
     const newValue = newValues.share_value as number | undefined
     const oldValue = oldValues.share_value as number | undefined
@@ -54,7 +68,7 @@ function detailsOf(entry: AuditEntry): string {
       newValue,
     })
   }
-  if (entry.operation === 'allocation_key.updated') {
+  if (operation === 'UPDATE') {
     return t('settings.keys.historyNameChange', {
       oldName: (oldValues.name as string | undefined) ?? '—',
       newName: (newValues.name as string | undefined) ?? '—',

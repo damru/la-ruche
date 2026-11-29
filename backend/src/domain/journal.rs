@@ -92,6 +92,23 @@ impl Action {
         }
     }
 
+    /// The action and payload of a status transition: closing a task is the
+    /// only case that gets its own action and a reduced payload, every other
+    /// transition is a `status_changed` carrying both statuses.
+    pub fn status_change(old_status: &str, new_status: &str) -> (Action, Option<Value>) {
+        if new_status == "closed" {
+            (
+                Action::Closed,
+                Some(serde_json::json!({ "old_status": old_status })),
+            )
+        } else {
+            (
+                Action::StatusChanged,
+                Some(serde_json::json!({ "old_status": old_status, "new_status": new_status })),
+            )
+        }
+    }
+
     /// Actions whose existence leaks personal or contractual detail: only
     /// manager / board_member may read them in a timeline.
     pub fn is_sensitive(self) -> bool {
