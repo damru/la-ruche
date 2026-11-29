@@ -6,6 +6,7 @@ status: validé
 last_updated: 2026-05-22
 references:
   - LEGAL.md §6
+  - ADR-009
 llm_directives:
   temperature: 0.2
   persona: >

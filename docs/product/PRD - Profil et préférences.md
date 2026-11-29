@@ -5,9 +5,9 @@ owner: Damien
 status: validé
 last_updated: 2026-10-22
 references:
+  - LEGAL.md §8
   - DDR-004
   - DDR-006
-  - LEGAL.md §8
 llm_directives:
   temperature: 0.2
   persona: >
@@ -49,9 +49,9 @@ Aucun KPI prioritaire n'est retenu à ce stade. La feature est un socle de confo
 
 ### Stack
 
-- **Backend** : Rust (Axum / SQLx / PostgreSQL)
+- **Backend** : Rust (Axum / SQLx / PostgreSQL) — voir ADR-001
 - **Frontend** : Vue 3 Composition API + TypeScript — voir DDR-001/002
-- **Auth** : JWT / tokens opaques
+- **Auth** : JWT / tokens opaques — voir ADR-002
 
 ### Isolation utilisateur (RGPD)
 

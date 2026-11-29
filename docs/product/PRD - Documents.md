@@ -7,6 +7,7 @@ last_updated: 2026-05-22
 references:
   - LEGAL.md §1.6
   - LEGAL.md §8
+  - ADR-001
 llm_directives:
   temperature: 0.2
   persona: >

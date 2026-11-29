@@ -6,6 +6,7 @@ status: en cours
 last_updated: 2026-05-22
 references:
   - LEGAL.md §1.4
+  - ADR-009
 llm_directives:
   temperature: 0.2
   persona: >
@@ -47,11 +48,11 @@ La valeur métier de la feature n'est pas la création d'une tâche en soi, mais
 
 ### Stack
 
-- **Backend** : Rust (Axum / SQLx / PostgreSQL)
+- **Backend** : Rust (Axum / SQLx / PostgreSQL) — voir ADR-001
 - **Frontend** : Vue 3 Composition API + TypeScript — voir DDR-001/002
-- **Auth** : JWT / tokens opaques
+- **Auth** : JWT / tokens opaques — voir ADR-002
 
-### Immutabilité comptable
+### Immutabilité comptable (ADR-009 — Pattern A)
 
 Les champs suivants sont **figés dès l'état `closed`** et ne peuvent plus être modifiés, même après réouverture :
 
@@ -441,7 +442,7 @@ Chaque clôture constitue un **cycle de résolution** historisé : `completion_c
 
 **En tant qu'** architecte système,
 **je veux** que les champs sensibles soient immuables après clôture,
-**afin de** garantir la traçabilité légale et financière.
+**afin de** garantir la traçabilité légale et financière (ADR-009).
 
 > Voir §2 pour la liste des champs figés.
 

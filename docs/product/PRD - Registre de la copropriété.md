@@ -7,6 +7,8 @@ last_updated: 2026-05-21
 references:
   - LEGAL.md §1
   - LEGAL.md §2
+  - ADR-006
+  - ADR-009
 llm_directives:
   temperature: 0.2
   persona: >
@@ -14,7 +16,7 @@ llm_directives:
     « Registre de la copropriété » de La Ruche. Tu DOIS respecter les
     contraintes techniques et les critères d'acceptation sans dérogation.
     Tu NE DOIS PAS implémenter de fonctionnalités listées dans Hors scope.
-    Les tantièmes sont versionnés (valid_from / valid_to) :
+    Les tantièmes sont versionnés (valid_from / valid_to — ADR-006) :
     toute modification crée une nouvelle version, jamais un écrasement.
     Tout appel de fonds DOIT être bloqué si la somme des tantièmes actifs
     est différente du total déclaré pour la clé concernée.

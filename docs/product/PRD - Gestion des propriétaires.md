@@ -8,6 +8,7 @@ references:
   - LEGAL.md §1.5
   - LEGAL.md §7
   - LEGAL.md §8
+  - ADR-009
 llm_directives:
   temperature: 0.2
   persona: >

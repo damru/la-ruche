@@ -15,6 +15,9 @@ llm_directives:
       Contrats, Sinistres, Propriétaires. Les entrées sont immuables
       (append-only). Ne pas implémenter : fil d'actualité social, commentaires,
       consultation du journal d'audit probant.
+references:
+  - ADR-009
+
 ---
 
 # PRD — Journal d'activité et suivi de cycle de vie

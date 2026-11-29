@@ -5,8 +5,10 @@ owner: Damien
 status: validé
 last_updated: 2026-05-21
 references:
-  - LEGAL.md §4
   - LEGAL.md §11
+  - LEGAL.md §4
+  - ADR-006
+  - ADR-009
 llm_directives:
   temperature: 0.2
   persona: >
@@ -19,13 +21,13 @@ llm_directives:
     Les lignes budgétaires PEUVENT porter un code du plan comptable
     (arrêté 14/03/2005) — ce code est optionnel mais requis pour générer
     les documents comptables légaux (annexes I/II/III).
-    Un appel de fonds émis (status = 'issued') est immuable.
+    Un appel de fonds émis (status = 'issued') est immuable — ADR-009 Pattern A.
     Toute correction d'un appel émis DOIT passer par un avoir (nouvelle ligne
     levy_call à montant négatif — Pattern C). Ne jamais modifier l'original.
     Un budget approuvé est immuable — un rectificatif crée un nouveau budget
-    avec parent_budget_id référençant l'approuvé.
+    avec parent_budget_id référençant l'approuvé — ADR-009 Pattern B.
     Le snapshot des tantièmes DOIT être figé au moment de la génération
-    de chaque appel de fonds.
+    de chaque appel de fonds (ADR-006).
 ---
 
 # PRD — Budget et charges
