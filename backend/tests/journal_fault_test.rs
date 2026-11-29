@@ -18,6 +18,14 @@ async fn a_failing_activity_sink_aborts_the_mutation() {
     .await
     .expect("building");
 
+    let author_id: uuid::Uuid = sqlx::query_scalar(
+        "INSERT INTO user_account (email, last_name, first_name, password_hash) \
+         VALUES ('journal-fault@test.local', 'Fault', 'Journal', 'x') RETURNING id",
+    )
+    .fetch_one(&pool)
+    .await
+    .expect("author");
+
     let mut tx = pool.begin().await.expect("begin");
 
     // Break the activity journal inside the transaction: emit must surface the
@@ -29,10 +37,11 @@ async fn a_failing_activity_sink_aborts_the_mutation() {
 
     let report_id: uuid::Uuid = sqlx::query_scalar(
         "INSERT INTO report (id, building_id, author_id, title, is_anonymous) \
-         VALUES ($1, $2, gen_random_uuid(), 'Fault', FALSE) RETURNING id",
+         VALUES ($1, $2, $3, 'Fault', FALSE) RETURNING id",
     )
     .bind(uuid::Uuid::new_v4())
     .bind(building_id)
+    .bind(author_id)
     .fetch_one(&mut *tx)
     .await
     .expect("report");
