@@ -6,6 +6,7 @@ pub mod edd_check;
 pub mod etat_date;
 pub mod ics;
 pub mod immutability;
+pub mod journal;
 pub mod legal_documents;
 pub mod logbook_pdf;
 pub mod meeting_visibility;

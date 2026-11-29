@@ -2,7 +2,7 @@
 
 **Date :** 2026-08-26
 **Statut :** Accepté
-**Références :** ADR-009 §Pattern B · ADR-009 §B1 · ADR-006 (versioning temporel) · LEGAL.md §11 · EP-018-S06
+**Références :** LEGAL.md §11
 
 ---
 
@@ -11,18 +11,17 @@
 `budget_line` porte désormais deux mécanismes qui ressemblent tous deux à du
 « versioning », et cette proximité a déjà provoqué une confusion en revue :
 
-1. **Versioning temporel** (`valid_from` / `valid_to`) — mécanisme *juridique*
-   introduit par ADR-009 §Pattern B. Il répond à « quel était le budget voté à la
-   date T ». Une correction ne modifie pas une ligne : elle clôt la version en
+1. **Versioning temporel** (`valid_from` / `valid_to`) — mécanisme *juridique*.
+   Il répond à « quel était le budget voté à la date T ». Une correction ne modifie pas une ligne : elle clôt la version en
    vigueur et en crée une nouvelle dans le budget rectificatif.
 2. **Verrouillage optimiste** (`version`) — mécanisme *technique*. Il répond à
    « ce que je m'apprête à écraser est-il bien ce que j'ai lu ».
 
-ADR-009 §B1 rejette « le versioning en place avec colonne `version` », mais ce
-rejet est explicitement motivé *pour les contrats* et porte sur l'usage de
-`version` comme substitut juridique à `predecessor_id`. Il ne se prononce pas sur
-le contrôle de concurrence. Sans décision écrite, la colonne `version` de
-`budget_line` se lit à tort comme une contradiction avec ADR-009.
+Le versioning en place avec une colonne `version` a été rejeté *pour les contrats* :
+ce rejet est motivé par l'usage de `version` comme substitut juridique à
+`predecessor_id`. Il ne se prononce pas sur le contrôle de concurrence. Sans décision
+écrite, la colonne `version` de `budget_line` se lit à tort comme une contradiction
+avec ce rejet.
 
 Le besoin de concurrence est réel : les lignes d'un budget au statut `draft` sont
 éditées par plusieurs membres du conseil syndical pendant la préparation de l'AG,

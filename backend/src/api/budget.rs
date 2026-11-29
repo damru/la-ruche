@@ -108,7 +108,13 @@ pub async fn create(
     Json(input): Json<CreateBudgetInput>,
 ) -> AppResult<(StatusCode, Json<serde_json::Value>)> {
     auth.require_role(&Role::Manager)?;
-    let b = db::budget::create(&state.pool, auth.building_id, input.fiscal_year).await?;
+    let b = db::budget::create(
+        &state.pool,
+        auth.building_id,
+        input.fiscal_year,
+        Some(auth.user_id),
+    )
+    .await?;
     Ok((
         StatusCode::CREATED,
         Json(serde_json::to_value(b).map_err(|e| AppError::Internal(e.into()))?),
@@ -153,7 +159,7 @@ pub async fn close(
         ));
     }
 
-    let closed = db::budget::close(&state.pool, id, auth.building_id).await?;
+    let closed = db::budget::close(&state.pool, id, auth.building_id, Some(auth.user_id)).await?;
     if closed {
         Ok(StatusCode::NO_CONTENT)
     } else {
@@ -193,11 +199,13 @@ pub async fn create_line(
     db::budget::ensure_budget_lines_mutable(&state.pool, id, auth.building_id).await?;
     let l = db::budget::create_line(
         &state.pool,
+        auth.building_id,
         id,
         &input.label,
         input.key_id,
         input.budgeted_amount,
         input.account_code.as_deref(),
+        Some(auth.user_id),
     )
     .await?;
     Ok((StatusCode::CREATED, Json(l)))
@@ -641,6 +649,7 @@ pub async fn update_works_fund(
         auth.building_id,
         fiscal_year,
         input.contribution_rate_pct.round_dp(2),
+        Some(auth.user_id),
     )
     .await?
     .ok_or(AppError::NotFound)?;

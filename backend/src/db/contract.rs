@@ -4,8 +4,8 @@ use sqlx::PgPool;
 use sqlx::types::Decimal;
 use uuid::Uuid;
 
-use crate::db::audit::{self, NewAuditEntry, entity_type, operation};
 use crate::db::document::DocumentListRow;
+use crate::domain::journal;
 use crate::domain::reminders::{ContractReminderSpec, ReminderKind, compute_reminders};
 use crate::errors::{AppError, AppResult};
 
@@ -333,20 +333,21 @@ pub async fn create_amendment(
     .fetch_one(&mut *tx)
     .await?;
 
-    audit::insert(
+    journal::emit(
         &mut *tx,
-        NewAuditEntry {
+        &journal::Event::audit(
+            "db::contract",
             building_id,
-            entity_type: entity_type::VENDOR_CONTRACT,
-            entity_id: row.id,
-            operation: operation::UPDATE,
-            changed_by: Some(user_id),
-            old_values: None,
-            new_values: Some(serde_json::json!({
+            Some(user_id),
+            journal::EntityType::VendorContract,
+            row.id,
+            journal::Action::Update,
+            None,
+            Some(serde_json::json!({
                 "status": contract_status::DRAFT,
                 "predecessor_id": predecessor_id,
             })),
-        },
+        ),
     )
     .await?;
 
@@ -403,17 +404,18 @@ pub async fn activate(
     .fetch_one(&mut *tx)
     .await?;
 
-    audit::insert(
+    journal::emit(
         &mut *tx,
-        NewAuditEntry {
+        &journal::Event::audit(
+            "db::contract",
             building_id,
-            entity_type: entity_type::VENDOR_CONTRACT,
-            entity_id: row.id,
-            operation: operation::UPDATE,
-            changed_by: Some(user_id),
-            old_values: Some(serde_json::json!({ "status": contract_status::DRAFT })),
-            new_values: Some(serde_json::json!({ "status": contract_status::ACTIVE })),
-        },
+            Some(user_id),
+            journal::EntityType::VendorContract,
+            row.id,
+            journal::Action::Update,
+            Some(serde_json::json!({ "status": contract_status::DRAFT })),
+            Some(serde_json::json!({ "status": contract_status::ACTIVE })),
+        ),
     )
     .await?;
 
@@ -427,17 +429,18 @@ pub async fn activate(
         .execute(&mut *tx)
         .await?;
 
-        audit::insert(
+        journal::emit(
             &mut *tx,
-            NewAuditEntry {
+            &journal::Event::audit(
+                "db::contract",
                 building_id,
-                entity_type: entity_type::VENDOR_CONTRACT,
-                entity_id: predecessor_id,
-                operation: operation::UPDATE,
-                changed_by: Some(user_id),
-                old_values: Some(serde_json::json!({ "status": contract_status::ACTIVE })),
-                new_values: Some(serde_json::json!({ "status": contract_status::TERMINATED })),
-            },
+                Some(user_id),
+                journal::EntityType::VendorContract,
+                predecessor_id,
+                journal::Action::Update,
+                Some(serde_json::json!({ "status": contract_status::ACTIVE })),
+                Some(serde_json::json!({ "status": contract_status::TERMINATED })),
+            ),
         )
         .await?;
 

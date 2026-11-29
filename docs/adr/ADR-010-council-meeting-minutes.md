@@ -2,15 +2,13 @@
 
 **Date :** 2026-05-22
 **Statut :** Accepté
-**Références :** LEGAL.md §3.5 · Art. 21-1 décret 67-223 · LEGIARTI000042077775 · EP-002-S12
+**Références :** LEGAL.md §3.5 · Art. 21-1 décret 67-223 · LEGIARTI000042077775
 
 ---
 
 ## Contexte
 
 L'art. 21-1 du décret 67-223 impose que les décisions prises par le conseil syndical sous délégation de pouvoirs AG soient formalisées dans un PV signé par au moins deux membres, avec noms et sens des votes, et inscrites au registre des PV d'AG.
-
-EP-002-S12 couvre la création, le stockage et la consultation de ces PV.
 
 La question est : faut-il une table dédiée `council_meeting` ou réutiliser `general_meeting` ?
 
@@ -54,4 +52,4 @@ Migration nécessaire : `ALTER TYPE meeting_type ADD VALUE 'council'` (non destr
 
 ## Alternatives rejetées
 
-**Table dédiée `council_meeting`** — duplication de schéma non justifiée. Le modèle existant couvre tous les besoins documentaires d'EP-002-S12 avec une migration minimale.
+**Table dédiée `council_meeting`** — duplication de schéma non justifiée. Le modèle existant couvre tous les besoins documentaires (création, stockage, consultation des PV) avec une migration minimale.

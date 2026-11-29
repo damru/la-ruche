@@ -1,4 +1,4 @@
-use crate::db::activity_log::{self, ENTITY_REPORT, ENTITY_TASK, actions};
+use crate::domain::journal;
 use crate::errors::{AppError, AppResult};
 use chrono::{DateTime, Utc};
 use serde::Serialize;
@@ -135,10 +135,10 @@ pub async fn create(
     author_id: Uuid,
     input: CreateReportInput,
 ) -> AppResult<ReportRow> {
-    // Step 1: insert and obtain the new row's id.
-    // Using a plain INSERT … RETURNING id (not a CTE) so that the INSERT is never
-    // committed while the subsequent enriched SELECT fails, which would save the
-    // report in the DB but return a "Database error" to the caller.
+    // Step 1: insert, emit the journal event and commit in one transaction, so
+    // the report never exists without its lifecycle row; the enriched read
+    // below happens after the commit.
+    let mut tx = pool.begin().await?;
     let row = sqlx::query(
         "INSERT INTO report (building_id, author_id, title, description, unit_id, is_anonymous) \
          VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
@@ -149,25 +149,29 @@ pub async fn create(
     .bind(&input.description)
     .bind(input.unit_id)
     .bind(input.is_anonymous)
-    .fetch_one(pool)
+    .fetch_one(&mut *tx)
     .await?;
     let id: Uuid = row.try_get("id")?;
+    journal::emit(
+        &mut *tx,
+        &journal::Event::activity(
+            "db::report",
+            building_id,
+            Some(author_id),
+            journal::EntityType::Report,
+            id,
+            journal::Action::Created,
+            None,
+        ),
+    )
+    .await?;
+    tx.commit().await?;
 
     // Step 2: fetch the enriched row (JOINs user_account + document_count subquery)
     // reusing the same query used by the GET endpoint.
     let row = get(pool, id, building_id)
         .await?
         .ok_or_else(|| AppError::Internal(anyhow::anyhow!("created report not found")))?;
-    activity_log::emit_best_effort(
-        pool,
-        building_id,
-        ENTITY_REPORT,
-        id,
-        actions::CREATED,
-        Some(author_id),
-        None,
-    )
-    .await;
     Ok(row)
 }
 
@@ -178,12 +182,14 @@ pub async fn update_status(
     status: &str,
     actor_id: Option<Uuid>,
 ) -> AppResult<()> {
-    let old_status: Option<String> =
-        sqlx::query_scalar("SELECT status::text FROM report WHERE id = $1 AND building_id = $2")
-            .bind(id)
-            .bind(building_id)
-            .fetch_optional(pool)
-            .await?;
+    let mut tx = pool.begin().await?;
+    let old_status: Option<String> = sqlx::query_scalar(
+        "SELECT status::text FROM report WHERE id = $1 AND building_id = $2 FOR UPDATE",
+    )
+    .bind(id)
+    .bind(building_id)
+    .fetch_optional(&mut *tx)
+    .await?;
     let old_status = match old_status {
         None => return Err(AppError::NotFound),
         Some(s) => s,
@@ -194,23 +200,27 @@ pub async fn update_status(
     .bind(id)
     .bind(building_id)
     .bind(status)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
     if result.rows_affected() == 0 {
         return Err(AppError::NotFound);
     }
     if old_status != status {
-        activity_log::emit_status_change_best_effort(
-            pool,
-            building_id,
-            ENTITY_REPORT,
-            id,
-            &old_status,
-            status,
-            actor_id,
+        journal::emit(
+            &mut *tx,
+            &journal::Event::activity(
+                "db::report",
+                building_id,
+                actor_id,
+                journal::EntityType::Report,
+                id,
+                journal::Action::StatusChanged,
+                Some(serde_json::json!({ "old_status": old_status, "new_status": status })),
+            ),
         )
-        .await;
+        .await?;
     }
+    tx.commit().await?;
     Ok(())
 }
 
@@ -299,24 +309,30 @@ pub async fn convert_to_task(
     .await?;
 
     // Lifecycle events join the same transaction as the conversion.
-    activity_log::insert(
+    journal::emit(
         &mut *tx,
-        building_id,
-        ENTITY_REPORT,
-        report_id,
-        actions::CONVERTED_TO_TASK,
-        Some(created_by),
-        Some(serde_json::json!({ "task_id": task_id })),
+        &journal::Event::activity(
+            "db::report",
+            building_id,
+            Some(created_by),
+            journal::EntityType::Report,
+            report_id,
+            journal::Action::ConvertedToTask,
+            Some(serde_json::json!({ "task_id": task_id })),
+        ),
     )
     .await?;
-    activity_log::insert(
+    journal::emit(
         &mut *tx,
-        building_id,
-        ENTITY_TASK,
-        task_id,
-        actions::CREATED,
-        Some(created_by),
-        Some(serde_json::json!({ "source_report_id": report_id })),
+        &journal::Event::activity(
+            "db::report",
+            building_id,
+            Some(created_by),
+            journal::EntityType::Task,
+            task_id,
+            journal::Action::Created,
+            Some(serde_json::json!({ "source_report_id": report_id })),
+        ),
     )
     .await?;
 
@@ -355,14 +371,17 @@ pub async fn close_linked_to_task(
     if result.rows_affected() > 0
         && let Some((report_id, old_status)) = old
     {
-        activity_log::emit_status_change(
+        journal::emit(
             &mut *conn,
-            building_id,
-            ENTITY_REPORT,
-            report_id,
-            &old_status,
-            STATUS_CLOSED,
-            actor_id,
+            &journal::Event::activity(
+                "db::report",
+                building_id,
+                actor_id,
+                journal::EntityType::Report,
+                report_id,
+                journal::Action::StatusChanged,
+                Some(serde_json::json!({ "old_status": old_status, "new_status": STATUS_CLOSED })),
+            ),
         )
         .await?;
     }
@@ -479,7 +498,7 @@ pub async fn attach_document(
 ) -> AppResult<bool> {
     crate::db::document::link_to_entity(
         pool,
-        ENTITY_REPORT,
+        journal::EntityType::Report,
         report_id,
         building_id,
         document_id,

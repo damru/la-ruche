@@ -5,11 +5,9 @@ owner: Damien
 status: validé
 last_updated: 2026-05-20
 references:
-  - EP-003
-  - EP-013
   - LEGAL.md §3
-  - ADR-009
   - ADR-006
+  - ADR-009
 llm_directives:
   temperature: 0.2
   persona: >
@@ -116,7 +114,7 @@ Le moteur DOIT implémenter les règles suivantes **sans raccourci** :
 | Persona-Copro | Copropriétaire | Comprendre, participer, voter | Voir les informations utiles et exercer son droit |
 | Persona-Locataire | Locataire | Suivre les décisions sans voter | Accéder à l'information sans confusion sur ses droits |
 
-### User stories de haut niveau
+### Cas d'usage de haut niveau
 
 **Préparation avant séance**
 
@@ -221,7 +219,7 @@ Le moteur DOIT implémenter les règles suivantes **sans raccourci** :
 | Should | US-AG-012 | Désigner les rôles de séance | Président, secrétaire, scrutateurs |
 | Should | US-AG-013 | Gérer les passerelles art. 25-1 et 26-1 | Détection auto + traçabilité seconde délibération |
 
-### User stories détaillées
+### Cas d'usage détaillés
 
 #### US-AG-001 — Créer une AG
 

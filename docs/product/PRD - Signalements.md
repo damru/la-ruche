@@ -45,7 +45,7 @@ Permettre à **tout résident** (copropriétaire ou locataire) de **signaler un 
 
 ### Anonymat
 
-- Si le déclarant active l'option d'anonymat, `reporter_id` est masqué dans toutes les vues et réponses API pour **tous les rôles, y compris le Syndic** ; seul le déclarant se reconnaît (indicateur « vous »). L'identité reste conservée côté serveur pour la traçabilité et la gestion des abus (décision de conception tracée dans la spec de la story).
+- Si le déclarant active l'option d'anonymat, `reporter_id` est masqué dans toutes les vues et réponses API pour **tous les rôles, y compris le Syndic** ; seul le déclarant se reconnaît (indicateur « vous »). L'identité reste conservée côté serveur pour la traçabilité et la gestion des abus.
 
 ### Conversion en tâche
 
@@ -131,7 +131,7 @@ open ──(accusé de réception)──▶ acknowledged ──(en cours)──�
 | Should | US-SIG-006 | Ajouter un commentaire de suivi | Syndic et Conseil commentent ; résidents voient |
 | Must | US-SIG-007 | Anonymat du déclarant | Option par signalement, identité masquée pour tous les rôles y compris le Syndic ; seul le déclarant se reconnaît |
 
-### User stories détaillées
+### Cas d'usage détaillés
 
 #### US-SIG-001 — Créer un signalement
 

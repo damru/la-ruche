@@ -5,8 +5,8 @@ owner: Damien
 status: validé
 last_updated: 2026-05-22
 references:
-  - LEGAL.md §7
   - LEGAL.md §5
+  - LEGAL.md §7
   - ADR-009
 llm_directives:
   temperature: 0.2
@@ -85,7 +85,7 @@ Maintenir le **carnet d'entretien réglementaire** de la copropriété (décret 
 
 > Le droit de consultation des copropriétaires sur le carnet d'entretien est fondé sur l'art. 18-I loi 1965 et le décret n° 2005-240.
 
-> **Immutabilité (EP-018-S07, Pattern C)** : une entrée validée n'est JAMAIS modifiée ni supprimée — `PUT` / `DELETE` sont refusés (`errors.immutability.frozen`), y compris pour le Syndic. La seule voie d'amendement est la **correction append-only** : une nouvelle entrée liée référence l'entrée d'origine (`corrects_entry_id`), qui reste lisible dans l'historique.
+> **Immutabilité** : une entrée validée n'est JAMAIS modifiée ni supprimée — `PUT` / `DELETE` sont refusés (`errors.immutability.frozen`), y compris pour le Syndic. La seule voie d'amendement est la **correction append-only** : une nouvelle entrée liée référence l'entrée d'origine (`corrects_entry_id`), qui reste lisible dans l'historique.
 
 ### Règles de sécurité
 
@@ -133,7 +133,7 @@ Généré dynamiquement depuis le profil de l'immeuble :
 | Must | US-CE-004 | Exporter le carnet en PDF | En-tête + log complet, horodaté |
 | Should | US-CE-005 | Filtrer le log | Par catégorie, par période, par source |
 
-### User stories détaillées
+### Cas d'usage détaillés
 
 #### US-CE-001 — Consulter le carnet
 

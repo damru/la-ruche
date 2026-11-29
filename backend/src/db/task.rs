@@ -1,4 +1,4 @@
-use crate::db::activity_log::{self, ENTITY_TASK, actions};
+use crate::domain::journal;
 use crate::errors::AppResult;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -336,6 +336,7 @@ pub async fn create(
 ) -> AppResult<TaskRow> {
     let priority = input.priority.as_deref().unwrap_or(DEFAULT_PRIORITY);
     let contractor_name = normalize_optional_text(input.contractor_name.as_deref());
+    let mut tx = pool.begin().await?;
     let row = sqlx::query(
         r#"INSERT INTO task (building_id, title, description, priority, contract_id, contractor_id, contractor_name, assigned_to, created_by)
            VALUES ($1, $2, $3, $4::text::task_priority, $5, $6, $7, $8, $9)
@@ -356,19 +357,23 @@ pub async fn create(
     .bind(contractor_name)
     .bind(input.assigned_to)
     .bind(user_id)
-    .fetch_one(pool)
+    .fetch_one(&mut *tx)
     .await?;
     let row: TaskRow = task_row_from_query(&row)?;
-    activity_log::emit_best_effort(
-        pool,
-        building_id,
-        ENTITY_TASK,
-        row.id,
-        actions::CREATED,
-        Some(user_id),
-        None,
+    journal::emit(
+        &mut *tx,
+        &journal::Event::activity(
+            "db::task",
+            building_id,
+            Some(user_id),
+            journal::EntityType::Task,
+            row.id,
+            journal::Action::Created,
+            None,
+        ),
     )
-    .await;
+    .await?;
+    tx.commit().await?;
     Ok(row)
 }
 
@@ -380,12 +385,14 @@ pub async fn update_status(
     status: &str,
     actor_id: Option<Uuid>,
 ) -> AppResult<()> {
-    let old_status: Option<String> =
-        sqlx::query_scalar("SELECT status::text FROM task WHERE id = $1 AND building_id = $2")
-            .bind(id)
-            .bind(building_id)
-            .fetch_optional(pool)
-            .await?;
+    let mut tx = pool.begin().await?;
+    let old_status: Option<String> = sqlx::query_scalar(
+        "SELECT status::text FROM task WHERE id = $1 AND building_id = $2 FOR UPDATE",
+    )
+    .bind(id)
+    .bind(building_id)
+    .fetch_optional(&mut *tx)
+    .await?;
     let old_status = match old_status {
         None => return Err(crate::errors::AppError::NotFound),
         Some(s) => s,
@@ -403,23 +410,28 @@ pub async fn update_status(
     .bind(building_id)
     .bind(status)
     .bind(closed_at)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
     if result.rows_affected() == 0 {
         return Err(crate::errors::AppError::NotFound);
     }
     if old_status != status {
-        activity_log::emit_status_change_best_effort(
-            pool,
-            building_id,
-            ENTITY_TASK,
-            id,
-            &old_status,
-            status,
-            actor_id,
+        let (action, payload) = journal::Action::status_change(&old_status, status);
+        journal::emit(
+            &mut *tx,
+            &journal::Event::activity(
+                "db::task",
+                building_id,
+                actor_id,
+                journal::EntityType::Task,
+                id,
+                action,
+                payload,
+            ),
         )
-        .await;
+        .await?;
     }
+    tx.commit().await?;
     Ok(())
 }
 
@@ -464,25 +476,33 @@ pub async fn generate_token(
         return Err(crate::errors::AppError::NotFound);
     }
     // The raw token is a capability secret: it must never land in the payload.
-    activity_log::insert(
+    journal::emit(
         &mut *tx,
-        building_id,
-        ENTITY_TASK,
-        id,
-        actions::VENDOR_LINK_GENERATED,
-        actor_id,
-        Some(serde_json::json!({ "expires_at": expires_at })),
+        &journal::Event::activity(
+            "db::task",
+            building_id,
+            actor_id,
+            journal::EntityType::Task,
+            id,
+            journal::Action::VendorLinkGenerated,
+            Some(serde_json::json!({ "expires_at": expires_at })),
+        ),
     )
     .await?;
     if old_status != status::AWAITING_VENDOR {
-        activity_log::emit_status_change(
+        let (action, payload) =
+            journal::Action::status_change(&old_status, status::AWAITING_VENDOR);
+        journal::emit(
             &mut *tx,
-            building_id,
-            ENTITY_TASK,
-            id,
-            &old_status,
-            status::AWAITING_VENDOR,
-            actor_id,
+            &journal::Event::activity(
+                "db::task",
+                building_id,
+                actor_id,
+                journal::EntityType::Task,
+                id,
+                action,
+                payload,
+            ),
         )
         .await?;
     }
@@ -604,14 +624,18 @@ pub async fn cancel(
             "errors.immutability.frozen",
         ));
     }
-    activity_log::emit_status_change(
+    let (action, payload) = journal::Action::status_change(&old_status, status::CANCELLED);
+    journal::emit(
         &mut *tx,
-        building_id,
-        ENTITY_TASK,
-        id,
-        &old_status,
-        status::CANCELLED,
-        actor_id,
+        &journal::Event::activity(
+            "db::task",
+            building_id,
+            actor_id,
+            journal::EntityType::Task,
+            id,
+            action,
+            payload,
+        ),
     )
     .await?;
     tx.commit().await?;
@@ -626,17 +650,20 @@ async fn emit_assignee_changed(
     new_assignee: Option<Uuid>,
     actor_id: Option<Uuid>,
 ) -> AppResult<()> {
-    activity_log::insert(
-        &mut **tx,
-        building_id,
-        ENTITY_TASK,
-        task_id,
-        actions::ASSIGNEE_CHANGED,
-        actor_id,
-        Some(serde_json::json!({
-            "old_assignee_id": old_assignee,
-            "new_assignee_id": new_assignee,
-        })),
+    journal::emit(
+        &mut *tx,
+        &journal::Event::activity(
+            "db::task",
+            building_id,
+            actor_id,
+            journal::EntityType::Task,
+            task_id,
+            journal::Action::AssigneeChanged,
+            Some(serde_json::json!({
+                "old_assignee_id": old_assignee,
+                "new_assignee_id": new_assignee,
+            })),
+        ),
     )
     .await
 }
@@ -649,17 +676,20 @@ async fn emit_contractor_assigned(
     contractor_name: Option<String>,
     actor_id: Option<Uuid>,
 ) -> AppResult<()> {
-    activity_log::insert(
-        &mut **tx,
-        building_id,
-        ENTITY_TASK,
-        task_id,
-        actions::CONTRACTOR_ASSIGNED,
-        actor_id,
-        Some(serde_json::json!({
-            "contractor_id": contractor_id,
-            "contractor_name": contractor_name,
-        })),
+    journal::emit(
+        &mut *tx,
+        &journal::Event::activity(
+            "db::task",
+            building_id,
+            actor_id,
+            journal::EntityType::Task,
+            task_id,
+            journal::Action::ContractorAssigned,
+            Some(serde_json::json!({
+                "contractor_id": contractor_id,
+                "contractor_name": contractor_name,
+            })),
+        ),
     )
     .await
 }
@@ -697,14 +727,18 @@ pub async fn reopen(
     if result.rows_affected() == 0 {
         return Err(crate::errors::AppError::NotFound);
     }
-    activity_log::emit_status_change(
+    let (action, payload) = journal::Action::status_change(&old_status, status::IN_PROGRESS);
+    journal::emit(
         &mut *tx,
-        building_id,
-        ENTITY_TASK,
-        id,
-        &old_status,
-        status::IN_PROGRESS,
-        actor_id,
+        &journal::Event::activity(
+            "db::task",
+            building_id,
+            actor_id,
+            journal::EntityType::Task,
+            id,
+            action,
+            payload,
+        ),
     )
     .await?;
     tx.commit().await?;
@@ -806,14 +840,18 @@ pub async fn update_fields(
         return Err(crate::errors::AppError::NotFound);
     }
     if current_status != new_status {
-        activity_log::emit_status_change(
+        let (action, payload) = journal::Action::status_change(&current_status, &new_status);
+        journal::emit(
             &mut *tx,
-            building_id,
-            ENTITY_TASK,
-            id,
-            &current_status,
-            &new_status,
-            Some(actor_user_id),
+            &journal::Event::activity(
+                "db::task",
+                building_id,
+                Some(actor_user_id),
+                journal::EntityType::Task,
+                id,
+                action,
+                payload,
+            ),
         )
         .await?;
     }
@@ -910,14 +948,18 @@ pub async fn take_back(
     if result.rows_affected() == 0 {
         return Err(crate::errors::AppError::NotFound);
     }
-    activity_log::emit_status_change(
+    let (action, payload) = journal::Action::status_change(&old_status, status::IN_PROGRESS);
+    journal::emit(
         &mut *tx,
-        building_id,
-        ENTITY_TASK,
-        id,
-        &old_status,
-        status::IN_PROGRESS,
-        actor_id,
+        &journal::Event::activity(
+            "db::task",
+            building_id,
+            actor_id,
+            journal::EntityType::Task,
+            id,
+            action,
+            payload,
+        ),
     )
     .await?;
     tx.commit().await?;
@@ -1038,7 +1080,7 @@ pub async fn attach_document(
 ) -> AppResult<bool> {
     crate::db::document::link_to_entity(
         pool,
-        ENTITY_TASK,
+        journal::EntityType::Task,
         task_id,
         building_id,
         document_id,
@@ -1073,7 +1115,7 @@ pub async fn detach_document(
 }
 
 /// Records a vendor submission. Public-token flow: no authenticated actor.
-/// Generic over the executor so the event lands in the caller's transaction.
+/// The event lands in the caller's transaction.
 pub async fn create_submission(
     conn: &mut sqlx::PgConnection,
     building_id: Uuid,
@@ -1089,14 +1131,17 @@ pub async fn create_submission(
     .fetch_one(&mut *conn)
     .await?;
     let submission_id: Uuid = row.try_get("id")?;
-    activity_log::insert(
+    journal::emit(
         &mut *conn,
-        building_id,
-        ENTITY_TASK,
-        task_id,
-        actions::VENDOR_SUBMISSION_RECEIVED,
-        None,
-        Some(serde_json::json!({ "submission_id": submission_id })),
+        &journal::Event::activity(
+            "db::task",
+            building_id,
+            None,
+            journal::EntityType::Task,
+            task_id,
+            journal::Action::VendorSubmissionReceived,
+            Some(serde_json::json!({ "submission_id": submission_id })),
+        ),
     )
     .await?;
     Ok(submission_id)

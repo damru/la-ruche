@@ -1,3 +1,4 @@
+use crate::domain::journal;
 use crate::errors::{AppError, AppResult};
 use chrono::{DateTime, Utc};
 use serde::Serialize;
@@ -307,17 +308,18 @@ pub async fn create_version(
     .execute(&mut *tx)
     .await?;
 
-    crate::db::audit::insert(
+    journal::emit(
         &mut *tx,
-        crate::db::audit::NewAuditEntry {
+        &journal::Event::audit(
+            "db::document",
             building_id,
-            entity_type: crate::db::audit::entity_type::DOCUMENT,
-            entity_id: row.id,
-            operation: crate::db::audit::operation::UPDATE,
-            changed_by: Some(user_id),
-            old_values: Some(serde_json::json!({ "id": supersedes_id })),
-            new_values: Some(serde_json::json!({ "id": row.id, "reason": reason })),
-        },
+            Some(user_id),
+            journal::EntityType::Document,
+            row.id,
+            journal::Action::Update,
+            Some(serde_json::json!({ "id": supersedes_id })),
+            Some(serde_json::json!({ "id": row.id, "reason": reason })),
+        ),
     )
     .await?;
 
@@ -579,20 +581,18 @@ pub async fn purge(pool: &PgPool, id: Uuid) -> AppResult<()> {
 }
 
 /// Links a document to a report or task and emits the matching lifecycle
-/// event (best-effort: the link itself must succeed). Returns false when the
-/// entity or the document is not in the building.
+/// event in the same transaction. Returns false when the entity or the
+/// document is not in the building.
 pub async fn link_to_entity(
     pool: &PgPool,
-    entity_type: &str,
+    entity_type: journal::EntityType,
     entity_id: Uuid,
     building_id: Uuid,
     document_id: Uuid,
     actor_id: Option<Uuid>,
 ) -> AppResult<bool> {
-    use crate::db::activity_log::{self, ENTITY_REPORT, ENTITY_TASK, actions};
-
     let file_name = match entity_type {
-        ENTITY_REPORT => {
+        journal::EntityType::Report => {
             sqlx::query_scalar::<_, String>(
                 r#"SELECT d.original_name
                    FROM report r, document d
@@ -605,7 +605,7 @@ pub async fn link_to_entity(
             .fetch_optional(pool)
             .await?
         }
-        ENTITY_TASK => {
+        journal::EntityType::Task => {
             sqlx::query_scalar::<_, String>(
                 r#"SELECT d.original_name
                    FROM task t, document d
@@ -624,33 +624,41 @@ pub async fn link_to_entity(
         return Ok(false);
     };
 
-    let (insert_sql, action) = match entity_type {
-        ENTITY_REPORT => (
-            "INSERT INTO report_document (report_id, document_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
-            actions::PHOTO_ADDED,
-        ),
-        ENTITY_TASK => (
-            "INSERT INTO task_document (task_id, document_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
-            actions::DOCUMENT_UPLOADED,
-        ),
+    let insert_sql = match entity_type {
+        journal::EntityType::Report => {
+            "INSERT INTO report_document (report_id, document_id) VALUES ($1, $2) ON CONFLICT DO NOTHING"
+        }
+        journal::EntityType::Task => {
+            "INSERT INTO task_document (task_id, document_id) VALUES ($1, $2) ON CONFLICT DO NOTHING"
+        }
         _ => unreachable!(),
     };
+    let mut tx = pool.begin().await?;
     sqlx::query(insert_sql)
         .bind(entity_id)
         .bind(document_id)
-        .execute(pool)
+        .execute(&mut *tx)
         .await?;
 
-    activity_log::emit_best_effort(
-        pool,
-        building_id,
-        entity_type,
-        entity_id,
-        action,
-        actor_id,
-        Some(serde_json::json!({ "document_id": document_id, "file_name": file_name })),
+    let action = match entity_type {
+        journal::EntityType::Report => journal::Action::PhotoAdded,
+        journal::EntityType::Task => journal::Action::DocumentUploaded,
+        _ => unreachable!(),
+    };
+    journal::emit(
+        &mut *tx,
+        &journal::Event::activity(
+            "db::document",
+            building_id,
+            actor_id,
+            entity_type,
+            entity_id,
+            action,
+            Some(serde_json::json!({ "document_id": document_id, "file_name": file_name })),
+        ),
     )
-    .await;
+    .await?;
 
+    tx.commit().await?;
     Ok(true)
 }

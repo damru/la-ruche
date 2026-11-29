@@ -161,7 +161,7 @@ draft ──(activation)──▶ active ──(résiliation)──▶ terminate
 | Should | US-CF-007 | Rattacher des documents au contrat | Via module Documents — catégorie `CONTRAT` |
 | Should | US-CF-008 | Gérer le contrat d'assurance MRI | Catégorie `ASSURANCE`, alerte défaut de couverture |
 
-### User stories détaillées
+### Cas d'usage détaillés
 
 #### US-CF-001 — Créer un contrat
 
@@ -313,8 +313,8 @@ draft ──(activation)──▶ active ──(résiliation)──▶ terminate
 | ~~Q-CF-001~~ | ~~Un contrat peut-il avoir plusieurs avenants successifs (chaîne `predecessor_id` de profondeur > 2) ?~~ | Damien | **Tranchée 2026-07-18 : oui, profondeur illimitée.** Cf. AC-CF-006-E. |
 | Q-CF-002 | Les rappels sont-ils déclenchés par le module de notification transverse ou par un job autonome dédié ? | Damien | Avant implémentation US-CF-003 |
 | Q-CF-003 | Le Conseil syndical doit-il pouvoir valider formellement le renouvellement ou la résiliation d'un contrat ? | Damien | Avant implémentation lot futur |
-| ~~Q-CF-004~~ | ~~La liste des contrats doit-elle être présentée en tableau ou en cartes ?~~ | Damien | **Tranchée 2026-10-22 (EP-006-S06), révisée 2026-10-23 (alignement UI /contractors) : tableau par défaut + bascule cartes.** Cf. AC-CF-002-B. |
-| ~~Q-CF-005~~ | ~~Les documents rattachés à un contrat sont-ils visibles du Conseil syndical ou réservés au Syndic ?~~ | Damien | **Tranchée 2026-10-22 (EP-006-S07) : lecture Syndic + Conseil syndical (art. 21 loi 1965), écriture Syndic seul.** Cf. AC-CF-007-D. |
+| ~~Q-CF-004~~ | ~~La liste des contrats doit-elle être présentée en tableau ou en cartes ?~~ | Damien | **Tranchée 2026-10-22, révisée 2026-10-23 (alignement UI /contractors) : tableau par défaut + bascule cartes.** Cf. AC-CF-002-B. |
+| ~~Q-CF-005~~ | ~~Les documents rattachés à un contrat sont-ils visibles du Conseil syndical ou réservés au Syndic ?~~ | Damien | **Tranchée 2026-10-22 : lecture Syndic + Conseil syndical (art. 21 loi 1965), écriture Syndic seul.** Cf. AC-CF-007-D. |
 
 ---
 

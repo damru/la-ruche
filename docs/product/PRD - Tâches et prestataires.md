@@ -5,10 +5,6 @@ owner: Damien
 status: en cours
 last_updated: 2026-05-22
 references:
-  - EP-007
-  - EP-015
-  - EP-009-S03
-  - EP-018-S04
   - LEGAL.md §1.4
   - ADR-009
 llm_directives:
@@ -106,7 +102,7 @@ Toute mutation financière DOIT écrire dans `audit_log` via `db::audit_log::rec
 | Persona-Copro | Copropriétaire | Être indirectement servi par la résolution | Pas de back-office tâche |
 | Persona-Locataire | Locataire | Signaler en amont, pas gérer | Comprendre que la résolution passe côté gestionnaires |
 
-### User stories de haut niveau
+### Cas d'usage de haut niveau
 
 - En tant que `Persona-Syndic`, je veux créer et qualifier une tâche pour piloter une résolution sans perdre d'information.
 - En tant que `Persona-Syndic`, je veux convertir un signalement en tâche pour éviter une ressaisie.
@@ -134,7 +130,7 @@ Toute mutation financière DOIT écrire dans `audit_log` via `db::audit_log::rec
 - Le lien prestataire ne donne accès qu'à un périmètre ultra-minimal et contextuel.
 - Le coût proposé par le prestataire n'est jamais traité comme une validation de dépense.
 - Les actions destructives doivent être masquées ou bloquées après état terminal ou alimentation du carnet.
-- Les champs figés après clôture suivent les principes d'immutabilité portés par `EP-018`.
+- Les champs figés après clôture suivent les principes d'immutabilité comptable.
 
 ---
 
@@ -208,7 +204,7 @@ Chaque clôture constitue un **cycle de résolution** historisé : `completion_c
 
 ---
 
-### User stories et critères d'acceptation
+### Cas d'usage et critères d'acceptation
 
 ---
 

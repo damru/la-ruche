@@ -12,7 +12,7 @@
 //      `set_share` must not race into two active rows.
 //   2. Concurrent `delete` calls on the same allocation_key are idempotent:
 //      exactly one deletion succeeds, none panic, and only one
-//      `allocation_key.deleted` audit entry is written.
+//      `DELETE` audit entry is written.
 //   3. Concurrent `update` calls on the same allocation_key both succeed
 //      (last-write-wins on `name`/`description`) and each produces its own
 //      audit entry — no entry is silently dropped or duplicated.
@@ -148,7 +148,7 @@ async fn concurrent_set_share_never_violates_uak_unique_active() {
     let audit_count: i64 = sqlx::query_scalar(
         "SELECT COUNT(*) FROM audit_log \
          WHERE entity_type = 'allocation_key' AND entity_id = $1 \
-           AND operation = 'allocation_key.share_set'",
+           AND operation = 'SHARE_SET'",
     )
     .bind(key_id)
     .fetch_one(&pool)
@@ -163,7 +163,7 @@ async fn concurrent_set_share_never_violates_uak_unique_active() {
 /// Invariant 2: concurrent `delete` on the same allocation_key is
 /// idempotent — exactly one caller observes `true` (performed the delete),
 /// the rest observe `false` (already gone), none panic, and exactly one
-/// `allocation_key.deleted` audit entry is written despite N racing callers
+/// `DELETE` audit entry is written despite N racing callers
 /// all reading the same "before" row prior to their UPDATE.
 #[tokio::test]
 async fn concurrent_delete_is_idempotent_and_audited_once() {
@@ -214,7 +214,7 @@ async fn concurrent_delete_is_idempotent_and_audited_once() {
     let audit_count: i64 = sqlx::query_scalar(
         "SELECT COUNT(*) FROM audit_log \
          WHERE entity_type = 'allocation_key' AND entity_id = $1 \
-           AND operation = 'allocation_key.deleted'",
+           AND operation = 'DELETE'",
     )
     .bind(key_id)
     .fetch_one(&pool)
@@ -286,7 +286,7 @@ async fn concurrent_update_both_succeed_with_independent_audit_entries() {
     let audit_count: i64 = sqlx::query_scalar(
         "SELECT COUNT(*) FROM audit_log \
          WHERE entity_type = 'allocation_key' AND entity_id = $1 \
-           AND operation = 'allocation_key.updated'",
+           AND operation = 'UPDATE'",
     )
     .bind(key_id)
     .fetch_one(&pool)

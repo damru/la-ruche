@@ -24,10 +24,21 @@ const error = ref('')
 const entries = ref<AuditEntry[]>([])
 const units = ref<Unit[]>([])
 
+// The api stores probative operations in upper case; the label catalogue stays
+// in the component's own naming, so the boundary is crossed in one place.
+const ACTION_KEYS: Record<string, string> = {
+  CREATE: 'create',
+  UPDATE: 'update',
+  DELETE: 'delete',
+  SHARE_SET: 'shareSet',
+}
+
+function actionKey(operation: string) {
+  return ACTION_KEYS[operation] ?? 'unknown'
+}
+
 function actionLabel(operation: string) {
-  const key = `settings.keys.historyActions.${operation}`
-  const translated = t(key)
-  return translated === key ? operation : translated
+  return t(`settings.keys.historyActions.${actionKey(operation)}`)
 }
 
 function justificationOf(entry: AuditEntry) {
@@ -43,7 +54,8 @@ function unitLabel(unitId: string) {
 function detailsOf(entry: AuditEntry): string {
   const newValues = entry.new_values ?? {}
   const oldValues = entry.old_values ?? {}
-  if (entry.operation === 'allocation_key.share_set') {
+  const action = actionKey(entry.operation)
+  if (action === 'shareSet') {
     const unitId = newValues.unit_id as string | undefined
     const newValue = newValues.share_value as number | undefined
     const oldValue = oldValues.share_value as number | undefined
@@ -54,7 +66,7 @@ function detailsOf(entry: AuditEntry): string {
       newValue,
     })
   }
-  if (entry.operation === 'allocation_key.updated') {
+  if (action === 'update') {
     return t('settings.keys.historyNameChange', {
       oldName: (oldValues.name as string | undefined) ?? '—',
       newName: (newValues.name as string | undefined) ?? '—',

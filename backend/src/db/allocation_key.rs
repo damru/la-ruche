@@ -3,7 +3,7 @@ use serde::Serialize;
 use sqlx::{PgPool, Postgres};
 use uuid::Uuid;
 
-use crate::db::audit::{self, NewAuditEntry, entity_type};
+use crate::domain::journal;
 
 /// `allocation_key_type` values (PG enum `allocation_key_type`).
 pub mod key_type {
@@ -86,21 +86,22 @@ pub async fn create(
     .fetch_one(&mut *tx)
     .await?;
 
-    audit::insert(
+    journal::emit(
         &mut *tx,
-        NewAuditEntry {
+        &journal::Event::audit(
+            "db::allocation_key",
             building_id,
-            entity_type: entity_type::ALLOCATION_KEY,
-            entity_id: row.id,
-            operation: "allocation_key.created",
-            changed_by: Some(user_id),
-            old_values: None,
-            new_values: Some(serde_json::json!({
+            Some(user_id),
+            journal::EntityType::AllocationKey,
+            row.id,
+            journal::Action::Create,
+            None,
+            Some(serde_json::json!({
                 "name": row.name,
                 "description": row.description,
                 "justification": justification,
             })),
-        },
+        ),
     )
     .await?;
 
@@ -150,24 +151,25 @@ pub async fn update(
         None => return Ok(None),
     };
 
-    audit::insert(
+    journal::emit(
         &mut *tx,
-        NewAuditEntry {
+        &journal::Event::audit(
+            "db::allocation_key",
             building_id,
-            entity_type: entity_type::ALLOCATION_KEY,
-            entity_id: row.id,
-            operation: "allocation_key.updated",
-            changed_by: Some(user_id),
-            old_values: Some(serde_json::json!({
+            Some(user_id),
+            journal::EntityType::AllocationKey,
+            row.id,
+            journal::Action::Update,
+            Some(serde_json::json!({
                 "name": before.name,
                 "description": before.description,
             })),
-            new_values: Some(serde_json::json!({
+            Some(serde_json::json!({
                 "name": row.name,
                 "description": row.description,
                 "justification": justification,
             })),
-        },
+        ),
     )
     .await?;
 
@@ -187,7 +189,7 @@ pub async fn delete(
     // Serialize concurrent delete calls on the same key. Without this lock,
     // N racers can all read the same "before" row (fetched outside any
     // lock), all pass the not-yet-deleted check, and all write their own
-    // `allocation_key.deleted` audit entry even though only the first
+    // `DELETE` audit entry even though only the first
     // UPDATE actually flips deleted_at — corrupting the audit trail with
     // duplicate entries for a single deletion.
     sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))")
@@ -246,21 +248,22 @@ pub async fn delete(
         return Ok(false);
     }
 
-    audit::insert(
+    journal::emit(
         &mut *tx,
-        NewAuditEntry {
+        &journal::Event::audit(
+            "db::allocation_key",
             building_id,
-            entity_type: entity_type::ALLOCATION_KEY,
-            entity_id: id,
-            operation: "allocation_key.deleted",
-            changed_by: Some(user_id),
-            old_values: Some(serde_json::json!({
+            Some(user_id),
+            journal::EntityType::AllocationKey,
+            id,
+            journal::Action::Delete,
+            Some(serde_json::json!({
                 "name": key.name,
                 "description": key.description,
                 "justification": justification,
             })),
-            new_values: None,
-        },
+            None,
+        ),
     )
     .await?;
 
@@ -469,21 +472,22 @@ pub async fn set_share(
     .execute(&mut *tx)
     .await?;
 
-    audit::insert(
+    journal::emit(
         &mut *tx,
-        NewAuditEntry {
+        &journal::Event::audit(
+            "db::allocation_key",
             building_id,
-            entity_type: entity_type::ALLOCATION_KEY,
-            entity_id: key_id,
-            operation: "allocation_key.share_set",
-            changed_by: Some(user_id),
-            old_values: Some(serde_json::json!({ "unit_id": unit_id, "share_value": current })),
-            new_values: Some(serde_json::json!({
+            Some(user_id),
+            journal::EntityType::AllocationKey,
+            key_id,
+            journal::Action::ShareSet,
+            Some(serde_json::json!({ "unit_id": unit_id, "share_value": current })),
+            Some(serde_json::json!({
                 "unit_id": unit_id,
                 "share_value": share_value,
                 "justification": justification,
             })),
-        },
+        ),
     )
     .await?;
 

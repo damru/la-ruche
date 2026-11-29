@@ -92,14 +92,14 @@ async fn create_update_share_delete_writes_audit_trail() {
         .iter()
         .map(|e| e["operation"].as_str().unwrap())
         .collect();
-    assert!(operations.contains(&"allocation_key.created"));
-    assert!(operations.contains(&"allocation_key.updated"));
-    assert!(operations.contains(&"allocation_key.share_set"));
-    assert!(operations.contains(&"allocation_key.deleted"));
+    assert!(operations.contains(&"CREATE"));
+    assert!(operations.contains(&"UPDATE"));
+    assert!(operations.contains(&"SHARE_SET"));
+    assert!(operations.contains(&"DELETE"));
 
     let created_entry = entries
         .iter()
-        .find(|e| e["operation"] == "allocation_key.created")
+        .find(|e| e["operation"] == "CREATE")
         .expect("created entry");
     assert_eq!(
         created_entry["new_values"]["justification"],

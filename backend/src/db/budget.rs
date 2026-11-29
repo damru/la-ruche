@@ -5,7 +5,7 @@ use sqlx::types::Decimal;
 use std::collections::HashMap;
 use uuid::Uuid;
 
-use crate::db::audit::{self, NewAuditEntry, entity_type, operation};
+use crate::domain::journal;
 
 /// `budget_status` values (PG enum `budget_status`).
 pub mod budget_status {
@@ -228,6 +228,7 @@ pub async fn create(
     pool: &PgPool,
     building_id: Uuid,
     fiscal_year: i32,
+    actor_id: Option<Uuid>,
 ) -> crate::errors::AppResult<BudgetRow> {
     let mut tx = pool.begin().await?;
 
@@ -253,6 +254,24 @@ pub async fn create(
     .await?;
 
     ensure_works_fund(&mut *tx, building_id, fiscal_year).await?;
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::budget",
+            building_id,
+            actor_id,
+            journal::EntityType::Budget,
+            budget.id,
+            journal::Action::Create,
+            None,
+            Some(serde_json::json!({
+                "status": budget.status,
+                "fiscal_year": budget.fiscal_year,
+            })),
+        ),
+    )
+    .await?;
 
     tx.commit().await?;
     Ok(budget)
@@ -340,8 +359,21 @@ pub async fn update_works_fund_rate(
     building_id: Uuid,
     fiscal_year: i32,
     contribution_rate_pct: Decimal,
+    actor_id: Option<Uuid>,
 ) -> crate::errors::AppResult<Option<WorksFundRow>> {
-    Ok(sqlx::query_as::<_, WorksFundRow>(
+    let mut tx = pool.begin().await?;
+    let previous: Option<Decimal> = sqlx::query_scalar(
+        "SELECT contribution_rate_pct FROM works_fund
+         WHERE building_id = $1 AND fiscal_year = $2 FOR UPDATE",
+    )
+    .bind(building_id)
+    .bind(fiscal_year)
+    .fetch_optional(&mut *tx)
+    .await?;
+    let Some(previous) = previous else {
+        return Ok(None);
+    };
+    let fund = sqlx::query_as::<_, WorksFundRow>(
         r#"UPDATE works_fund
            SET contribution_rate_pct = $3,
                updated_at = NOW()
@@ -351,8 +383,32 @@ pub async fn update_works_fund_rate(
     .bind(building_id)
     .bind(fiscal_year)
     .bind(contribution_rate_pct)
-    .fetch_optional(pool)
-    .await?)
+    .fetch_one(&mut *tx)
+    .await?;
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::budget",
+            building_id,
+            actor_id,
+            journal::EntityType::WorksFund,
+            fund.id,
+            journal::Action::Update,
+            Some(serde_json::json!({
+                "fiscal_year": fiscal_year,
+                "contribution_rate_pct": previous.to_string(),
+            })),
+            Some(serde_json::json!({
+                "fiscal_year": fiscal_year,
+                "contribution_rate_pct": fund.contribution_rate_pct.to_string(),
+            })),
+        ),
+    )
+    .await?;
+
+    tx.commit().await?;
+    Ok(Some(fund))
 }
 
 pub async fn ensure_budget_is_mutable(
@@ -443,18 +499,47 @@ pub async fn close(
     pool: &PgPool,
     budget_id: Uuid,
     building_id: Uuid,
+    actor_id: Option<Uuid>,
 ) -> crate::errors::AppResult<bool> {
-    let result = sqlx::query(
-        r#"UPDATE budget
-           SET status = $3::text::budget_status, updated_at = NOW()
-           WHERE id = $1 AND building_id = $2 AND status != $3::text::budget_status"#,
+    let mut tx = pool.begin().await?;
+    let old_status: Option<String> = sqlx::query_scalar(
+        "SELECT status::text FROM budget WHERE id = $1 AND building_id = $2 FOR UPDATE",
+    )
+    .bind(budget_id)
+    .bind(building_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+    let Some(old_status) = old_status else {
+        return Ok(false);
+    };
+    if old_status == budget_status::CLOSED {
+        return Ok(false);
+    }
+    sqlx::query(
+        "UPDATE budget SET status = $3::text::budget_status, updated_at = NOW()
+         WHERE id = $1 AND building_id = $2",
     )
     .bind(budget_id)
     .bind(building_id)
     .bind(budget_status::CLOSED)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
-    Ok(result.rows_affected() > 0)
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::budget",
+            building_id,
+            actor_id,
+            journal::EntityType::Budget,
+            budget_id,
+            journal::Action::Update,
+            Some(serde_json::json!({ "status": old_status })),
+            Some(serde_json::json!({ "status": budget_status::CLOSED })),
+        ),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(true)
 }
 
 /// Creates a rectificatif (amendment) budget for an existing approved budget.
@@ -557,22 +642,23 @@ pub async fn create_rectificatif(
     .await
     .map_err(map_budget_constraint)?;
 
-    audit::insert(
+    journal::emit(
         &mut *tx,
-        NewAuditEntry {
+        &journal::Event::audit(
+            "db::budget",
             building_id,
-            entity_type: entity_type::BUDGET,
-            entity_id: rectificatif.id,
-            operation: operation::CREATE,
-            changed_by: Some(user_id),
-            old_values: None,
-            new_values: Some(serde_json::json!({
+            Some(user_id),
+            journal::EntityType::Budget,
+            rectificatif.id,
+            journal::Action::Create,
+            None,
+            Some(serde_json::json!({
                 "status": budget_status::DRAFT,
                 "parent_budget_id": original_budget_id,
                 "fiscal_year": original.fiscal_year,
                 "rectificatif_version": next_rectificatif_version,
             })),
-        },
+        ),
     )
     .await?;
 
@@ -653,17 +739,18 @@ pub async fn approve(
         .execute(&mut *tx)
         .await?;
 
-        audit::insert(
+        journal::emit(
             &mut *tx,
-            NewAuditEntry {
+            &journal::Event::audit(
+                "db::budget",
                 building_id,
-                entity_type: entity_type::BUDGET,
-                entity_id: parent_id,
-                operation: operation::UPDATE,
-                changed_by: Some(user_id),
-                old_values: Some(serde_json::json!({ "status": budget_status::APPROVED })),
-                new_values: Some(serde_json::json!({ "status": budget_status::CLOSED })),
-            },
+                Some(user_id),
+                journal::EntityType::Budget,
+                parent_id,
+                journal::Action::Update,
+                Some(serde_json::json!({ "status": budget_status::APPROVED })),
+                Some(serde_json::json!({ "status": budget_status::CLOSED })),
+            ),
         )
         .await?;
 
@@ -683,17 +770,18 @@ pub async fn approve(
         .map_err(map_budget_constraint)?;
 
         for line_id in closed_line_ids {
-            audit::insert(
+            journal::emit(
                 &mut *tx,
-                NewAuditEntry {
+                &journal::Event::audit(
+                    "db::budget",
                     building_id,
-                    entity_type: entity_type::BUDGET_LINE,
-                    entity_id: line_id,
-                    operation: operation::UPDATE,
-                    changed_by: Some(user_id),
-                    old_values: Some(serde_json::json!({ "valid_to": null })),
-                    new_values: Some(serde_json::json!({ "valid_to": "CURRENT_DATE" })),
-                },
+                    Some(user_id),
+                    journal::EntityType::BudgetLine,
+                    line_id,
+                    journal::Action::Update,
+                    Some(serde_json::json!({ "valid_to": null })),
+                    Some(serde_json::json!({ "valid_to": "CURRENT_DATE" })),
+                ),
             )
             .await?;
         }
@@ -724,20 +812,21 @@ pub async fn approve(
     .await
     .map_err(map_budget_constraint)?;
 
-    audit::insert(
+    journal::emit(
         &mut *tx,
-        NewAuditEntry {
+        &journal::Event::audit(
+            "db::budget",
             building_id,
-            entity_type: entity_type::BUDGET,
-            entity_id: budget_id,
-            operation: operation::UPDATE,
-            changed_by: Some(user_id),
-            old_values: Some(serde_json::json!({ "status": budget_status::DRAFT })),
-            new_values: Some(serde_json::json!({
+            Some(user_id),
+            journal::EntityType::Budget,
+            budget_id,
+            journal::Action::Update,
+            Some(serde_json::json!({ "status": budget_status::DRAFT })),
+            Some(serde_json::json!({
                 "status": budget_status::APPROVED,
                 "approval_meeting_id": approval_meeting_id,
             })),
-        },
+        ),
     )
     .await?;
 
@@ -823,13 +912,16 @@ pub async fn list_lines(
 /// rectificatif inherits the rectificatif's number.
 pub async fn create_line(
     pool: &PgPool,
+    building_id: Uuid,
     budget_id: Uuid,
     label: &str,
     key_id: Uuid,
     budgeted_amount: Decimal,
     account_code: Option<&str>,
+    actor_id: Option<Uuid>,
 ) -> crate::errors::AppResult<BudgetLineRow> {
-    sqlx::query_as::<_, BudgetLineRow>(
+    let mut tx = pool.begin().await?;
+    let line = sqlx::query_as::<_, BudgetLineRow>(
         r#"INSERT INTO budget_line
                (budget_id, label, key_id, budgeted_amount, account_code, rectificatif_version)
            VALUES ($1, $2, $3, $4, $5,
@@ -842,9 +934,33 @@ pub async fn create_line(
     .bind(key_id)
     .bind(budgeted_amount)
     .bind(account_code)
-    .fetch_one(pool)
+    .fetch_one(&mut *tx)
     .await
-    .map_err(map_budget_constraint)
+    .map_err(map_budget_constraint)?;
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::budget",
+            building_id,
+            actor_id,
+            journal::EntityType::BudgetLine,
+            line.id,
+            journal::Action::Create,
+            None,
+            Some(serde_json::json!({
+                "budget_id": line.budget_id,
+                "label": line.label,
+                "key_id": line.key_id,
+                "budgeted_amount": line.budgeted_amount.to_string(),
+                "account_code": line.account_code,
+            })),
+        ),
+    )
+    .await?;
+
+    tx.commit().await?;
+    Ok(line)
 }
 
 /// Updates the active version of a budget line, guarded by its optimistic-locking
@@ -904,27 +1020,28 @@ pub async fn update_line(
     .map_err(map_budget_constraint)?
     .ok_or_else(|| crate::errors::AppError::conflict_code("errors.budget_line.version_mismatch"))?;
 
-    audit::insert(
+    journal::emit(
         &mut *tx,
-        NewAuditEntry {
+        &journal::Event::audit(
+            "db::budget",
             building_id,
-            entity_type: entity_type::BUDGET_LINE,
-            entity_id: line_id,
-            operation: operation::UPDATE,
-            changed_by: Some(user_id),
-            old_values: Some(serde_json::json!({
+            Some(user_id),
+            journal::EntityType::BudgetLine,
+            line_id,
+            journal::Action::Update,
+            Some(serde_json::json!({
                 "label": before.label,
                 "key_id": before.key_id,
                 "budgeted_amount": before.budgeted_amount.to_string(),
                 "account_code": before.account_code,
             })),
-            new_values: Some(serde_json::json!({
+            Some(serde_json::json!({
                 "label": after.label,
                 "key_id": after.key_id,
                 "budgeted_amount": after.budgeted_amount.to_string(),
                 "account_code": after.account_code,
             })),
-        },
+        ),
     )
     .await?;
 
@@ -964,22 +1081,23 @@ pub async fn delete_line(
     .execute(&mut *tx)
     .await?;
 
-    audit::insert(
+    journal::emit(
         &mut *tx,
-        NewAuditEntry {
+        &journal::Event::audit(
+            "db::budget",
             building_id,
-            entity_type: entity_type::BUDGET_LINE,
-            entity_id: line_id,
-            operation: operation::DELETE,
-            changed_by: Some(user_id),
-            old_values: Some(serde_json::json!({
+            Some(user_id),
+            journal::EntityType::BudgetLine,
+            line_id,
+            journal::Action::Delete,
+            Some(serde_json::json!({
                 "label": before.label,
                 "key_id": before.key_id,
                 "budgeted_amount": before.budgeted_amount.to_string(),
                 "account_code": before.account_code,
             })),
-            new_values: None,
-        },
+            None,
+        ),
     )
     .await?;
 

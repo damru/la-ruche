@@ -5,7 +5,6 @@ owner: Damien
 status: validé
 last_updated: 2026-05-22
 references:
-  - EP-005
   - LEGAL.md §1.6
   - LEGAL.md §8
   - ADR-001
@@ -39,7 +38,7 @@ Cette feature est doublement justifiée :
 
 1. **Obligation légale** : tout syndic doit mettre à disposition des copropriétaires un espace en ligne sécurisé donnant accès aux documents essentiels (règlement, PV d'AG, comptes, carnet d'entretien, contrats, diagnostics) — l'Application *est* cet espace.
 
-2. **Infrastructure transverse** : les autres features reposent sur EP-005 pour le stockage de leurs pièces jointes : PV d'AG (EP-003), contrats fournisseurs (EP-006), sinistres (EP-008), carnet d'entretien (EP-009), tâches (EP-007).
+2. **Infrastructure transverse** : les autres features reposent sur la couche documentaire pour le stockage de leurs pièces jointes : PV d'AG, contrats fournisseurs, sinistres, carnet d'entretien, tâches.
 
 Trois risques à couvrir :
 
@@ -112,7 +111,7 @@ Trois risques à couvrir :
 | Persona-Copro | Copropriétaire | Accéder aux documents de sa copropriété | Documents pertinents, sans surcharge |
 | Persona-Locataire | Locataire | Accéder aux documents autorisés | Sous-ensemble limité, expérience lisible |
 
-### User stories de haut niveau
+### Cas d'usage de haut niveau
 
 - En tant que `Persona-Syndic`, je veux déposer un document et le rattacher à une catégorie ou une entité pour organiser l'espace documentaire.
 - En tant que `Persona-Syndic`, je veux contrôler quels rôles peuvent accéder à quelle catégorie de documents.
@@ -187,9 +186,9 @@ Trois risques à couvrir :
 
 ### Obligations légales — Espace en ligne sécurisé (art. 18-I-5° loi 1965)
 
-Le tableau suivant mappe chaque obligation légale à la catégorie documentaire EP-005 qui la satisfait. Le NFR-Legal-001 est considéré rempli si et seulement si toutes les catégories marquées ✅ sont accessibles 24h/24 aux résidents autorisés.
+Le tableau suivant mappe chaque obligation légale à la catégorie documentaire qui la satisfait. Le NFR-Legal-001 est considéré rempli si et seulement si toutes les catégories marquées ✅ sont accessibles 24h/24 aux résidents autorisés.
 
-| Obligation légale (art. 18-I-5°) | Catégorie EP-005 | Couverture |
+| Obligation légale (art. 18-I-5°) | Catégorie documentaire | Couverture |
 |---|---|---|
 | Règlement de copropriété et EDD | `REGLEMENT` | ✅ Couverte |
 | PV des AG (3 dernières années) | `PV_AG` | ✅ Couverte |
@@ -197,9 +196,9 @@ Le tableau suivant mappe chaque obligation légale à la catégorie documentaire
 | Budget prévisionnel de l'exercice | `BUDGET` | ✅ Couverte |
 | Appels de fonds individuels (Annexe II) | `APPEL_FONDS` | ✅ Couverte |
 | Contrats d'assurance en vigueur | `CONTRAT` | ⚠️ Partielle — accès Syndic+Conseil uniquement (pas résidents) |
-| Carnet d'entretien | EP-009 | ✅ Couverte — export PDF accessible au Syndic, Conseil et Copropriétaires (EP-009) |
+| Carnet d'entretien | `CARNET_ENTRETIEN` | ✅ Couverte — export PDF accessible au Syndic, Conseil et Copropriétaires |
 | DTG / DPE collectif si établi | `DIAGNOSTIC` | ✅ Couverte |
-| Plan Pluriannuel de Travaux si adopté | hors périmètre | ❌ Non couverte — hors scope EP-009 (registres techniques séparés) |
+| Plan Pluriannuel de Travaux si adopté | hors périmètre | ❌ Non couverte — hors scope (registres techniques séparés) |
 
 > Note : l'accès aux contrats d'assurance est actuellement réservé au Syndic et au Conseil (voir matrice CRUD §3). Une évolution vers un accès résident en lecture est à envisager pour satisfaire pleinement l'obligation.
 
@@ -213,7 +212,7 @@ Le comportement des documents en cas de suppression de leur entité parente DOIT
 
 ### Événements de notification (architecture transverse)
 
-> **Principe** — EP-005 émet des événements de domaine ; il ne gère pas la livraison. Un module de notification dédié (future EP à définir) consomme ces événements et gère les canaux de distribution (in-app, email), les abonnements par utilisateur et les préférences de fréquence.
+> **Principe** — le module Documents émet des événements de domaine ; il ne gère pas la livraison. Un module de notification dédié consomme ces événements et gère les canaux de distribution (in-app, email), les abonnements par utilisateur et les préférences de fréquence.
 
 Ce pattern est **transverse à toutes les features** de l'Application :
 
@@ -225,7 +224,7 @@ Ce pattern est **transverse à toutes les features** de l'Application :
 | Sinistres | `claim.status_changed`, `claim.reimbursed` |
 | Signalements | `report.submitted`, `report.resolved` |
 
-Chaque PRD de feature DOIT définir les événements qu'il émet. La structure, les canaux et le stockage de ces événements seront spécifiés dans le PRD du module de notification (futur EP).
+Chaque PRD de feature DOIT définir les événements qu'il émet. La structure, les canaux et le stockage de ces événements seront spécifiés dans le PRD du module de notification.
 
 ---
 
@@ -243,9 +242,9 @@ Chaque PRD de feature DOIT définir les événements qu'il émet. La structure, 
 | Should | US-DOC-006 | Lister les documents d'une entité ou catégorie | Vue filtrée, recherche par nom, triée par date |
 | Should | US-DOC-007 | Remplacer un document critique | Workflow explicite avec justification et conservation de l'historique |
 | Should | US-DOC-008 | Nettoyage périodique S3 | Purge orphelins, purge soft-deleted après rétention |
-| Should | US-DOC-009 | Émettre des événements de notification | Dépôt de document émet un événement consommable par le module notif (futur EP) |
+| Should | US-DOC-009 | Émettre des événements de notification | Dépôt de document émet un événement consommable par le module de notification |
 
-### User stories détaillées
+### Cas d'usage détaillés
 
 #### US-DOC-001 — Déposer un document
 
@@ -356,15 +355,15 @@ Chaque PRD de feature DOIT définir les événements qu'il émet. La structure, 
 
 #### US-DOC-009 — Émettre des événements de notification
 
-**En tant que** module EP-005,
+**En tant que** module Documents,
 **je veux** émettre des événements de domaine lors du dépôt de documents clés,
-**afin de** permettre au module de notification (futur EP) d'alerter les utilisateurs concernés — sans coupler EP-005 à la logique de livraison.
+**afin de** permettre au module de notification d'alerter les utilisateurs concernés — sans coupler le module Documents à la logique de livraison.
 
 **Critères d'acceptation** :
 
 - **AC-DOC-009-A** : Le dépôt d'un document dans la catégorie `PV_AG` DOIT émettre un événement `document.deposited` avec : `document_id`, `category`, `building_id`, `uploaded_by`, `uploaded_at`.
 - **AC-DOC-009-B** : Le dépôt d'un document dans les catégories `COMPTABILITE`, `APPEL_FONDS` ou `BUDGET` DOIT émettre le même événement `document.deposited`.
-- **AC-DOC-009-C** : EP-005 NE DOIT PAS implémenter la logique de livraison (canaux, abonnements, emails) — il émet l'événement et délègue au module de notification (futur EP).
+- **AC-DOC-009-C** : Le module Documents NE DOIT PAS implémenter la logique de livraison (canaux, abonnements, emails) — il émet l'événement et délègue au module de notification.
 - **AC-DOC-009-D** : Si le module de notification n'est pas encore déployé, l'émission de l'événement DOIT échouer silencieusement (fire-and-forget) — le dépôt du document NE DOIT PAS être bloqué par l'absence du module notif.
 
 ---
@@ -393,7 +392,7 @@ Chaque PRD de feature DOIT définir les événements qu'il émet. La structure, 
 - Contrôle d'accès fin par document individuel (hors catégorie) — configurabilité avancée.
 - Génération de documents (PDF, rapports) — hors périmètre du module Documents.
 - Quota de stockage par copropriété.
-- Catégorie dédiée pour l'état daté et le pré-état daté — à définir à l'implémentation EP-002-S06/S07.
+- Catégorie dédiée pour l'état daté et le pré-état daté — à définir à l'implémentation de l'état daté.
 
 ---
 
@@ -413,9 +412,9 @@ Chaque PRD de feature DOIT définir les événements qu'il émet. La structure, 
 | # | Question | Owner | Condition de révision |
 |---|---|---|---|
 | Q-DOC-001 | La durée de vie par défaut des URL signées (5 min) est-elle suffisante pour les connexions lentes sur installations self-hosted ? | Damien | Avant déploiement production |
-| Q-DOC-002 | Faut-il une catégorie dédiée pour les documents liés à l'état daté et au pré-état daté (EP-002-S06/S07) ? | Damien | Avant implémentation EP-002-S06 |
+| Q-DOC-002 | Faut-il une catégorie dédiée pour les documents liés à l'état daté et au pré-état daté ? | Damien | Avant implémentation de l'état daté |
 | Q-DOC-003 | Le job de nettoyage S3 (orphelins + soft-delete) doit-il être planifiable par l'admin ou tourner à intervalle fixe non configurable ? | Damien | Avant mise en production |
-| Q-DOC-004 | Quel EP numéro pour le module de notification transverse (consommateur des événements `document.deposited`, `task.status_changed`, etc.) ? Faut-il créer un EP-018 dédié ou intégrer dans EP-017 (Journal d'activité) ? | Damien | Avant implémentation US-DOC-009 |
+| Q-DOC-004 | Le module de notification transverse (consommateur des événements `document.deposited`, `task.status_changed`, etc.) doit-il être une fonctionnalité dédiée ou être intégré au Journal d'activité ? | Damien | Avant implémentation US-DOC-009 |
 
 ---
 

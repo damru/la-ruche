@@ -237,11 +237,11 @@ Les états interactifs sont gérés localement dans chaque composant — pas de 
 
 | Fichier | Patterns concernés | Migration cible |
 |---|---|---|
-| `tabs.css` | `.tabs` · `.tab` · `.tab--active` · `.tab-count` | ✅ migré vers `CTabs` (EP-020-S07) — fichier supprimé |
-| `typography.css` | `.display-*` · `.headline-*` · `.title-*` · `.body-*` | ✅ migré vers `CHeading` + `@utility` (EP-020-S08) — fichier supprimé |
-| `forms.css` | `.form-grid` · `.field` · `.search-bar` · `.dropzone` · `.icon-btn` | `CFormRow`, `CFormGroup` molecules + atoms `CFormInput`, `CFormDropzone` existants + Tailwind inline (EP-020-S09) — fichier encore présent, reliquats à migrer |
-| `tables.css` | `.cards-grid` | ✅ `.cards-grid` → Tailwind `grid grid-cols-[…]` inline (EP-020-S10) — fichier supprimé |
-| `base.css` | `.view-container` · `.view-header` · `.card--terminated` · `.loading-skeleton` · `.spinner` | `view-container` / `view-header` utilitaires `@utility` ; `CEmptyState` (✅) ; `CPageLoader` (✅) ; resets navigateur conservés (EP-020-S11) |
+| `tabs.css` | `.tabs` · `.tab` · `.tab--active` · `.tab-count` | ✅ migré vers `CTabs` — fichier supprimé |
+| `typography.css` | `.display-*` · `.headline-*` · `.title-*` · `.body-*` | ✅ migré vers `CHeading` + `@utility` — fichier supprimé |
+| `forms.css` | `.form-grid` · `.field` · `.search-bar` · `.dropzone` · `.icon-btn` | `CFormRow`, `CFormGroup` molecules + atoms `CFormInput`, `CFormDropzone` existants + Tailwind inline — fichier encore présent, reliquats à migrer |
+| `tables.css` | `.cards-grid` | ✅ `.cards-grid` → Tailwind `grid grid-cols-[…]` inline — fichier supprimé |
+| `base.css` | `.view-container` · `.view-header` · `.card--terminated` · `.loading-skeleton` · `.spinner` | `view-container` / `view-header` utilitaires `@utility` ; `CEmptyState` (✅) ; `CPageLoader` (✅) ; resets navigateur conservés |
 
 ---
 
@@ -547,8 +547,8 @@ border-color: var(--color-outline-light);
 | `CForm` | `status?`, `message?` | Formulaire structuré (`<form>`) — flex-col gap-4 + slot `#actions` → `CFormActions`. `@submit` émis sur soumission. Remplace `<form>` brut dans les vues. |
 | `CFormActions` | `status`, `message?` | Rangée de boutons (droite) + `CFormFeedback` push en dessous. Utiliser dans le slot `#actions` de `CForm` ou dans `#footer` de `CModal`. |
 | `CFormAddressAutocomplete` | `label`, `value` | Champ adresse avec autocomplétion |
-| `CFormGroup` | `label`, `hint?` | ✅ Wrapper label + champ + hint (EP-020-S09) |
-| `CFormRow` | `cols` (1/2) | ✅ Grille formulaire 2 colonnes responsive (EP-020-S09) |
+| `CFormGroup` | `label`, `hint?` | ✅ Wrapper label + champ + hint |
+| `CFormRow` | `cols` (1/2) | ✅ Grille formulaire 2 colonnes responsive |
 | `CKpiCard` | `title`, `tone` | Conteneur indicateur KPI — compose `CKpiMetric` pour la valeur |
 | `CKpiMetric` | `value`, `unit?`, `size?` | Valeur numérique KPI — `text-display font-mono lnum tnum`. Ne jamais utiliser `font-display` ni `text-[…px]` ici. |
 | `CLegalCard` | — | Carte de note légale (wraps `CLegalNotice`) |
@@ -562,7 +562,7 @@ border-color: var(--color-outline-light);
 | `CSectionHeader` | — | ✅ En-tête de section — `flex items-start justify-between gap-3`. Slot default (zone titre : heading + meta). Slot `#actions` pour les boutons droite. Remplace `.section-head` / `.card-head`. |
 | `CSectionLink` | `to` | ✅ Lien « voir tout » d'en-tête de section — `RouterLink` + chevron. À utiliser dans le slot `#actions` de `CSectionHeader`. |
 | `CTimelineSection` | `events`, `loading`, `error`, `linkTasks?`, `currentTaskId?` | ✅ Section de frise complète — états chargement / erreur (bouton réessayer, `emit('retry')`) / vide + `CTimelineList`. Évite de dupliquer la machine à états dans chaque vue détail. |
-| `CTimelineList` | `events` (`TimelineEvent[]`), `linkTasks?` (défaut `true`), `currentTaskId?`, `currentReportId?` | ✅ Frise d'événements de cycle de vie (EP-017) — pastille par action (`created`, `status_changed`, `closed`, …), ordre antéchronologique (plus récent en premier), carte teintée `.tone--primary` (fond `--color-primary-tint`, AA light/dark) + bordure `primary/30` et anneau `ring-primary/20` sur la pastille pour l'étape `converted_to_task`, libellé i18n (`timeline.actions.*`), acteur (`actor_name`, « Prestataire externe » si vendeur), détail issu du `payload` (transition de statut, nom de fichier, expiration du lien), badge « Signalement » pour les événements `entity_type === 'report'`, lien vers la tâche créée sur `converted_to_task`. Action inconnue → pastille neutre + libellé générique. `linkTasks: false` masque le lien de conversion pour les rôles sans accès aux tâches ; `currentTaskId` fait pointer l'étape de conversion vers le **signalement source** (et inversement depuis `currentReportId` vers la tâche) ; le doublon `task.created` d'une conversion n'est pas rendu. |
+| `CTimelineList` | `events` (`TimelineEvent[]`), `linkTasks?` (défaut `true`), `currentTaskId?`, `currentReportId?` | ✅ Frise d'événements de cycle de vie — pastille par action (`created`, `status_changed`, `closed`, …), ordre antéchronologique (plus récent en premier), carte teintée `.tone--primary` (fond `--color-primary-tint`, AA light/dark) + bordure `primary/30` et anneau `ring-primary/20` sur la pastille pour l'étape `converted_to_task`, libellé i18n (`timeline.actions.*`), acteur (`actor_name`, « Prestataire externe » si vendeur), détail issu du `payload` (transition de statut, nom de fichier, expiration du lien), badge « Signalement » pour les événements `entity_type === 'report'`, lien vers la tâche créée sur `converted_to_task`. Action inconnue → pastille neutre + libellé générique. `linkTasks: false` masque le lien de conversion pour les rôles sans accès aux tâches ; `currentTaskId` fait pointer l'étape de conversion vers le **signalement source** (et inversement depuis `currentReportId` vers la tâche) ; le doublon `task.created` d'une conversion n'est pas rendu. |
 | `CTopbarBreadcrumb` | `crumbs[]` (`{ label, to? }`) | ✅ — Fil d'Ariane topbar — `nav` + `aria-current` sur le dernier crumb, troncature : les crumbs intermédiaires cèdent la place en premier |
 
 ---

@@ -24,11 +24,6 @@ features:
   - product/PRD - Paiement en ligne.md
 references:
   - LEGAL.md
-  - ADR-001
-  - ADR-002
-  - ADR-003
-  - ADR-006
-  - ADR-009
   - DDR-001
   - DDR-002
   - DDR-003
@@ -48,7 +43,6 @@ llm_directives:
 > **Dénomination** — « l'Application » désigne exclusivement **La Ruche**, plateforme web open source de gestion participative de copropriété.
 
 > Document produit. Vision, utilisateurs, fonctionnalités et contraintes centralisés ici.
-> Pour le backlog détaillé (epics, stories, statuts), voir [EPICS.md](EPICS.md).
 > Pour le détail feature par feature, voir le [Product Hub](product/README.md).
 
 ---

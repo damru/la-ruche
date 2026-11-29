@@ -66,7 +66,7 @@ Pour les corrections sur entités immuables (Pattern A), la correction s'effectu
 
 ## Versioning temporel (`valid_from` / `valid_to`)
 
-Le pattern `valid_from`/`valid_to` (déjà établi sur `unit_allocation_key` par ADR-006) répond à une question différente de l'audit log : **"quelle était la valeur de X à la date T ?"**, sans rejouer l'historique des mutations.
+Le pattern `valid_from`/`valid_to` (déjà établi sur `unit_allocation_key`) répond à une question différente de l'audit log : **"quelle était la valeur de X à la date T ?"**, sans rejouer l'historique des mutations.
 
 Il est complémentaire à l'audit log — pas une alternative — car il ne capture ni l'acteur, ni les opérations bloquées, ni les suppressions avec leur auteur.
 
@@ -74,7 +74,7 @@ Il est complémentaire à l'audit log — pas une alternative — car il ne capt
 
 | Entité | Justification | Déjà couvert ? |
 |---|---|---|
-| `unit_allocation_key` | Requête "tantièmes au moment de l'appel de fonds" | ✅ ADR-006 |
+| `unit_allocation_key` | Requête "tantièmes au moment de l'appel de fonds" | ✅ — déjà établi |
 | `budget_line` | Requête "montant budgété lors de la génération des appels de fonds" | ❌ → ajouté par ce ADR |
 | `vendor_contract` | Le Pattern B (`predecessor_id`) + `start_date`/`end_date` constitue déjà un versioning temporel explicite ; `valid_from`/`valid_to` serait redondant | — non retenu |
 
@@ -101,7 +101,7 @@ WHERE valid_from <= :date
 
 ## Audit log
 
-**Frontière documentaire avec EP-017 :** le `audit_log` défini par cet ADR est un journal probant de mutations comptables et juridiques. Il ne doit pas devenir la frise générique de cycle de vie des `task` / `report`. Les événements UX et métier non probants (création de signalement, conversion en tâche, uploads, changements d’assignation lisibles en timeline) relèvent d’un flux distinct, documenté côté backlog comme `activity_log` dans `EP-017`.
+**Frontière documentaire :** le `audit_log` défini par cet ADR est un journal probant de mutations comptables et juridiques. Il ne doit pas devenir la frise générique de cycle de vie des `task` / `report`. Les événements UX et métier non probants (création de signalement, conversion en tâche, uploads, changements d’assignation lisibles en timeline) relèvent d’un flux distinct, un `activity_log` best-effort, qui reste séparé de la piste probante.
 
 ### Structure
 
@@ -171,7 +171,7 @@ Incrémenter un numéro de version à chaque modification, conserver les ancienn
 
 ### B2 — `valid_from`/`valid_to` généralisé à toutes les entités critiques comme substitut de l'audit log
 
-Appliquer le versioning temporel ADR-006 à toutes les entités comptables critiques pour remplacer l'audit log.
+Appliquer le versioning temporel (`valid_from`/`valid_to`) à toutes les entités comptables critiques pour remplacer l'audit log.
 
 **Rejeté :** le versioning temporel répond à "quelle était la valeur à la date T" — il ne capture pas l'acteur (`changed_by`), les tentatives bloquées par les guards, ni les suppressions avec leur auteur. Ces deux mécanismes répondent à des questions orthogonales et sont complémentaires. Le versioning temporel est retenu uniquement sur `budget_line` où la requête point-dans-le-temps est nécessaire pour les calculs d'appels de fonds.
 
