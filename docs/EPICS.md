@@ -510,6 +510,10 @@ Vue unifiée du cycle de vie d’un signalement et/ou d’une tâche, de la cré
 | `report` | `status_changed` | Changement de statut (`new` → `acknowledged` → `in_progress` → `resolved`) — payload : `old_status`, `new_status` |
 | `report` | `photo_added` | Photo attachée au signalement |
 | `report` | `converted_to_task` | Converti en tâche — payload : `task_id` |
+| `report` | `updated` | Signalement modifié — payload : champs modifiés seulement (`old_title` / `new_title`, …) |
+| `report` | `deleted` | Signalement supprimé — payload : `{ deleted: true }`, lisible après la disparition de l'entité |
+| `report` | `comment_added` | Commentaire de suivi ajouté — payload : `comment_id`, `author_id` (jamais le texte) |
+| `report` | `document_detached` | Pièce jointe retirée — payload : `document_id` |
 | `task` | `created` | Tâche créée — payload : `source_report_id` si issue d’un signalement |
 | `task` | `status_changed` | Changement de statut — payload : `old_status`, `new_status` |
 | `task` | `assignee_changed` | Changement d’assignataire interne — payload : `old_assignee_id`, `new_assignee_id` |
@@ -518,12 +522,14 @@ Vue unifiée du cycle de vie d’un signalement et/ou d’une tâche, de la cré
 | `task` | `document_uploaded` | Document joint par un gestionnaire |
 | `task` | `vendor_submission_received` | Soumission prestataire reçue |
 | `task` | `closed` | Tâche clôturée |
+| `task` | `deleted` | Tâche supprimée — payload : `{ deleted: true }` |
+| `task` | `link_revoked` | Lien prestataire révoqué par un gestionnaire |
 
 **Stories :**
 
 * ✅ [EP-017-S01](specs/EP-017-S01-spec.md) — Migration : créer la table `activity_log` polymorphique (`entity_type TEXT NOT NULL`, `entity_id UUID NOT NULL`, `action TEXT NOT NULL`, `actor_id UUID REFERENCES user_account(id)`, `payload JSONB`, `created_at TIMESTAMPTZ DEFAULT NOW()`) + index `(entity_type, entity_id, created_at DESC)` ; rétro-remplissage des seules transitions reconstruisibles (`maintenance_log` automatique → `closed`, `vendor_submission` → `vendor_submission_received`)
-* ✅ [EP-017-S02](specs/EP-017-S02-spec.md) — Backend : émettre des événements auditables aux points clés de mutation : création, changement de statut, changement d’assignataire, attribution prestataire référentiel, génération lien vendeur, soumission vendeur, clôture (tâche) ; création, changement de statut, ajout photo, conversion (signalement). Chaque événement contient un `payload` JSONB avec ancien/nouveau valeur quand pertinent. **Périmètre exact** : ces onze événements sont les seuls couverts ; les mutations secondaires (modification et suppression d'un signalement, ajout d'un commentaire, détachement d'une pièce jointe, suppression d'une tâche, révocation du lien prestataire) n'émettent rien — elles sont portées par EP-017-S07.
-* 🆕 [EP-017-S07](specs/EP-017-S07-spec.md) — Compléter la frise : émettre un événement pour les mutations secondaires aujourd'hui silencieuses — modification et suppression d'un signalement, ajout d'un commentaire, détachement d'une pièce jointe, suppression d'une tâche, révocation du lien prestataire — afin que la timeline ne montre pas un état sans son historique (PRD Journal d'activité).
+* ✅ [EP-017-S02](specs/EP-017-S02-spec.md) — Backend : émettre des événements auditables aux points clés de mutation : création, changement de statut, changement d’assignataire, attribution prestataire référentiel, génération lien vendeur, soumission vendeur, clôture (tâche) ; création, changement de statut, ajout photo, conversion (signalement). Chaque événement contient un `payload` JSONB avec ancien/nouveau valeur quand pertinent. **Périmètre exact** : ces onze événements sont les seuls couverts par cette story ; les mutations secondaires (modification et suppression d'un signalement, ajout d'un commentaire, détachement d'une pièce jointe, suppression d'une tâche, révocation du lien prestataire) sont portées par EP-017-S07.
+* ✅ [EP-017-S07](specs/EP-017-S07-spec.md) — Compléter la frise : émettre un événement pour les mutations secondaires aujourd'hui silencieuses — modification et suppression d'un signalement, ajout d'un commentaire, détachement d'une pièce jointe, suppression d'une tâche, révocation du lien prestataire — afin que la timeline ne montre pas un état sans son historique (PRD Journal d'activité).
 
 * ✅ [EP-017-S03](specs/EP-017-S03-spec.md) — Backend : matérialiser la conversion signalement → tâche via la colonne existante `report.task_id` (pas de colonne `linked_task_id` ajoutée) ; endpoint `GET /tasks/:id/timeline` remontant la chaîne jusqu’au signalement source si applicable ; endpoint `GET /reports/:id/timeline` symmétrique.
 * ✅ [EP-017-S04](specs/EP-017-S04-spec.md) — Frontend : vue `TaskTimelineView` (remplace `TaskDetailView`) : données statiques de la tâche (titre, statut, priorité, assignataire, prestataire) + timeline chronologique des événements depuis le signalement source (si applicable) jusqu’à la clôture.

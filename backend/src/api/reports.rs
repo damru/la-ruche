@@ -142,7 +142,7 @@ pub async fn update(
         return Err(AppError::validation_code("errors.reports.title_required"));
     }
     input.title = trimmed;
-    db::report::update(&state.pool, id, auth.building_id, input).await?;
+    db::report::update(&state.pool, id, auth.building_id, input, Some(auth.user_id)).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -153,7 +153,7 @@ pub async fn delete(
     Path(id): Path<Uuid>,
 ) -> AppResult<StatusCode> {
     auth.require_any_role(&[Role::Manager, Role::BoardMember])?;
-    db::report::delete(&state.pool, id, auth.building_id).await?;
+    db::report::delete(&state.pool, id, auth.building_id, Some(auth.user_id)).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -206,7 +206,14 @@ pub async fn detach_document(
     Path((id, doc_id)): Path<(Uuid, Uuid)>,
 ) -> AppResult<StatusCode> {
     auth.require_any_role(&[Role::Manager, Role::BoardMember])?;
-    let detached = db::report::detach_document(&state.pool, id, doc_id, auth.building_id).await?;
+    let detached = db::report::detach_document(
+        &state.pool,
+        id,
+        doc_id,
+        auth.building_id,
+        Some(auth.user_id),
+    )
+    .await?;
     if !detached {
         return Err(AppError::NotFound);
     }

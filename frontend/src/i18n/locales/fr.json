@@ -1711,6 +1711,10 @@
         "report": "Signalement créé",
         "task": "Tâche créée"
       },
+      "deleted": {
+        "report": "Signalement supprimé",
+        "task": "Tâche supprimée"
+      },
       "status_changed": "Statut modifié",
       "photo_added": "Photo ajoutée",
       "converted_to_task": "Converti en tâche",
@@ -1720,6 +1724,10 @@
       "document_uploaded": "Document joint",
       "vendor_submission_received": "Intervention prestataire reçue",
       "closed": "Clôturé",
+      "updated": "Signalement modifié",
+      "comment_added": "Commentaire ajouté",
+      "document_detached": "Pièce jointe retirée",
+      "link_revoked": "Lien prestataire révoqué",
       "unknown": "Événement : {action}"
     },
     "detail": {

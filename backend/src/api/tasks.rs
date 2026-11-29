@@ -292,7 +292,7 @@ pub async fn delete_task(
         &crate::domain::immutability::Entity::Task,
         &task.status,
     )?;
-    db::task::delete(&state.pool, id, auth.building_id).await?;
+    db::task::delete(&state.pool, id, auth.building_id, Some(auth.user_id)).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -393,6 +393,6 @@ pub async fn revoke_token(
     Path(id): Path<Uuid>,
 ) -> AppResult<StatusCode> {
     auth.require_role(&Role::Manager)?;
-    db::task::revoke_token(&state.pool, id, auth.building_id).await?;
+    db::task::revoke_token(&state.pool, id, auth.building_id, Some(auth.user_id)).await?;
     Ok(StatusCode::NO_CONTENT)
 }

@@ -73,6 +73,11 @@ pub enum Action {
     DocumentUploaded,
     VendorSubmissionReceived,
     Closed,
+    Updated,
+    Deleted,
+    CommentAdded,
+    DocumentDetached,
+    LinkRevoked,
 }
 
 impl Action {
@@ -92,6 +97,11 @@ impl Action {
             Action::DocumentUploaded => "document_uploaded",
             Action::VendorSubmissionReceived => "vendor_submission_received",
             Action::Closed => "closed",
+            Action::Updated => "updated",
+            Action::Deleted => "deleted",
+            Action::CommentAdded => "comment_added",
+            Action::DocumentDetached => "document_detached",
+            Action::LinkRevoked => "link_revoked",
         }
     }
 
@@ -142,6 +152,11 @@ impl Action {
         Action::DocumentUploaded,
         Action::VendorSubmissionReceived,
         Action::Closed,
+        Action::Updated,
+        Action::Deleted,
+        Action::CommentAdded,
+        Action::DocumentDetached,
+        Action::LinkRevoked,
     ];
 }
 
@@ -287,6 +302,12 @@ pub fn route(entity_type: EntityType, action: Action) -> &'static [Sink] {
         (E::Report, A::StatusChanged) => &[Activity],
         (E::Report, A::PhotoAdded) => &[Activity],
         (E::Report, A::ConvertedToTask) => &[Activity],
+        (E::Report, A::Updated) => &[Activity],
+        (E::Report, A::Deleted) => &[Activity],
+        (E::Report, A::CommentAdded) => &[Activity],
+        (E::Report, A::DocumentDetached) => &[Activity],
+        (E::Task, A::Deleted) => &[Activity],
+        (E::Task, A::LinkRevoked) => &[Activity],
         _ => &[],
     }
 }
@@ -449,6 +470,8 @@ mod tests {
                 "document_uploaded",
                 "vendor_submission_received",
                 "closed",
+                "deleted",
+                "link_revoked",
             ]
         );
         assert_eq!(
@@ -458,6 +481,10 @@ mod tests {
                 "status_changed",
                 "photo_added",
                 "converted_to_task",
+                "updated",
+                "deleted",
+                "comment_added",
+                "document_detached",
             ]
         );
     }
