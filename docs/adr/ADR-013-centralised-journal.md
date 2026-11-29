@@ -34,7 +34,7 @@ Le dispatcher route chaque couple (entité, action) vers des sinks enregistrés 
 
 - `AuditSink` → `audit_log` — régime strict : échec d'insertion = échec de la mutation (même transaction) ;
 - `MaintenanceSink` → `maintenance_log` (carnet d'entretien) — régime strict : projection créée dans la transaction de la mutation (phase 2) ;
-- `ActivitySink` → `activity_log` — régime lenient : best-effort (l'échec ne casse pas la mutation). La perte d'un événement est aujourd'hui possible et non récupérable : l'issue #205 apporte l'outbox transactionnel et le rejeu idempotent qui la rendent impossible sans bloquer la mutation.
+- `ActivitySink` → `activity_log` — régime lenient : best-effort (l'échec ne casse pas la mutation). La perte d'un événement est possible et non récupérable en l'état : un outbox transactionnel écrit dans la transaction de la mutation, rejoué par un worker idempotent, est ce qui la rendra impossible sans bloquer la mutation.
 
 **Vocabulaire (EP-018-S08).** Les opérations probantes sont normalisées en `CREATE` / `UPDATE` / `DELETE` / `SHARE_SET`, et les actions de frise restent en `snake_case`. Les formes héritées (`allocation_key.created|updated|deleted|share_set`) ne sont **pas** migrées : le projet est pré-v1, aucun historique de production n'est à préserver, et la lecture (`KeyAuditModal`) accepte les deux formes pendant la transition.
 
