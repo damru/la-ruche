@@ -9,15 +9,6 @@ use uuid::Uuid;
 
 use crate::errors::AppResult;
 
-/// `activity_log.entity_type` values (TEXT column).
-pub const ENTITY_REPORT: &str = "report";
-pub const ENTITY_TASK: &str = "task";
-
-pub struct ActionDef {
-    pub name: &'static str,
-    pub sensitive: bool,
-}
-
 #[derive(Debug, sqlx::FromRow, Serialize)]
 pub struct ActivityLogRow {
     pub id: Uuid,

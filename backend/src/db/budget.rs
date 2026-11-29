@@ -559,13 +559,13 @@ pub async fn create_rectificatif(
 
     journal::emit(
         &mut *tx,
-        &journal::Event::new(
+        &journal::Event::audit(
+            "db::budget",
             building_id,
             Some(user_id),
             journal::EntityType::Budget,
             rectificatif.id,
             journal::Action::Create,
-            None,
             None,
             Some(serde_json::json!({
                 "status": budget_status::DRAFT,
@@ -573,7 +573,6 @@ pub async fn create_rectificatif(
                 "fiscal_year": original.fiscal_year,
                 "rectificatif_version": next_rectificatif_version,
             })),
-            "db::budget",
         ),
     )
     .await?;
@@ -657,16 +656,15 @@ pub async fn approve(
 
         journal::emit(
             &mut *tx,
-            &journal::Event::new(
+            &journal::Event::audit(
+                "db::budget",
                 building_id,
                 Some(user_id),
                 journal::EntityType::Budget,
                 parent_id,
                 journal::Action::Update,
-                None,
                 Some(serde_json::json!({ "status": budget_status::APPROVED })),
                 Some(serde_json::json!({ "status": budget_status::CLOSED })),
-                "db::budget",
             ),
         )
         .await?;
@@ -689,16 +687,15 @@ pub async fn approve(
         for line_id in closed_line_ids {
             journal::emit(
                 &mut *tx,
-                &journal::Event::new(
+                &journal::Event::audit(
+                    "db::budget",
                     building_id,
                     Some(user_id),
                     journal::EntityType::BudgetLine,
                     line_id,
                     journal::Action::Update,
-                    None,
                     Some(serde_json::json!({ "valid_to": null })),
                     Some(serde_json::json!({ "valid_to": "CURRENT_DATE" })),
-                    "db::budget",
                 ),
             )
             .await?;
@@ -732,19 +729,18 @@ pub async fn approve(
 
     journal::emit(
         &mut *tx,
-        &journal::Event::new(
+        &journal::Event::audit(
+            "db::budget",
             building_id,
             Some(user_id),
             journal::EntityType::Budget,
             budget_id,
             journal::Action::Update,
-            None,
             Some(serde_json::json!({ "status": budget_status::DRAFT })),
             Some(serde_json::json!({
                 "status": budget_status::APPROVED,
                 "approval_meeting_id": approval_meeting_id,
             })),
-            "db::budget",
         ),
     )
     .await?;
@@ -914,13 +910,13 @@ pub async fn update_line(
 
     journal::emit(
         &mut *tx,
-        &journal::Event::new(
+        &journal::Event::audit(
+            "db::budget",
             building_id,
             Some(user_id),
             journal::EntityType::BudgetLine,
             line_id,
             journal::Action::Update,
-            None,
             Some(serde_json::json!({
                 "label": before.label,
                 "key_id": before.key_id,
@@ -933,7 +929,6 @@ pub async fn update_line(
                 "budgeted_amount": after.budgeted_amount.to_string(),
                 "account_code": after.account_code,
             })),
-            "db::budget",
         ),
     )
     .await?;
@@ -976,13 +971,13 @@ pub async fn delete_line(
 
     journal::emit(
         &mut *tx,
-        &journal::Event::new(
+        &journal::Event::audit(
+            "db::budget",
             building_id,
             Some(user_id),
             journal::EntityType::BudgetLine,
             line_id,
             journal::Action::Delete,
-            None,
             Some(serde_json::json!({
                 "label": before.label,
                 "key_id": before.key_id,
@@ -990,7 +985,6 @@ pub async fn delete_line(
                 "account_code": before.account_code,
             })),
             None,
-            "db::budget",
         ),
     )
     .await?;

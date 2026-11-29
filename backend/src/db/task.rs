@@ -1,4 +1,3 @@
-use crate::db::activity_log::ENTITY_TASK;
 use crate::domain::journal;
 use crate::errors::AppResult;
 use chrono::{DateTime, Utc};
@@ -363,16 +362,14 @@ pub async fn create(
     let row: TaskRow = task_row_from_query(&row)?;
     journal::emit(
         &mut *tx,
-        &journal::Event::new(
+        &journal::Event::activity(
+            "db::task",
             building_id,
             Some(user_id),
             journal::EntityType::Task,
             row.id,
             journal::Action::Created,
             None,
-            None,
-            None,
-            "db::task",
         ),
     )
     .await?;
@@ -422,16 +419,14 @@ pub async fn update_status(
         let (action, payload) = journal::Action::status_change(&old_status, status);
         journal::emit(
             &mut *tx,
-            &journal::Event::new(
+            &journal::Event::activity(
+                "db::task",
                 building_id,
                 actor_id,
                 journal::EntityType::Task,
                 id,
                 action,
                 payload,
-                None,
-                None,
-                "db::task",
             ),
         )
         .await?;
@@ -483,33 +478,21 @@ pub async fn generate_token(
     // The raw token is a capability secret: it must never land in the payload.
     journal::emit(
         &mut *tx,
-        &journal::Event::new(
+        &journal::Event::activity(
+            "db::task",
             building_id,
             actor_id,
             journal::EntityType::Task,
             id,
             journal::Action::VendorLinkGenerated,
             Some(serde_json::json!({ "expires_at": expires_at })),
-            None,
-            None,
-            "db::task",
         ),
     )
     .await?;
     if old_status != status::AWAITING_VENDOR {
         journal::emit(
             &mut *tx,
-            &journal::Event::new(
-                building_id,
-                actor_id,
-                journal::EntityType::Task,
-                id,
-                journal::Action::StatusChanged,
-                Some(serde_json::json!({ "old_status": old_status, "new_status": status::AWAITING_VENDOR })),
-                None,
-                None,
-                "db::task",
-            ),
+            &journal::Event::activity("db::task", building_id, actor_id, journal::EntityType::Task, id, journal::Action::StatusChanged, Some(serde_json::json!({ "old_status": old_status, "new_status": status::AWAITING_VENDOR }))),
         )
         .await?;
     }
@@ -633,16 +616,14 @@ pub async fn cancel(
     }
     journal::emit(
         &mut *tx,
-        &journal::Event::new(
+        &journal::Event::activity(
+            "db::task",
             building_id,
             actor_id,
             journal::EntityType::Task,
             id,
             journal::Action::StatusChanged,
             Some(serde_json::json!({ "old_status": old_status, "new_status": status::CANCELLED })),
-            None,
-            None,
-            "db::task",
         ),
     )
     .await?;
@@ -660,7 +641,8 @@ async fn emit_assignee_changed(
 ) -> AppResult<()> {
     journal::emit(
         &mut *tx,
-        &journal::Event::new(
+        &journal::Event::activity(
+            "db::task",
             building_id,
             actor_id,
             journal::EntityType::Task,
@@ -670,9 +652,6 @@ async fn emit_assignee_changed(
                 "old_assignee_id": old_assignee,
                 "new_assignee_id": new_assignee,
             })),
-            None,
-            None,
-            "db::task",
         ),
     )
     .await
@@ -688,7 +667,8 @@ async fn emit_contractor_assigned(
 ) -> AppResult<()> {
     journal::emit(
         &mut *tx,
-        &journal::Event::new(
+        &journal::Event::activity(
+            "db::task",
             building_id,
             actor_id,
             journal::EntityType::Task,
@@ -698,9 +678,6 @@ async fn emit_contractor_assigned(
                 "contractor_id": contractor_id,
                 "contractor_name": contractor_name,
             })),
-            None,
-            None,
-            "db::task",
         ),
     )
     .await
@@ -741,7 +718,8 @@ pub async fn reopen(
     }
     journal::emit(
         &mut *tx,
-        &journal::Event::new(
+        &journal::Event::activity(
+            "db::task",
             building_id,
             actor_id,
             journal::EntityType::Task,
@@ -750,9 +728,6 @@ pub async fn reopen(
             Some(
                 serde_json::json!({ "old_status": old_status, "new_status": status::IN_PROGRESS }),
             ),
-            None,
-            None,
-            "db::task",
         ),
     )
     .await?;
@@ -858,16 +833,14 @@ pub async fn update_fields(
         let (action, payload) = journal::Action::status_change(&current_status, &new_status);
         journal::emit(
             &mut *tx,
-            &journal::Event::new(
+            &journal::Event::activity(
+                "db::task",
                 building_id,
                 Some(actor_user_id),
                 journal::EntityType::Task,
                 id,
                 action,
                 payload,
-                None,
-                None,
-                "db::task",
             ),
         )
         .await?;
@@ -967,7 +940,8 @@ pub async fn take_back(
     }
     journal::emit(
         &mut *tx,
-        &journal::Event::new(
+        &journal::Event::activity(
+            "db::task",
             building_id,
             actor_id,
             journal::EntityType::Task,
@@ -976,9 +950,6 @@ pub async fn take_back(
             Some(
                 serde_json::json!({ "old_status": old_status, "new_status": status::IN_PROGRESS }),
             ),
-            None,
-            None,
-            "db::task",
         ),
     )
     .await?;
@@ -1100,7 +1071,7 @@ pub async fn attach_document(
 ) -> AppResult<bool> {
     crate::db::document::link_to_entity(
         pool,
-        ENTITY_TASK,
+        journal::EntityType::Task,
         task_id,
         building_id,
         document_id,
@@ -1153,16 +1124,14 @@ pub async fn create_submission(
     let submission_id: Uuid = row.try_get("id")?;
     journal::emit(
         &mut *conn,
-        &journal::Event::new(
+        &journal::Event::activity(
+            "db::task",
             building_id,
             None,
             journal::EntityType::Task,
             task_id,
             journal::Action::VendorSubmissionReceived,
             Some(serde_json::json!({ "submission_id": submission_id })),
-            None,
-            None,
-            "db::task",
         ),
     )
     .await?;

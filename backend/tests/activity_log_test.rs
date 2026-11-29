@@ -69,16 +69,14 @@ async fn insert_and_list_for_entity_are_ordered_and_transactional() {
     let mut tx = pool.begin().await.expect("begin");
     laruche::domain::journal::emit(
         &mut *tx,
-        &laruche::domain::journal::Event::new(
+        &laruche::domain::journal::Event::activity(
+            "tests::activity_log",
             building_id,
             None,
             laruche::domain::journal::EntityType::Task,
             entity_id,
             laruche::domain::journal::Action::Created,
             Some(json!({ "rolled_back": true })),
-            None,
-            None,
-            "tests::activity_log",
         ),
     )
     .await
@@ -102,16 +100,14 @@ async fn insert_and_list_for_entity_are_ordered_and_transactional() {
         let mut tx = pool.begin().await.expect("begin");
         laruche::domain::journal::emit(
             &mut *tx,
-            &laruche::domain::journal::Event::new(
+            &laruche::domain::journal::Event::activity(
+                "tests::activity_log",
                 building_id,
                 None,
                 laruche::domain::journal::EntityType::Task,
                 entity_id,
                 action,
                 payload,
-                None,
-                None,
-                "tests::activity_log",
             ),
         )
         .await
@@ -121,7 +117,7 @@ async fn insert_and_list_for_entity_are_ordered_and_transactional() {
     let rows = laruche::db::activity_log::list_for_entity(
         &pool,
         building_id,
-        laruche::db::activity_log::ENTITY_TASK,
+        laruche::domain::journal::EntityType::Task.as_str(),
         entity_id,
     )
     .await

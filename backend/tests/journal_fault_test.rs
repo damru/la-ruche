@@ -48,16 +48,14 @@ async fn a_failing_activity_sink_aborts_the_mutation() {
 
     let emitted = journal::emit(
         &mut *tx,
-        &Event::new(
+        &Event::activity(
+            "tests::journal_fault",
             building_id,
             None,
             EntityType::Report,
             report_id,
             Action::Created,
             Some(json!({ "fault": true })),
-            None,
-            None,
-            "tests::journal_fault",
         ),
     )
     .await;

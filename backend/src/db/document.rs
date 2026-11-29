@@ -310,16 +310,15 @@ pub async fn create_version(
 
     journal::emit(
         &mut *tx,
-        &journal::Event::new(
+        &journal::Event::audit(
+            "db::document",
             building_id,
             Some(user_id),
             journal::EntityType::Document,
             row.id,
             journal::Action::Update,
-            None,
             Some(serde_json::json!({ "id": supersedes_id })),
             Some(serde_json::json!({ "id": row.id, "reason": reason })),
-            "db::document",
         ),
     )
     .await?;
@@ -586,16 +585,14 @@ pub async fn purge(pool: &PgPool, id: Uuid) -> AppResult<()> {
 /// document is not in the building.
 pub async fn link_to_entity(
     pool: &PgPool,
-    entity_type: &str,
+    entity_type: journal::EntityType,
     entity_id: Uuid,
     building_id: Uuid,
     document_id: Uuid,
     actor_id: Option<Uuid>,
 ) -> AppResult<bool> {
-    use crate::db::activity_log::{ENTITY_REPORT, ENTITY_TASK};
-
     let file_name = match entity_type {
-        ENTITY_REPORT => {
+        journal::EntityType::Report => {
             sqlx::query_scalar::<_, String>(
                 r#"SELECT d.original_name
                    FROM report r, document d
@@ -608,7 +605,7 @@ pub async fn link_to_entity(
             .fetch_optional(pool)
             .await?
         }
-        ENTITY_TASK => {
+        journal::EntityType::Task => {
             sqlx::query_scalar::<_, String>(
                 r#"SELECT d.original_name
                    FROM task t, document d
@@ -628,10 +625,10 @@ pub async fn link_to_entity(
     };
 
     let insert_sql = match entity_type {
-        ENTITY_REPORT => {
+        journal::EntityType::Report => {
             "INSERT INTO report_document (report_id, document_id) VALUES ($1, $2) ON CONFLICT DO NOTHING"
         }
-        ENTITY_TASK => {
+        journal::EntityType::Task => {
             "INSERT INTO task_document (task_id, document_id) VALUES ($1, $2) ON CONFLICT DO NOTHING"
         }
         _ => unreachable!(),
@@ -643,23 +640,21 @@ pub async fn link_to_entity(
         .execute(&mut *tx)
         .await?;
 
-    let (entity, action) = match entity_type {
-        ENTITY_REPORT => (journal::EntityType::Report, journal::Action::PhotoAdded),
-        ENTITY_TASK => (journal::EntityType::Task, journal::Action::DocumentUploaded),
+    let action = match entity_type {
+        journal::EntityType::Report => journal::Action::PhotoAdded,
+        journal::EntityType::Task => journal::Action::DocumentUploaded,
         _ => unreachable!(),
     };
     journal::emit(
         &mut *tx,
-        &journal::Event::new(
+        &journal::Event::activity(
+            "db::document",
             building_id,
             actor_id,
-            entity,
+            entity_type,
             entity_id,
             action,
             Some(serde_json::json!({ "document_id": document_id, "file_name": file_name })),
-            None,
-            None,
-            "db::document",
         ),
     )
     .await?;

@@ -335,19 +335,18 @@ pub async fn create_amendment(
 
     journal::emit(
         &mut *tx,
-        &journal::Event::new(
+        &journal::Event::audit(
+            "db::contract",
             building_id,
             Some(user_id),
             journal::EntityType::VendorContract,
             row.id,
             journal::Action::Update,
             None,
-            None,
             Some(serde_json::json!({
                 "status": contract_status::DRAFT,
                 "predecessor_id": predecessor_id,
             })),
-            "db::contract",
         ),
     )
     .await?;
@@ -407,16 +406,15 @@ pub async fn activate(
 
     journal::emit(
         &mut *tx,
-        &journal::Event::new(
+        &journal::Event::audit(
+            "db::contract",
             building_id,
             Some(user_id),
             journal::EntityType::VendorContract,
             row.id,
             journal::Action::Update,
-            None,
             Some(serde_json::json!({ "status": contract_status::DRAFT })),
             Some(serde_json::json!({ "status": contract_status::ACTIVE })),
-            "db::contract",
         ),
     )
     .await?;
@@ -433,16 +431,15 @@ pub async fn activate(
 
         journal::emit(
             &mut *tx,
-            &journal::Event::new(
+            &journal::Event::audit(
+                "db::contract",
                 building_id,
                 Some(user_id),
                 journal::EntityType::VendorContract,
                 predecessor_id,
                 journal::Action::Update,
-                None,
                 Some(serde_json::json!({ "status": contract_status::ACTIVE })),
                 Some(serde_json::json!({ "status": contract_status::TERMINATED })),
-                "db::contract",
             ),
         )
         .await?;

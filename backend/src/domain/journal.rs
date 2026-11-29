@@ -168,8 +168,58 @@ pub struct Event {
 }
 
 impl Event {
+    /// Probative event: the diff is the payload, and only the audit journal
+    /// can receive it.
     #[allow(clippy::too_many_arguments)]
-    pub fn new(
+    pub fn audit(
+        source: &'static str,
+        building_id: Uuid,
+        actor: Option<Uuid>,
+        entity_type: EntityType,
+        entity_id: Uuid,
+        action: Action,
+        old_values: Option<Value>,
+        new_values: Option<Value>,
+    ) -> Self {
+        Self::new(
+            source,
+            building_id,
+            actor,
+            entity_type,
+            entity_id,
+            action,
+            None,
+            old_values,
+            new_values,
+        )
+    }
+
+    /// Lifecycle event: the payload is the projection, and no probative diff
+    /// exists for it.
+    pub fn activity(
+        source: &'static str,
+        building_id: Uuid,
+        actor: Option<Uuid>,
+        entity_type: EntityType,
+        entity_id: Uuid,
+        action: Action,
+        payload: Option<Value>,
+    ) -> Self {
+        Self::new(
+            source,
+            building_id,
+            actor,
+            entity_type,
+            entity_id,
+            action,
+            payload,
+            None,
+            None,
+        )
+    }
+
+    fn new(
+        source: &'static str,
         building_id: Uuid,
         actor: Option<Uuid>,
         entity_type: EntityType,
@@ -178,7 +228,6 @@ impl Event {
         payload: Option<Value>,
         old_values: Option<Value>,
         new_values: Option<Value>,
-        source: &'static str,
     ) -> Self {
         Self {
             building_id,

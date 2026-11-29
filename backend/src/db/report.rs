@@ -1,4 +1,3 @@
-use crate::db::activity_log::ENTITY_REPORT;
 use crate::domain::journal;
 use crate::errors::{AppError, AppResult};
 use chrono::{DateTime, Utc};
@@ -155,16 +154,14 @@ pub async fn create(
     let id: Uuid = row.try_get("id")?;
     journal::emit(
         &mut *tx,
-        &journal::Event::new(
+        &journal::Event::activity(
+            "db::report",
             building_id,
             Some(author_id),
             journal::EntityType::Report,
             id,
             journal::Action::Created,
             None,
-            None,
-            None,
-            "db::report",
         ),
     )
     .await?;
@@ -211,16 +208,14 @@ pub async fn update_status(
     if old_status != status {
         journal::emit(
             &mut *tx,
-            &journal::Event::new(
+            &journal::Event::activity(
+                "db::report",
                 building_id,
                 actor_id,
                 journal::EntityType::Report,
                 id,
                 journal::Action::StatusChanged,
                 Some(serde_json::json!({ "old_status": old_status, "new_status": status })),
-                None,
-                None,
-                "db::report",
             ),
         )
         .await?;
@@ -316,31 +311,27 @@ pub async fn convert_to_task(
     // Lifecycle events join the same transaction as the conversion.
     journal::emit(
         &mut *tx,
-        &journal::Event::new(
+        &journal::Event::activity(
+            "db::report",
             building_id,
             Some(created_by),
             journal::EntityType::Report,
             report_id,
             journal::Action::ConvertedToTask,
             Some(serde_json::json!({ "task_id": task_id })),
-            None,
-            None,
-            "db::report",
         ),
     )
     .await?;
     journal::emit(
         &mut *tx,
-        &journal::Event::new(
+        &journal::Event::activity(
+            "db::report",
             building_id,
             Some(created_by),
             journal::EntityType::Task,
             task_id,
             journal::Action::Created,
             Some(serde_json::json!({ "source_report_id": report_id })),
-            None,
-            None,
-            "db::report",
         ),
     )
     .await?;
@@ -382,16 +373,14 @@ pub async fn close_linked_to_task(
     {
         journal::emit(
             &mut *conn,
-            &journal::Event::new(
+            &journal::Event::activity(
+                "db::report",
                 building_id,
                 actor_id,
                 journal::EntityType::Report,
                 report_id,
                 journal::Action::StatusChanged,
                 Some(serde_json::json!({ "old_status": old_status, "new_status": STATUS_CLOSED })),
-                None,
-                None,
-                "db::report",
             ),
         )
         .await?;
@@ -509,7 +498,7 @@ pub async fn attach_document(
 ) -> AppResult<bool> {
     crate::db::document::link_to_entity(
         pool,
-        ENTITY_REPORT,
+        journal::EntityType::Report,
         report_id,
         building_id,
         document_id,

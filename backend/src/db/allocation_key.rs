@@ -88,20 +88,19 @@ pub async fn create(
 
     journal::emit(
         &mut *tx,
-        &journal::Event::new(
+        &journal::Event::audit(
+            "db::allocation_key",
             building_id,
             Some(user_id),
             journal::EntityType::AllocationKey,
             row.id,
             journal::Action::Create,
             None,
-            None,
             Some(serde_json::json!({
                 "name": row.name,
                 "description": row.description,
                 "justification": justification,
             })),
-            "db::allocation_key",
         ),
     )
     .await?;
@@ -154,13 +153,13 @@ pub async fn update(
 
     journal::emit(
         &mut *tx,
-        &journal::Event::new(
+        &journal::Event::audit(
+            "db::allocation_key",
             building_id,
             Some(user_id),
             journal::EntityType::AllocationKey,
             row.id,
             journal::Action::Update,
-            None,
             Some(serde_json::json!({
                 "name": before.name,
                 "description": before.description,
@@ -170,7 +169,6 @@ pub async fn update(
                 "description": row.description,
                 "justification": justification,
             })),
-            "db::allocation_key",
         ),
     )
     .await?;
@@ -252,20 +250,19 @@ pub async fn delete(
 
     journal::emit(
         &mut *tx,
-        &journal::Event::new(
+        &journal::Event::audit(
+            "db::allocation_key",
             building_id,
             Some(user_id),
             journal::EntityType::AllocationKey,
             id,
             journal::Action::Delete,
-            None,
             Some(serde_json::json!({
                 "name": key.name,
                 "description": key.description,
                 "justification": justification,
             })),
             None,
-            "db::allocation_key",
         ),
     )
     .await?;
@@ -477,20 +474,19 @@ pub async fn set_share(
 
     journal::emit(
         &mut *tx,
-        &journal::Event::new(
+        &journal::Event::audit(
+            "db::allocation_key",
             building_id,
             Some(user_id),
             journal::EntityType::AllocationKey,
             key_id,
             journal::Action::ShareSet,
-            None,
             Some(serde_json::json!({ "unit_id": unit_id, "share_value": current })),
             Some(serde_json::json!({
                 "unit_id": unit_id,
                 "share_value": share_value,
                 "justification": justification,
             })),
-            "db::allocation_key",
         ),
     )
     .await?;
