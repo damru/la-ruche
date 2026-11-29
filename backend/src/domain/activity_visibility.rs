@@ -1,12 +1,12 @@
-use crate::db::activity_log::actions;
 use crate::domain::Role;
+use crate::domain::journal::Action;
 
 /// Sensitive lifecycle actions are reserved for manager / board_member
 /// ("conseil syndical"). Anything else is visible to every role that can read
 /// the underlying entity; new vocabulary is visible by default.
 /// Allow-list: an unknown or future role is treated as unprivileged.
 pub(crate) fn can_view_action(roles: &[Role], action: &str) -> bool {
-    if actions::is_sensitive(action) {
+    if Action::parse(action).is_some_and(Action::is_sensitive) {
         roles
             .iter()
             .any(|r| matches!(r, Role::Manager | Role::BoardMember))
@@ -37,28 +37,28 @@ mod tests {
 
     #[test]
     fn action_catalogue_is_sane() {
-        let mut names: Vec<&str> = actions::ALL.iter().map(|def| def.name).collect();
-        names.sort_unstable();
-        names.dedup();
-        assert_eq!(names.len(), actions::ALL.len(), "duplicate action name");
-        let sensitive: Vec<&str> = actions::ALL
+        let names: Vec<&str> = Action::ALL.iter().map(|a| a.as_str()).collect();
+        let mut unique = names.clone();
+        unique.sort_unstable();
+        unique.dedup();
+        assert_eq!(unique.len(), names.len(), "duplicate action name");
+
+        let sensitive: Vec<&str> = Action::ALL
             .iter()
-            .filter(|def| def.sensitive)
-            .map(|def| def.name)
+            .filter(|a| a.is_sensitive())
+            .map(|a| a.as_str())
             .collect();
-        assert_eq!(
-            sensitive,
-            vec![actions::ASSIGNEE_CHANGED, actions::VENDOR_LINK_GENERATED]
-        );
-        assert!(!actions::is_sensitive("some_future_action"));
+        assert_eq!(sensitive, vec!["assignee_changed", "vendor_link_generated"]);
+        assert!(!Action::parse("some_future_action").is_some_and(Action::is_sensitive));
+        assert!(Action::parse("status_changed").is_some());
     }
 
     #[test]
     fn filter_events_keeps_only_visible_actions() {
         let mut events = serde_json::json!([
-            { "action": actions::STATUS_CHANGED },
-            { "action": actions::ASSIGNEE_CHANGED },
-            { "action": actions::VENDOR_LINK_GENERATED },
+            { "action": Action::StatusChanged.as_str() },
+            { "action": Action::AssigneeChanged.as_str() },
+            { "action": Action::VendorLinkGenerated.as_str() },
             { "action": "future_action" }
         ]);
         filter_events(&mut events, &[Role::Tenant]);
@@ -68,20 +68,26 @@ mod tests {
             .iter()
             .map(|e| e["action"].as_str().unwrap())
             .collect();
-        assert_eq!(kept, vec![actions::STATUS_CHANGED, "future_action"]);
+        assert_eq!(kept, vec![Action::StatusChanged.as_str(), "future_action"]);
     }
 
     #[test]
     fn sensitive_actions_restricted_to_managers() {
         for roles in [vec![Role::CoOwner], vec![Role::Tenant]] {
-            assert!(!can_view_action(&roles, actions::ASSIGNEE_CHANGED));
-            assert!(!can_view_action(&roles, actions::VENDOR_LINK_GENERATED));
-            assert!(can_view_action(&roles, actions::STATUS_CHANGED));
-            assert!(can_view_action(&roles, actions::CONTRACTOR_ASSIGNED));
+            assert!(!can_view_action(&roles, Action::AssigneeChanged.as_str()));
+            assert!(!can_view_action(
+                &roles,
+                Action::VendorLinkGenerated.as_str()
+            ));
+            assert!(can_view_action(&roles, Action::StatusChanged.as_str()));
+            assert!(can_view_action(&roles, Action::ContractorAssigned.as_str()));
         }
         for roles in [vec![Role::Manager], vec![Role::BoardMember]] {
-            assert!(can_view_action(&roles, actions::ASSIGNEE_CHANGED));
-            assert!(can_view_action(&roles, actions::VENDOR_LINK_GENERATED));
+            assert!(can_view_action(&roles, Action::AssigneeChanged.as_str()));
+            assert!(can_view_action(
+                &roles,
+                Action::VendorLinkGenerated.as_str()
+            ));
         }
     }
 

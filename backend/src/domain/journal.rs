@@ -10,7 +10,7 @@ use serde_json::Value;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-use crate::{db::activity_log, errors::AppResult};
+use crate::errors::AppResult;
 
 /// Entities that can produce journal rows. The string is the value stored in
 /// `audit_log.entity_type` / `activity_log.entity_type`.
@@ -79,17 +79,32 @@ impl Action {
             Action::Update => "UPDATE",
             Action::Delete => "DELETE",
             Action::ShareSet => "SHARE_SET",
-            Action::Created => activity_log::actions::CREATED,
-            Action::StatusChanged => activity_log::actions::STATUS_CHANGED,
-            Action::PhotoAdded => activity_log::actions::PHOTO_ADDED,
-            Action::ConvertedToTask => activity_log::actions::CONVERTED_TO_TASK,
-            Action::AssigneeChanged => activity_log::actions::ASSIGNEE_CHANGED,
-            Action::ContractorAssigned => activity_log::actions::CONTRACTOR_ASSIGNED,
-            Action::VendorLinkGenerated => activity_log::actions::VENDOR_LINK_GENERATED,
-            Action::DocumentUploaded => activity_log::actions::DOCUMENT_UPLOADED,
-            Action::VendorSubmissionReceived => activity_log::actions::VENDOR_SUBMISSION_RECEIVED,
-            Action::Closed => activity_log::actions::CLOSED,
+            Action::Created => "created",
+            Action::StatusChanged => "status_changed",
+            Action::PhotoAdded => "photo_added",
+            Action::ConvertedToTask => "converted_to_task",
+            Action::AssigneeChanged => "assignee_changed",
+            Action::ContractorAssigned => "contractor_assigned",
+            Action::VendorLinkGenerated => "vendor_link_generated",
+            Action::DocumentUploaded => "document_uploaded",
+            Action::VendorSubmissionReceived => "vendor_submission_received",
+            Action::Closed => "closed",
         }
+    }
+
+    /// Actions whose existence leaks personal or contractual detail: only
+    /// manager / board_member may read them in a timeline.
+    pub fn is_sensitive(self) -> bool {
+        matches!(self, Action::AssigneeChanged | Action::VendorLinkGenerated)
+    }
+
+    /// Reverse of [`Action::as_str`], for the read paths that receive the
+    /// stored string and must apply the same visibility rules.
+    pub fn parse(action: &str) -> Option<Action> {
+        Action::ALL
+            .iter()
+            .copied()
+            .find(|candidate| candidate.as_str() == action)
     }
 
     pub const ALL: &'static [Action] = &[
