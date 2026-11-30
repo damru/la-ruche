@@ -1724,10 +1724,6 @@
       "document_uploaded": "Document joint",
       "vendor_submission_received": "Intervention prestataire reçue",
       "closed": "Clôturé",
-      "updated": {
-        "report": "Signalement modifié",
-        "task": "Tâche modifiée"
-      },
       "comment_added": "Commentaire ajouté",
       "document_detached": "Document retiré",
       "link_revoked": "Lien prestataire révoqué",
@@ -1736,10 +1732,7 @@
     "detail": {
       "fromReport": "issue du signalement",
       "expires": "Expire le {date}",
-      "statusTransition": "{old} → {new}",
-      "titleChange": "Titre : {old} → {new}",
-      "descriptionChanged": "Description modifiée",
-      "unitChanged": "Lot modifié"
+      "statusTransition": "{old} → {new}"
     }
   },
   "errors": {

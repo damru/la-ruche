@@ -131,6 +131,13 @@ impl Action {
         )
     }
 
+    /// Edits carry no readable content for a resident: the detail lives in the
+    /// full journal, not in the frise they scroll. Manager and board still see
+    /// them, which is why this shares the restricted-role rule with `is_sensitive`.
+    pub fn is_staff_only(self) -> bool {
+        matches!(self, Action::Updated)
+    }
+
     /// Reverse of [`Action::as_str`], for the read paths that receive the
     /// stored string and must apply the same visibility rules.
     pub fn parse(action: &str) -> Option<Action> {

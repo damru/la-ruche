@@ -6,13 +6,15 @@ use crate::domain::journal::Action;
 /// the underlying entity; new vocabulary is visible by default.
 /// Allow-list: an unknown or future role is treated as unprivileged.
 pub(crate) fn can_view_action(roles: &[Role], action: &str) -> bool {
-    if Action::parse(action).is_some_and(Action::is_sensitive) {
-        roles
+    let Some(parsed) = Action::parse(action) else {
+        return true;
+    };
+    if parsed.is_sensitive() || parsed.is_staff_only() {
+        return roles
             .iter()
-            .any(|r| matches!(r, Role::Manager | Role::BoardMember))
-    } else {
-        true
+            .any(|r| matches!(r, Role::Manager | Role::BoardMember));
     }
+    true
 }
 
 /// Drops the events the viewer may not see. Applied after serialization and
