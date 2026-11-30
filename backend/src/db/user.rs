@@ -1,7 +1,9 @@
 use chrono::{DateTime, NaiveDate, Utc};
 use serde::Serialize;
-use sqlx::{PgPool, Row};
+use sqlx::{PgConnection, PgPool, Row};
 use uuid::Uuid;
+
+use crate::domain::journal;
 
 /// `user_token.token_type` values (TEXT column, not a PG enum — see migration 0001).
 pub mod token_type {
@@ -22,14 +24,14 @@ pub struct UserRow {
 }
 
 pub async fn find_by_email(
-    pool: &PgPool,
+    db: &mut PgConnection,
     email: &str,
 ) -> crate::errors::AppResult<Option<UserRow>> {
     Ok(sqlx::query_as::<_, UserRow>(
         "SELECT id, email, last_name, first_name, password_hash, active, created_at FROM user_account WHERE email = $1",
     )
     .bind(email)
-    .fetch_optional(pool)
+    .fetch_optional(&mut *db)
     .await?)
 }
 
@@ -93,7 +95,7 @@ pub async fn list(
 }
 
 pub async fn create(
-    pool: &PgPool,
+    db: &mut PgConnection,
     email: &str,
     last_name: &str,
     first_name: &str,
@@ -108,7 +110,7 @@ pub async fn create(
     .bind(last_name)
     .bind(first_name)
     .bind(password_hash)
-    .fetch_one(pool)
+    .fetch_one(&mut *db)
     .await?)
 }
 
@@ -198,7 +200,32 @@ pub async fn update_roles(
     user_id: Uuid,
     building_id: Uuid,
     roles: &[String],
+    actor_id: Option<Uuid>,
 ) -> crate::errors::AppResult<()> {
+    let mut tx = pool.begin().await?;
+
+    let row = sqlx::query(
+        "SELECT roles::text[] AS roles FROM user_building WHERE user_id = $1 AND building_id = $2 FOR UPDATE",
+    )
+    .bind(user_id)
+    .bind(building_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+    let Some(row) = row else {
+        return Err(crate::errors::AppError::NotFound);
+    };
+    let old_roles: Vec<String> = row
+        .try_get::<Option<Vec<String>>, _>("roles")?
+        .unwrap_or_default();
+    let mut old_sorted = old_roles.clone();
+    old_sorted.sort_unstable();
+    let mut new_sorted: Vec<String> = roles.to_vec();
+    new_sorted.sort_unstable();
+    if old_sorted == new_sorted {
+        tx.commit().await?;
+        return Ok(());
+    }
+
     sqlx::query!(
         r#"UPDATE user_building SET roles = $3::user_role[], updated_at = NOW()
            WHERE user_id = $1 AND building_id = $2"#,
@@ -206,8 +233,25 @@ pub async fn update_roles(
         building_id,
         roles as _
     )
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::user",
+            building_id,
+            actor_id,
+            journal::EntityType::UserAccount,
+            user_id,
+            journal::Action::RoleChange,
+            Some(serde_json::json!({ "roles": old_roles })),
+            Some(serde_json::json!({ "roles": roles })),
+        ),
+    )
+    .await?;
+
+    tx.commit().await?;
     Ok(())
 }
 
@@ -286,7 +330,9 @@ pub async fn create_invite_token(
     invited_role: &str,
     unit_id: Option<Uuid>,
     expires_at: DateTime<Utc>,
+    actor_id: Option<Uuid>,
 ) -> crate::errors::AppResult<Uuid> {
+    let mut tx = pool.begin().await?;
     let id: Uuid = sqlx::query_scalar(
         r#"INSERT INTO user_token (email, token_type, token_hash, building_id, invited_role, unit_id, expires_at)
            VALUES ($1, $2, $3, $4, $5::user_role, $6, $7)
@@ -299,8 +345,29 @@ pub async fn create_invite_token(
     .bind(invited_role)
     .bind(unit_id)
     .bind(expires_at)
-    .fetch_one(pool)
+    .fetch_one(&mut *tx)
     .await?;
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::user",
+            building_id,
+            actor_id,
+            journal::EntityType::UserAccount,
+            id,
+            journal::Action::Invite,
+            None,
+            Some(serde_json::json!({
+                "role": invited_role,
+                "unit_id": unit_id,
+                "expires_at": expires_at.to_rfc3339(),
+            })),
+        ),
+    )
+    .await?;
+
+    tx.commit().await?;
     Ok(id)
 }
 
@@ -374,7 +441,7 @@ pub struct ConsumedInviteToken {
 }
 
 pub async fn consume_invite_token(
-    pool: &PgPool,
+    db: &mut PgConnection,
     token_hash: &str,
 ) -> crate::errors::AppResult<Option<ConsumedInviteToken>> {
     let row = sqlx::query(
@@ -384,7 +451,7 @@ pub async fn consume_invite_token(
     )
     .bind(token_hash)
     .bind(token_type::INVITATION)
-    .fetch_optional(pool)
+    .fetch_optional(&mut *db)
     .await?;
 
     Ok(row.map(|r| ConsumedInviteToken {
@@ -398,7 +465,7 @@ pub async fn consume_invite_token(
 
 /// Add a user to a building with specified roles.
 pub async fn create_user_building(
-    pool: &PgPool,
+    db: &mut PgConnection,
     user_id: Uuid,
     building_id: Uuid,
     role: &str,
@@ -411,7 +478,7 @@ pub async fn create_user_building(
     .bind(user_id)
     .bind(building_id)
     .bind(role)
-    .execute(pool)
+    .execute(&mut *db)
     .await?;
     Ok(())
 }
@@ -550,7 +617,9 @@ pub async fn revoke_invite_by_id(
     pool: &PgPool,
     token_id: Uuid,
     building_id: Uuid,
+    actor_id: Option<Uuid>,
 ) -> crate::errors::AppResult<bool> {
+    let mut tx = pool.begin().await?;
     let result = sqlx::query(
         r#"UPDATE user_token SET used_at = NOW()
            WHERE id = $1 AND building_id = $2 AND token_type = $3 AND used_at IS NULL"#,
@@ -558,9 +627,30 @@ pub async fn revoke_invite_by_id(
     .bind(token_id)
     .bind(building_id)
     .bind(token_type::INVITATION)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
-    Ok(result.rows_affected() > 0)
+
+    if result.rows_affected() == 0 {
+        return Ok(false);
+    }
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::user",
+            building_id,
+            actor_id,
+            journal::EntityType::UserAccount,
+            token_id,
+            journal::Action::Invite,
+            Some(serde_json::json!({ "used": false })),
+            Some(serde_json::json!({ "used": true, "revoked": true })),
+        ),
+    )
+    .await?;
+
+    tx.commit().await?;
+    Ok(true)
 }
 
 /// Archive a user (revoke building access without deleting data).
@@ -569,7 +659,10 @@ pub async fn archive_user(
     user_id: Uuid,
     building_id: Uuid,
     departure_date: NaiveDate,
+    actor_id: Option<Uuid>,
 ) -> crate::errors::AppResult<bool> {
+    let mut tx = pool.begin().await?;
+
     let result = sqlx::query(
         r#"UPDATE user_building SET end_date = $3, updated_at = NOW()
            WHERE user_id = $1 AND building_id = $2 AND end_date IS NULL"#,
@@ -577,7 +670,7 @@ pub async fn archive_user(
     .bind(user_id)
     .bind(building_id)
     .bind(departure_date)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
 
     sqlx::query(
@@ -586,10 +679,29 @@ pub async fn archive_user(
     )
     .bind(user_id)
     .bind(token_type::REFRESH)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
 
-    Ok(result.rows_affected() > 0)
+    let archived = result.rows_affected() > 0;
+    if archived {
+        journal::emit(
+            &mut *tx,
+            &journal::Event::audit(
+                "db::user",
+                building_id,
+                actor_id,
+                journal::EntityType::UserAccount,
+                user_id,
+                journal::Action::Deactivate,
+                None,
+                Some(serde_json::json!({ "departure_date": departure_date })),
+            ),
+        )
+        .await?;
+    }
+
+    tx.commit().await?;
+    Ok(archived)
 }
 
 /// Reactivate an archived user (restore building access).
@@ -597,16 +709,51 @@ pub async fn reactivate_user(
     pool: &PgPool,
     user_id: Uuid,
     building_id: Uuid,
+    actor_id: Option<Uuid>,
 ) -> crate::errors::AppResult<bool> {
+    let mut tx = pool.begin().await?;
+
+    let erased: Option<bool> = sqlx::query_scalar(
+        "SELECT (password_hash IS NULL AND active = FALSE) FROM user_account WHERE id = $1",
+    )
+    .bind(user_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+    if erased.unwrap_or(false) {
+        return Err(crate::errors::AppError::conflict_code(
+            "errors.users.anonymized_cannot_reactivate",
+        ));
+    }
+
     let result = sqlx::query(
         r#"UPDATE user_building SET end_date = NULL, updated_at = NOW()
            WHERE user_id = $1 AND building_id = $2 AND end_date IS NOT NULL"#,
     )
     .bind(user_id)
     .bind(building_id)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
-    Ok(result.rows_affected() > 0)
+
+    let reactivated = result.rows_affected() > 0;
+    if reactivated {
+        journal::emit(
+            &mut *tx,
+            &journal::Event::audit(
+                "db::user",
+                building_id,
+                actor_id,
+                journal::EntityType::UserAccount,
+                user_id,
+                journal::Action::Reactivate,
+                None,
+                None,
+            ),
+        )
+        .await?;
+    }
+
+    tx.commit().await?;
+    Ok(reactivated)
 }
 
 /// Update a resident's profile fields (name, email, phone).
@@ -617,19 +764,47 @@ pub async fn update_resident(
     last_name: &str,
     email: Option<&str>,
     phone: Option<&str>,
+    building_id: Uuid,
+    actor_id: Option<Uuid>,
 ) -> crate::errors::AppResult<()> {
-    sqlx::query(
-        r#"UPDATE user_account
+    let mut tx = pool.begin().await?;
+
+    let updated = sqlx::query(
+        r#"UPDATE user_account a
            SET first_name = $2, last_name = $3, email = $4, phone = $5, updated_at = NOW()
-           WHERE id = $1"#,
+           FROM user_building b
+           WHERE a.id = $1 AND b.user_id = a.id AND b.building_id = $6"#,
     )
     .bind(user_id)
     .bind(first_name)
     .bind(last_name)
     .bind(email)
     .bind(phone)
-    .execute(pool)
+    .bind(building_id)
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+
+    if updated == 0 {
+        return Err(crate::errors::AppError::NotFound);
+    }
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::user",
+            building_id,
+            actor_id,
+            journal::EntityType::UserAccount,
+            user_id,
+            journal::Action::Update,
+            None,
+            None,
+        ),
+    )
     .await?;
+
+    tx.commit().await?;
     Ok(())
 }
 
@@ -639,7 +814,9 @@ pub async fn update_resident(
 pub async fn anonymize_user(
     pool: &PgPool,
     user_id: Uuid,
+    building_id: Uuid,
     anon_value: &str,
+    actor_id: Option<Uuid>,
 ) -> crate::errors::AppResult<()> {
     let mut tx = pool.begin().await?;
 
@@ -655,10 +832,13 @@ pub async fn anonymize_user(
     .execute(&mut *tx)
     .await?;
 
-    sqlx::query("UPDATE user_token SET used_at = NOW() WHERE user_id = $1 AND used_at IS NULL")
-        .bind(user_id)
-        .execute(&mut *tx)
-        .await?;
+    sqlx::query(
+        "UPDATE user_token SET used_at = NOW(), email = $2 WHERE user_id = $1 AND used_at IS NULL",
+    )
+    .bind(user_id)
+    .bind(anon_value)
+    .execute(&mut *tx)
+    .await?;
 
     sqlx::query(
         r#"UPDATE unit_owner
@@ -678,6 +858,28 @@ pub async fn anonymize_user(
     .execute(&mut *tx)
     .await?;
 
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::user",
+            building_id,
+            actor_id,
+            journal::EntityType::UserAccount,
+            user_id,
+            journal::Action::Anonymize,
+            None,
+            Some(serde_json::json!({
+                "erased": true,
+                "neutralized_fields": [
+                    "email", "last_name", "first_name", "phone",
+                    "password_hash", "passkey_credential",
+                    "tokens", "unit_owner", "building_access"
+                ]
+            })),
+        ),
+    )
+    .await?;
+
     tx.commit().await?;
     Ok(())
 }
@@ -689,7 +891,11 @@ pub async fn create_resident(
     first_name: &str,
     last_name: &str,
     email: Option<&str>,
+    building_id: Uuid,
+    actor_id: Option<Uuid>,
 ) -> crate::errors::AppResult<Uuid> {
+    let mut tx = pool.begin().await?;
+
     let id: Uuid = sqlx::query_scalar(
         r#"INSERT INTO user_account (first_name, last_name, email)
            VALUES ($1, $2, $3)
@@ -698,8 +904,25 @@ pub async fn create_resident(
     .bind(first_name)
     .bind(last_name)
     .bind(email)
-    .fetch_one(pool)
+    .fetch_one(&mut *tx)
     .await?;
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::user",
+            building_id,
+            actor_id,
+            journal::EntityType::UserAccount,
+            id,
+            journal::Action::Create,
+            None,
+            None,
+        ),
+    )
+    .await?;
+
+    tx.commit().await?;
     Ok(id)
 }
 
@@ -728,7 +951,9 @@ pub async fn create_invite_for_existing_user(
     invited_role: &str,
     unit_id: Option<Uuid>,
     expires_at: DateTime<Utc>,
+    actor_id: Option<Uuid>,
 ) -> crate::errors::AppResult<Uuid> {
+    let mut tx = pool.begin().await?;
     let id: Uuid = sqlx::query_scalar(
         r#"INSERT INTO user_token
                (user_id, email, token_type, token_hash, building_id, invited_role, unit_id, expires_at)
@@ -743,8 +968,30 @@ pub async fn create_invite_for_existing_user(
     .bind(invited_role)
     .bind(unit_id)
     .bind(expires_at)
-    .fetch_one(pool)
+    .fetch_one(&mut *tx)
     .await?;
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::user",
+            building_id,
+            actor_id,
+            journal::EntityType::UserAccount,
+            id,
+            journal::Action::Invite,
+            None,
+            Some(serde_json::json!({
+                "role": invited_role,
+                "unit_id": unit_id,
+                "expires_at": expires_at.to_rfc3339(),
+                "resent_to": user_id,
+            })),
+        ),
+    )
+    .await?;
+
+    tx.commit().await?;
     Ok(id)
 }
 
@@ -763,6 +1010,35 @@ pub async fn revoke_pending_invites_by_user_id(
     .bind(token_type::INVITATION)
     .execute(pool)
     .await?;
+    Ok(())
+}
+
+/// Write the single aggregated audit line for an accepted invitation:
+/// the account creation/activation, the building attachment and the optional
+/// lot transfer are one probative event carrying only non-personal identifiers.
+pub async fn audit_invite_accept(
+    db: &mut PgConnection,
+    building_id: Uuid,
+    actor_id: Option<Uuid>,
+    user_id: Uuid,
+    role: &str,
+    unit_id: Option<Uuid>,
+) -> crate::errors::AppResult<()> {
+    journal::emit(
+        &mut *db,
+        &journal::Event::audit(
+            "db::user",
+            building_id,
+            actor_id,
+            journal::EntityType::UserAccount,
+            user_id,
+            journal::Action::Accept,
+            None,
+            Some(serde_json::json!({ "role": role, "unit_id": unit_id })),
+        ),
+    )
+    .await?;
+
     Ok(())
 }
 

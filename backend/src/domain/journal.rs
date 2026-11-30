@@ -24,6 +24,7 @@ pub enum EntityType {
     Document,
     Task,
     Report,
+    UserAccount,
 }
 
 impl EntityType {
@@ -37,6 +38,7 @@ impl EntityType {
             EntityType::Document => "document",
             EntityType::Task => "task",
             EntityType::Report => "report",
+            EntityType::UserAccount => "user_account",
         }
     }
 
@@ -50,6 +52,7 @@ impl EntityType {
         EntityType::Document,
         EntityType::Task,
         EntityType::Report,
+        EntityType::UserAccount,
     ];
 }
 
@@ -78,6 +81,12 @@ pub enum Action {
     CommentAdded,
     DocumentDetached,
     LinkRevoked,
+    RoleChange,
+    Anonymize,
+    Deactivate,
+    Reactivate,
+    Accept,
+    Invite,
 }
 
 impl Action {
@@ -102,6 +111,12 @@ impl Action {
             Action::CommentAdded => "comment_added",
             Action::DocumentDetached => "document_detached",
             Action::LinkRevoked => "link_revoked",
+            Action::RoleChange => "ROLE_CHANGE",
+            Action::Anonymize => "ANONYMIZE",
+            Action::Deactivate => "DEACTIVATE",
+            Action::Reactivate => "REACTIVATE",
+            Action::Accept => "ACCEPT",
+            Action::Invite => "INVITE",
         }
     }
 
@@ -167,6 +182,12 @@ impl Action {
         Action::CommentAdded,
         Action::DocumentDetached,
         Action::LinkRevoked,
+        Action::RoleChange,
+        Action::Anonymize,
+        Action::Deactivate,
+        Action::Reactivate,
+        Action::Accept,
+        Action::Invite,
     ];
 }
 
@@ -319,6 +340,14 @@ pub fn route(entity_type: EntityType, action: Action) -> &'static [Sink] {
         (E::Task, A::Deleted) => &[Activity],
         (E::Task, A::LinkRevoked) => &[Activity],
         (E::Task, A::Updated) => &[Activity],
+        (E::UserAccount, A::Create) => &[Audit],
+        (E::UserAccount, A::Update) => &[Audit],
+        (E::UserAccount, A::RoleChange) => &[Audit],
+        (E::UserAccount, A::Anonymize) => &[Audit],
+        (E::UserAccount, A::Deactivate) => &[Audit],
+        (E::UserAccount, A::Reactivate) => &[Audit],
+        (E::UserAccount, A::Accept) => &[Audit],
+        (E::UserAccount, A::Invite) => &[Audit],
         _ => &[],
     }
 }
@@ -448,6 +477,38 @@ mod tests {
     /// removing a route must be reflected here: the table is the contract, and
     /// a couple missing from it is a compile-time decision, never a silent
     /// no-op at the call site.
+    /// Every `Action` must be listed here; the match has no catch-all so a new
+    /// variant breaks the build instead of slipping past the routing test.
+    fn catalogue_is_complete(action: Action) {
+        match action {
+            Action::Create
+            | Action::Update
+            | Action::Delete
+            | Action::ShareSet
+            | Action::Created
+            | Action::StatusChanged
+            | Action::PhotoAdded
+            | Action::ConvertedToTask
+            | Action::AssigneeChanged
+            | Action::ContractorAssigned
+            | Action::VendorLinkGenerated
+            | Action::DocumentUploaded
+            | Action::VendorSubmissionReceived
+            | Action::Closed
+            | Action::Updated
+            | Action::Deleted
+            | Action::CommentAdded
+            | Action::DocumentDetached
+            | Action::LinkRevoked
+            | Action::RoleChange
+            | Action::Anonymize
+            | Action::Deactivate
+            | Action::Reactivate
+            | Action::Accept
+            | Action::Invite => {}
+        }
+    }
+
     fn routed_actions(entity_type: EntityType) -> Vec<&'static str> {
         Action::ALL
             .iter()
@@ -458,6 +519,9 @@ mod tests {
 
     #[test]
     fn routing_table_is_the_declared_one() {
+        for action in Action::ALL {
+            catalogue_is_complete(*action);
+        }
         assert_eq!(
             routed_actions(EntityType::AllocationKey),
             vec!["CREATE", "UPDATE", "DELETE", "SHARE_SET"]
@@ -497,6 +561,19 @@ mod tests {
                 "deleted",
                 "comment_added",
                 "document_detached",
+            ]
+        );
+        assert_eq!(
+            routed_actions(EntityType::UserAccount),
+            vec![
+                "CREATE",
+                "UPDATE",
+                "ROLE_CHANGE",
+                "ANONYMIZE",
+                "DEACTIVATE",
+                "REACTIVATE",
+                "ACCEPT",
+                "INVITE",
             ]
         );
     }
