@@ -105,6 +105,44 @@ async fn clean_orphaned_objects(
     Ok(())
 }
 
+/// Deletes the database row then the object. A purge that fails leaves the
+/// document in place, so the next pass retries it: the job is idempotent and a
+/// transient storage outage never turns into a silent deletion.
+async fn purge_expired_document(
+    state: &AppState,
+    candidate: &crate::db::document::PurgeCandidate,
+    report: &mut CleanupReport,
+) -> bool {
+    if let Err(error) = crate::db::document::purge(&state.pool, candidate.id).await {
+        warn!(error = %error, document_id = %candidate.id, "S3 cleanup: failed to purge document row");
+        report.errors += 1;
+        return false;
+    }
+
+    match state
+        .storage
+        .delete_object(&candidate.bucket, &candidate.storage_path)
+        .await
+    {
+        Ok(()) => {
+            info!(
+                document_id = %candidate.id,
+                bucket = %candidate.bucket,
+                key = %candidate.storage_path,
+                category = %candidate.category,
+                "S3 cleanup: purged expired soft-deleted document"
+            );
+            report.documents_purged += 1;
+            true
+        }
+        Err(error) => {
+            warn!(error = %error, document_id = %candidate.id, "S3 cleanup: DB row purged but S3 delete failed");
+            report.errors += 1;
+            false
+        }
+    }
+}
+
 async fn purge_expired_soft_deletes(
     state: &Arc<AppState>,
     report: &mut CleanupReport,
@@ -117,31 +155,8 @@ async fn purge_expired_soft_deletes(
             continue;
         }
 
-        if let Err(e) = crate::db::document::purge(&state.pool, candidate.id).await {
-            warn!(error = %e, document_id = %candidate.id, "S3 cleanup: failed to purge document row");
-            report.errors += 1;
+        if !purge_expired_document(state, &candidate, report).await {
             continue;
-        }
-
-        match state
-            .storage
-            .delete_object(&candidate.bucket, &candidate.storage_path)
-            .await
-        {
-            Ok(()) => {
-                info!(
-                    document_id = %candidate.id,
-                    bucket = %candidate.bucket,
-                    key = %candidate.storage_path,
-                    category = %candidate.category,
-                    "S3 cleanup: purged expired soft-deleted document"
-                );
-                report.documents_purged += 1;
-            }
-            Err(e) => {
-                warn!(error = %e, document_id = %candidate.id, "S3 cleanup: DB row purged but S3 delete failed");
-                report.errors += 1;
-            }
         }
     }
 

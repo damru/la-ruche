@@ -871,20 +871,30 @@ fn append_pdf_annex(pdf: &mut Vec<u8>, annex: &[u8]) -> Result<(), String> {
         .unwrap_or(0)
         + annex_pages.len() as i64;
     pages_dict.set("Count", Object::Integer(count));
-    for page_id in &annex_pages {
-        if let Some(page) = base
-            .objects
-            .get_mut(page_id)
-            .and_then(|o| o.as_dict_mut().ok())
-        {
-            page.set("Parent", Object::Reference(pages_id));
-        }
-    }
+    reparent_pages_to(&mut base, &annex_pages, pages_id);
 
     let mut out = Vec::new();
     base.save_to(&mut out).map_err(|e| e.to_string())?;
     *pdf = out;
     Ok(())
+}
+
+/// Appends pages to a PDF tree: each annex page must point at the base page tree
+/// as its parent, otherwise a reader shows them detached from the document.
+fn reparent_pages_to(
+    base: &mut lopdf::Document,
+    pages: &[lopdf::ObjectId],
+    parent: lopdf::ObjectId,
+) {
+    for page_id in pages {
+        if let Some(page) = base
+            .objects
+            .get_mut(page_id)
+            .and_then(|o| o.as_dict_mut().ok())
+        {
+            page.set("Parent", lopdf::Object::Reference(parent));
+        }
+    }
 }
 
 /// Renders the pré-état daté (EP-002-S07, art. L721-2 CCH) as a PDF.

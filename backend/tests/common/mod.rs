@@ -273,6 +273,8 @@ pub fn bootstrap_payload() -> serde_json::Value {
 pub struct RbacCtx {
     pub building_id: uuid::Uuid,
     pub manager_id: uuid::Uuid,
+    pub coowner_id: uuid::Uuid,
+    pub coowner_email: String,
     pub manager_jwt: String,
     pub board_member_jwt: String,
     pub coowner_jwt: String,
@@ -313,6 +315,17 @@ pub async fn rbac_insert_user(
     user_id
 }
 
+/// Reads the address a test user was created with, so a test can assert that
+/// no journal row ever contains it.
+pub async fn rbac_email(pool: &sqlx::PgPool, user_id: uuid::Uuid) -> String {
+    sqlx::query_scalar::<_, Option<String>>("SELECT email FROM user_account WHERE id = $1")
+        .bind(user_id)
+        .fetch_one(pool)
+        .await
+        .expect("email")
+        .unwrap_or_default()
+}
+
 /// Creates a building plus one user per role (manager, board_member,
 /// co_owner, tenant) and returns JWTs for each.
 pub async fn rbac_setup() -> (RbacCtx, sqlx::PgPool) {
@@ -347,9 +360,12 @@ pub async fn rbac_setup() -> (RbacCtx, sqlx::PgPool) {
         .expect("token")
     };
 
+    let coowner_email = rbac_email(&pool, coowner_id).await;
     let ctx = RbacCtx {
         building_id,
         manager_id,
+        coowner_id,
+        coowner_email,
         manager_jwt: jwt(manager_id, laruche::domain::Role::Manager),
         board_member_jwt: jwt(board_member_id, laruche::domain::Role::BoardMember),
         coowner_jwt: jwt(coowner_id, laruche::domain::Role::CoOwner),

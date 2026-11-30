@@ -133,7 +133,7 @@ pub async fn login(
         .validate()
         .map_err(|_| AppError::validation_code("errors.auth.invalid_login_payload"))?;
 
-    let user = db::user::find_by_email(&state.pool, &input.email)
+    let user = db::user::find_by_email(&mut *state.pool.acquire().await?, &input.email)
         .await?
         .ok_or(AppError::Unauthorized)?;
 
@@ -278,7 +278,9 @@ pub async fn reset_password_request(
         .validate()
         .map_err(|_| AppError::validation_code("errors.auth.invalid_reset_request_payload"))?;
 
-    if let Some(user) = db::user::find_by_email(&state.pool, &input.email).await? {
+    if let Some(user) =
+        db::user::find_by_email(&mut *state.pool.acquire().await?, &input.email).await?
+    {
         let (plain, hash, expire_at) = token::generate_token(chrono::Duration::seconds(
             state.cfg.auth.reset_token_ttl_secs as i64,
         ));
@@ -315,7 +317,7 @@ pub async fn reset_password_confirm(
         .ok_or(AppError::TokenInvalid)?;
 
     let email = info["email"].as_str().ok_or(AppError::TokenInvalid)?;
-    let user = db::user::find_by_email(&state.pool, email)
+    let user = db::user::find_by_email(&mut *state.pool.acquire().await?, email)
         .await?
         .ok_or(AppError::NotFound)?;
 
@@ -374,11 +376,15 @@ pub async fn invite_accept(
         return Err(AppError::Conflict("errors.auth.invite_expired".into()));
     }
 
-    let info = db::user::consume_invite_token(&state.pool, &token_hash)
-        .await?
-        .ok_or_else(|| AppError::Conflict("errors.auth.invite_already_used".into()))?;
+    let mut tx = state.pool.begin().await?;
 
-    let email = &info.email;
+    let consumed = db::user::consume_invite_token(&mut tx, &token_hash).await?;
+    let info = match consumed {
+        Some(info) => info,
+        None => return Err(AppError::Conflict("errors.auth.invite_already_used".into())),
+    };
+
+    let email = info.email.clone();
     let building_id = info.building_id.ok_or(AppError::TokenInvalid)?;
     let role = info
         .invited_role
@@ -396,15 +402,15 @@ pub async fn invite_accept(
                WHERE id = $1"#,
         )
         .bind(linked_id)
-        .bind(email)
+        .bind(&email)
         .bind(&input.last_name)
         .bind(&input.first_name)
         .bind(&hash)
-        .execute(&state.pool)
+        .execute(&mut *tx)
         .await?;
         linked_id
     } else {
-        match db::user::find_by_email(&state.pool, email).await? {
+        match db::user::find_by_email(&mut tx, &email).await? {
             Some(existing) => {
                 sqlx::query(
                     r#"UPDATE user_account
@@ -416,30 +422,36 @@ pub async fn invite_accept(
                 .bind(&input.last_name)
                 .bind(&input.first_name)
                 .bind(&hash)
-                .execute(&state.pool)
+                .execute(&mut *tx)
                 .await?;
                 existing.id
             }
             None => {
-                db::user::create(
-                    &state.pool,
-                    email,
-                    &input.last_name,
-                    &input.first_name,
-                    &hash,
-                )
-                .await?
-                .id
+                db::user::create(&mut tx, &email, &input.last_name, &input.first_name, &hash)
+                    .await?
+                    .id
             }
         }
     };
 
-    db::user::create_user_building(&state.pool, user_id, building_id, role.as_str()).await?;
+    db::user::create_user_building(&mut tx, user_id, building_id, role.as_str()).await?;
 
     if let Some(unit_id) = info.unit_id {
         let today = chrono::Utc::now().naive_utc().date();
-        db::unit::transfer_ownership(&state.pool, unit_id, building_id, user_id, today).await?;
+        db::unit::transfer_ownership(&mut tx, unit_id, building_id, user_id, today).await?;
     }
+
+    db::user::audit_invite_accept(
+        &mut tx,
+        building_id,
+        Some(user_id),
+        user_id,
+        role.as_str(),
+        info.unit_id,
+    )
+    .await?;
+
+    tx.commit().await?;
 
     Ok(StatusCode::CREATED)
 }

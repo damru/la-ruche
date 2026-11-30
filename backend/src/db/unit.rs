@@ -1,6 +1,6 @@
 use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 #[derive(Debug, Serialize, sqlx::FromRow)]
@@ -226,20 +226,18 @@ pub async fn list_current_owners(
 }
 
 pub async fn transfer_ownership(
-    pool: &PgPool,
+    db: &mut PgConnection,
     unit_id: Uuid,
     building_id: Uuid,
     new_owner_id: Uuid,
     start_date: NaiveDate,
 ) -> crate::errors::AppResult<()> {
-    let mut tx = pool.begin().await?;
-
     sqlx::query!(
         "UPDATE unit_owner SET end_date = $1 WHERE unit_id = $2 AND end_date IS NULL",
         start_date,
         unit_id
     )
-    .execute(&mut *tx)
+    .execute(&mut *db)
     .await?;
 
     let _ = sqlx::query_scalar!(
@@ -247,7 +245,7 @@ pub async fn transfer_ownership(
         unit_id,
         building_id
     )
-    .fetch_one(&mut *tx)
+    .fetch_one(&mut *db)
     .await?;
 
     sqlx::query!(
@@ -256,10 +254,8 @@ pub async fn transfer_ownership(
         new_owner_id,
         start_date
     )
-    .execute(&mut *tx)
+    .execute(&mut *db)
     .await?;
-
-    tx.commit().await?;
     Ok(())
 }
 

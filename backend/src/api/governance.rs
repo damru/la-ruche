@@ -49,9 +49,15 @@ pub async fn update(
     Json(input): Json<db::governance_mandate::UpdateMandateInput>,
 ) -> AppResult<Json<serde_json::Value>> {
     auth.require_role(&Role::Manager)?;
-    let mandate = db::governance_mandate::update(&state.pool, id, auth.building_id, input)
-        .await?
-        .ok_or(AppError::NotFound)?;
+    let mandate = db::governance_mandate::update(
+        &state.pool,
+        id,
+        auth.building_id,
+        input,
+        Some(auth.user_id),
+    )
+    .await?
+    .ok_or(AppError::NotFound)?;
     json_value(mandate)
 }
 
@@ -61,7 +67,9 @@ pub async fn delete(
     Path(id): Path<Uuid>,
 ) -> AppResult<StatusCode> {
     auth.require_role(&Role::Manager)?;
-    let deleted = db::governance_mandate::delete(&state.pool, id, auth.building_id).await?;
+    let deleted =
+        db::governance_mandate::delete(&state.pool, id, auth.building_id, Some(auth.user_id))
+            .await?;
     if !deleted {
         return Err(AppError::NotFound);
     }

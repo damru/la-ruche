@@ -23,6 +23,15 @@ pub async fn list(
     json_value(claims)
 }
 
+/// A claim in draft belongs to the manager alone. A resident who guesses the id
+/// gets `404`, never `403`: the reply must not confirm that the claim exists.
+fn ensure_claim_visible(auth: &AuthUser, status: &str) -> AppResult<()> {
+    if status == db::claim::CLAIM_STATUS_DRAFT && !auth.has_role(&Role::Manager) {
+        return Err(AppError::NotFound);
+    }
+    Ok(())
+}
+
 pub async fn get(
     auth: AuthUser,
     State(state): State<Arc<AppState>>,
@@ -31,9 +40,7 @@ pub async fn get(
     let claim = db::claim::get(&state.pool, id, auth.building_id)
         .await?
         .ok_or(AppError::NotFound)?;
-    if claim.status == db::claim::CLAIM_STATUS_DRAFT && !auth.has_role(&Role::Manager) {
-        return Err(AppError::NotFound);
-    }
+    ensure_claim_visible(&auth, &claim.status)?;
     json_value(claim)
 }
 
