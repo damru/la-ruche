@@ -102,9 +102,6 @@ pub async fn timeline(
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
 ) -> AppResult<Json<serde_json::Value>> {
-    // A deleted task or report still has a timeline: the read path must not
-    // depend on the entity existing, otherwise the deletion it records is the
-    // one event nobody can display.
     let report = db::report::find_by_task_id(&state.pool, id, auth.building_id).await?;
     if db::task::get(&state.pool, id, auth.building_id)
         .await?
