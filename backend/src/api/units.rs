@@ -160,7 +160,9 @@ pub async fn create(
         .map_err(|_| AppError::validation_code("errors.units.invalid_payload"))?;
 
     if db::unit::is_archived(&state.pool, auth.building_id, &input.unit_number).await? {
-        return Err(AppError::conflict_code("errors.units.unit_number_archived"));
+        return Err(AppError::conflict_code(
+            "errors.units.unit_number_archived",
+        ));
     }
 
     let row = db::unit::create(
