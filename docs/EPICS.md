@@ -246,6 +246,8 @@ Budget prévisionnel par exercice, appels de fonds générés par tantièmes, fo
 * ✅ `EP-004-S12` — Permettre au Conseil syndical et aux copropriétaires de consulter le budget prévisionnel, les lignes budgétaires par clé et le récapitulatif réalisé vs prévisionnel dans leur périmètre de droits (PRD US-BC-010)
 * [EP-004-S13](specs/EP-004-S13-spec.md) — Générer les documents comptables légaux obligatoires (Annexes I, II et III décret 1967) à partir des lignes budgétaires et des données d'exercice (PRD US-BC-012, LEGAL.md §4.2)
 * `EP-004-S14` ✅ — Borner le relevé copropriétaire à la période de propriété du lot : après mutation, le nouvel acquéreur ne voit pas les appels antérieurs à sa date de début ; Syndic et Conseil conservent la vue historique complète (PRD US-BC-013)
+* 🆕 [EP-004-S15](specs/EP-004-S15-spec.md) — Éditer un budget en brouillon : `PUT /budgets/{id}` corrige réellement l'exercice d'un budget au statut `draft`, sous garde de mutabilité, avec une ligne d'audit portant l'ancien et le nouvel exercice (ADR-009).
+
 
 ***
 
