@@ -1,6 +1,6 @@
 use chrono::{DateTime, NaiveDate, Utc};
 use serde::Serialize;
-use sqlx::{PgPool, Row};
+use sqlx::{PgConnection, PgPool, Row};
 use uuid::Uuid;
 
 use crate::domain::journal;
@@ -24,14 +24,14 @@ pub struct UserRow {
 }
 
 pub async fn find_by_email(
-    pool: &PgPool,
+    db: &mut PgConnection,
     email: &str,
 ) -> crate::errors::AppResult<Option<UserRow>> {
     Ok(sqlx::query_as::<_, UserRow>(
         "SELECT id, email, last_name, first_name, password_hash, active, created_at FROM user_account WHERE email = $1",
     )
     .bind(email)
-    .fetch_optional(pool)
+    .fetch_optional(&mut *db)
     .await?)
 }
 
@@ -95,7 +95,7 @@ pub async fn list(
 }
 
 pub async fn create(
-    pool: &PgPool,
+    db: &mut PgConnection,
     email: &str,
     last_name: &str,
     first_name: &str,
@@ -110,7 +110,7 @@ pub async fn create(
     .bind(last_name)
     .bind(first_name)
     .bind(password_hash)
-    .fetch_one(pool)
+    .fetch_one(&mut *db)
     .await?)
 }
 
@@ -441,7 +441,7 @@ pub struct ConsumedInviteToken {
 }
 
 pub async fn consume_invite_token(
-    pool: &PgPool,
+    db: &mut PgConnection,
     token_hash: &str,
 ) -> crate::errors::AppResult<Option<ConsumedInviteToken>> {
     let row = sqlx::query(
@@ -451,7 +451,7 @@ pub async fn consume_invite_token(
     )
     .bind(token_hash)
     .bind(token_type::INVITATION)
-    .fetch_optional(pool)
+    .fetch_optional(&mut *db)
     .await?;
 
     Ok(row.map(|r| ConsumedInviteToken {
@@ -465,7 +465,7 @@ pub async fn consume_invite_token(
 
 /// Add a user to a building with specified roles.
 pub async fn create_user_building(
-    pool: &PgPool,
+    db: &mut PgConnection,
     user_id: Uuid,
     building_id: Uuid,
     role: &str,
@@ -478,7 +478,7 @@ pub async fn create_user_building(
     .bind(user_id)
     .bind(building_id)
     .bind(role)
-    .execute(pool)
+    .execute(&mut *db)
     .await?;
     Ok(())
 }
@@ -1017,17 +1017,15 @@ pub async fn revoke_pending_invites_by_user_id(
 /// the account creation/activation, the building attachment and the optional
 /// lot transfer are one probative event carrying only non-personal identifiers.
 pub async fn audit_invite_accept(
-    pool: &PgPool,
+    db: &mut PgConnection,
     building_id: Uuid,
     actor_id: Option<Uuid>,
     user_id: Uuid,
     role: &str,
     unit_id: Option<Uuid>,
 ) -> crate::errors::AppResult<()> {
-    let mut tx = pool.begin().await?;
-
     journal::emit(
-        &mut *tx,
+        &mut *db,
         &journal::Event::audit(
             "db::user",
             building_id,
@@ -1041,7 +1039,6 @@ pub async fn audit_invite_accept(
     )
     .await?;
 
-    tx.commit().await?;
     Ok(())
 }
 

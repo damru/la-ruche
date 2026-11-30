@@ -379,7 +379,8 @@ pub async fn create(
         }
     })?;
 
-    db::user::create_user_building(&state.pool, user_id, auth.building_id, role.as_str()).await?;
+    let mut conn = state.pool.acquire().await?;
+    db::user::create_user_building(&mut conn, user_id, auth.building_id, role.as_str()).await?;
 
     Ok((
         StatusCode::CREATED,

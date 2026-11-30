@@ -306,8 +306,9 @@ pub async fn transfer(
     .fetch_optional(&state.pool)
     .await?;
 
+    let mut conn = state.pool.acquire().await?;
     db::unit::transfer_ownership(
-        &state.pool,
+        &mut conn,
         id,
         auth.building_id,
         input.user_id,
