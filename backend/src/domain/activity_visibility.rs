@@ -48,7 +48,10 @@ mod tests {
             .filter(|a| a.is_sensitive())
             .map(|a| a.as_str())
             .collect();
-        assert_eq!(sensitive, vec!["assignee_changed", "vendor_link_generated"]);
+        assert_eq!(
+            sensitive,
+            vec!["assignee_changed", "vendor_link_generated", "comment_added"]
+        );
         assert!(!Action::parse("some_future_action").is_some_and(Action::is_sensitive));
         assert!(Action::parse("status_changed").is_some());
     }

@@ -474,9 +474,9 @@ mod tests {
                 "document_uploaded",
                 "vendor_submission_received",
                 "closed",
+                "updated",
                 "deleted",
                 "link_revoked",
-                "updated",
             ]
         );
         assert_eq!(
