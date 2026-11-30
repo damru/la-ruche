@@ -23,21 +23,16 @@ import CIconPlus from '@/components/atoms/CIconPlus.svg'
 import CPageHeader from '@/components/molecules/CPageHeader.vue'
 import CTopbarBreadcrumb from '@/components/molecules/CTopbarBreadcrumb.vue'
 import CreateMeetingModal from './CreateMeetingModal.vue'
-
 const router = useRouter()
 const { t } = useI18n()
 const { formatDate } = useFormatters()
 const { canManageGM, isTenantOnly } = usePermissions()
-
 const buildingName = ref('')
 const allMeetings = ref<Meeting[]>([])
 type MeetingFilter = typeof ALL_FILTER | typeof MEETING_STATUS_UPCOMING | MeetingStatus
 const filter = ref<MeetingFilter>(ALL_FILTER)
-
 const canManage = canManageGM
-
 const showCreateModal = ref(false)
-
 async function loadData() {
   const [building, meetingsRes] = await Promise.all([
     useBuildingStore().fetch(),
@@ -46,20 +41,16 @@ async function loadData() {
   buildingName.value = building.name
   allMeetings.value = meetingsRes.data.slice().sort((left, right) => right.meeting_date.localeCompare(left.meeting_date))
 }
-
 const { loading, error, reload } = usePageLoader(loadData)
 onMounted(reload)
-
 const meetings = computed(() => {
   if (isTenantOnly.value) return allMeetings.value.filter(meeting => meeting.status === MEETING_STATUS_CLOSED)
   if (filter.value === MEETING_STATUS_UPCOMING) return allMeetings.value.filter(meeting => meeting.status !== MEETING_STATUS_CLOSED)
   if (filter.value === MEETING_STATUS_CLOSED) return allMeetings.value.filter(meeting => meeting.status === MEETING_STATUS_CLOSED)
   return allMeetings.value
 })
-
 const upcomingCount = computed(() => allMeetings.value.filter(meeting => meeting.status !== MEETING_STATUS_CLOSED).length)
 const closedCount = computed(() => allMeetings.value.filter(meeting => meeting.status === MEETING_STATUS_CLOSED).length)
-
 const meetingTabs = computed<Tab[]>(() => {
   if (isTenantOnly.value) {
     return [{ value: MEETING_STATUS_CLOSED, label: t('meetings.filterClosed'), count: closedCount.value }]
@@ -70,39 +61,31 @@ const meetingTabs = computed<Tab[]>(() => {
     { value: MEETING_STATUS_CLOSED, label: t('meetings.filterClosed'), count: closedCount.value },
   ]
 })
-
 function typeLabel(type: MeetingType): string {
   return t(`meetings.typeLabel.${type}`)
 }
-
 function statusLabel(status: Meeting['status']): string {
   return t(`meetings.statuses.${status}`)
 }
-
 function statusBadgeVariant(status: Meeting['status']): 'primary' | 'valid' | 'disabled' {
   if (status === MEETING_STATUS_CALLED) return 'primary'
   if (status === MEETING_STATUS_CLOSED || status === MEETING_STATUS_ONGOING) return 'valid'
   return 'disabled'
 }
-
 function meetingBadgeLabel(type: MeetingType): string {
   return type === MEETING_TYPE_ANNUAL ? t('meetings.typeLabel.annualShort') : t('meetings.typeLabel.extraordinaryShort')
 }
-
 function openMeeting(meetingId: string) {
   router.push(`/meetings/${meetingId}`)
 }
-
 function openCreateModal() {
   showCreateModal.value = true
 }
-
 async function onMeetingCreated(meetingId: string) {
   await reload()
   router.push(`/meetings/${meetingId}`)
 }
 </script>
-
 <template>
   <div class="view-page">
     <CTopbar>
@@ -126,7 +109,6 @@ async function onMeetingCreated(meetingId: string) {
         />
       </template>
     </CTopbar>
-
     <div class="view-container">
       <CPageError
         v-if="error"
@@ -149,7 +131,6 @@ async function onMeetingCreated(meetingId: string) {
             </CMetaItem>
           </CMetaLine>
         </CPageHeader>
-
         <CTabs
           v-model="filter"
           variant="filter"
@@ -188,7 +169,6 @@ async function onMeetingCreated(meetingId: string) {
               <span class="meeting-badge__type">{{ meetingBadgeLabel(meeting.meeting_type) }}</span>
               <span class="meeting-badge__year">{{ new Date(meeting.meeting_date).getFullYear() }}</span>
             </div>
-
             <div class="meeting-card__main">
               <div class="flex flex-col gap-x-4 gap-y-1 mb-4">
                 <div class="flex flex-row justify-between">
@@ -223,7 +203,6 @@ async function onMeetingCreated(meetingId: string) {
                   </CMetaItem>
                 </CMetaLine>
               </div>
-
               <div class="meeting-card__resolution-row body-xs">
                 <span class="meeting-card__res-count">
                   <span class="font-serif font-semibold text-xl">{{ meeting.resolution_count }}</span>
@@ -248,7 +227,6 @@ async function onMeetingCreated(meetingId: string) {
         </template>
       </template>
     </div>
-
     <CreateMeetingModal
       :open="showCreateModal"
       @update:open="showCreateModal = $event"
@@ -256,7 +234,6 @@ async function onMeetingCreated(meetingId: string) {
     />
   </div>
 </template>
-
 <style scoped>
 .meeting-card {
   width: 100%;
@@ -267,7 +244,6 @@ async function onMeetingCreated(meetingId: string) {
   gap: 0;
   padding: 0;
 }
-
 .meeting-card__main {
   flex: 1;
   min-width: 0;
@@ -276,7 +252,6 @@ async function onMeetingCreated(meetingId: string) {
   gap: var(--space-2);
   padding: var(--space-5);
 }
-
 .meeting-badge {
   width: fit-content;
   flex-shrink: 0;
@@ -289,17 +264,14 @@ async function onMeetingCreated(meetingId: string) {
   background: var(--gradient-primary);
   color: var(--color-on-primary);
 }
-
 .meeting-badge--closed,
 .meeting-badge--ongoing {
   background: var(--gradient-success);
   color: var(--color-on-success);
 }
-
 .meeting-badge--pulse {
   position: relative;
 }
-
 .meeting-badge--pulse::after {
   content: '';
   position: absolute;
@@ -311,12 +283,10 @@ async function onMeetingCreated(meetingId: string) {
   background: var(--color-dot-live);
   animation: pulse-dot 1.8s ease-in-out infinite;
 }
-
 @keyframes pulse-dot {
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: 0.4; transform: scale(0.7); }
 }
-
 .meeting-badge--draft {
   background:
     repeating-linear-gradient(
@@ -328,20 +298,16 @@ async function onMeetingCreated(meetingId: string) {
     ),
     var(--gradient-primary);
 }
-
-
 .meeting-badge__type {
   font-family: var(--font-display);
   font-size: var(--text-sm);
   font-weight: var(--fw-bold);
 }
-
 .meeting-badge__year {
   font-family: var(--font-mono);
   font-size: var(--text-lg);
   font-weight: var(--fw-bold);
 }
-
 .meeting-card__resolution-row {
   display: flex;
   align-items: baseline;
@@ -349,27 +315,22 @@ async function onMeetingCreated(meetingId: string) {
   flex-wrap: wrap;
   color: var(--color-on-surface-variant);
 }
-
 .meeting-card__res-count {
   display: inline-flex;
   align-items: baseline;
   gap: var(--space-1);
 }
-
 .meeting-card__res-passed {
   display: inline-flex;
   align-items: baseline;
   gap: var(--space-1);
   color: var(--tone-fg, inherit);
 }
-
 @media (max-width: 900px) {
   .meeting-badge {
     width: 72px;
   }
-
 }
-
 .meeting-live :deep(.c-badge__dot) {
   background: var(--color-dot-live);
   opacity: 1;

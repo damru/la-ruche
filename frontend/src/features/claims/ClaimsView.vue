@@ -39,11 +39,9 @@ import { useBuildingStore } from '@/stores/building'
 import type { Claim, ClaimNote, ClaimStatus, ClaimType, Document, Unit, User } from '@/types/domain'
 import { ALL_FILTER, CLAIM_STATUS_CLOSED, CLAIM_STATUS_DRAFT, CLAIM_STATUS_IN_PROGRESS, CLAIM_STATUS_OPEN } from '@/utils/constants'
 import { usePermissions } from '@/composables/usePermissions'
-
 const { t } = useI18n()
 const { formatCurrency, formatDate } = useFormatters()
 const perms = usePermissions()
-
 const buildingName = ref('')
 const allClaims = ref<Claim[]>([])
 const allUnits = ref<Unit[]>([])
@@ -51,7 +49,6 @@ const allUsers = ref<User[]>([])
 const filter = ref<typeof ALL_FILTER | ClaimStatus>(ALL_FILTER)
 const canManage = perms.canManageClaim
 const canManageNotes = perms.canManageClaimNotes
-
 const showCreateModal = ref(false)
 const claimToEdit = ref<Claim | null>(null)
 const claimToTransmit = ref<Claim | null>(null)
@@ -66,7 +63,6 @@ const notesByClaim = ref<Record<string, ClaimNote[]>>({})
 const loadingNotes = ref(false)
 const newNoteBody = ref('')
 const submittingNote = ref(false)
-
 async function loadData() {
   const [building, claimsResponse, unitsResponse, usersResponse] = await Promise.all([
     useBuildingStore().fetch(),
@@ -74,24 +70,19 @@ async function loadData() {
     unitsApi.list(),
     usersApi.list(),
   ])
-
   buildingName.value = building.name
   allClaims.value = claimsResponse.data
   allUnits.value = unitsResponse.data
   allUsers.value = usersResponse.data
 }
-
 const { loading, error, reload } = usePageLoader(loadData)
 onMounted(reload)
-
 const unitsById = computed(() =>
   new Map(allUnits.value.map(unit => [unit.id, unit])),
 )
-
 const claimsById = computed(() =>
   new Map(allClaims.value.map(claim => [claim.id, claim])),
 )
-
 const claims = computed(() =>
   (filter.value === ALL_FILTER
     ? allClaims.value
@@ -99,11 +90,9 @@ const claims = computed(() =>
     .slice()
     .sort((left, right) => right.updated_at.localeCompare(left.updated_at)),
 )
-
 const activeClaimsCount = computed(() =>
   allClaims.value.filter(claim => claim.status !== CLAIM_STATUS_CLOSED && claim.status !== CLAIM_STATUS_DRAFT).length,
 )
-
 const claimCounts = computed(() =>
   allClaims.value.reduce(
     (counts, claim) => {
@@ -117,7 +106,6 @@ const claimCounts = computed(() =>
     { all: 0, draft: 0, open: 0, in_progress: 0, closed: 0 },
   ),
 )
-
 const claimTabs = computed(() => [
   { key: ALL_FILTER, label: t('common.allMasc'), count: claimCounts.value.all },
   { key: CLAIM_STATUS_DRAFT, label: t('claims.filters.draft'), count: claimCounts.value.draft },
@@ -125,11 +113,9 @@ const claimTabs = computed(() => [
   { key: CLAIM_STATUS_IN_PROGRESS, label: t('claims.filters.inProgress'), count: claimCounts.value.in_progress },
   { key: CLAIM_STATUS_CLOSED, label: t('claims.filters.closed'), count: claimCounts.value.closed },
 ])
-
 const claimTabsList = computed<Tab[]>(() =>
   claimTabs.value.map(t => ({ value: t.key, label: t.label, count: t.count }))
 )
-
 const legalCardLinks = computed(() => [
   {
     label: t('claims.legalCard.currentLinkLabel'),
@@ -140,18 +126,15 @@ const legalCardLinks = computed(() => [
     href: t('claims.legalCard.naturalDisasterLinkHref'),
   },
 ])
-
 const deadlineReminderClaims = computed(() =>
   allClaims.value
     .filter(claim => !claim.transmitted_at && claim.declared_at && claim.status === CLAIM_STATUS_OPEN && (claim.is_deadline_approaching || claim.is_deadline_missed || claim.days_remaining === 0))
     .slice()
     .sort((left, right) => (left.legal_deadline_at ?? "").localeCompare(right.legal_deadline_at ?? "")),
 )
-
 function claimReminderTone(claim: Claim): 'err' | 'warn' {
   return claim.is_deadline_missed || claim.days_remaining === 0 ? 'err' : 'warn'
 }
-
 const claimReminderRows = computed(() =>
   deadlineReminderClaims.value.map(claim => ({
     id: claim.id,
@@ -161,7 +144,6 @@ const claimReminderRows = computed(() =>
     tone: claimReminderTone(claim),
   })),
 )
-
 function statusVariant(status: ClaimStatus): 'open' | 'pending' | 'closed' | 'default' {
   if (status === CLAIM_STATUS_DRAFT) return 'default'
   if (status === CLAIM_STATUS_OPEN) return 'pending'
@@ -169,39 +151,32 @@ function statusVariant(status: ClaimStatus): 'open' | 'pending' | 'closed' | 'de
   if (status === CLAIM_STATUS_CLOSED) return 'closed'
   return 'default'
 }
-
 function typeIcon(type: ClaimType) {
   const icons = {
     current: CIconShield,
     natural_disaster: CIconHome,
     theft: CIconLockOpen,
   }
-
   return icons[type] ?? CIconShield
 }
-
 function typeTone(type: ClaimType): string {
   const tones = {
     current: 'tone--accent',
     natural_disaster: 'tone--warn',
     theft: 'tone--err',
   }
-
   return tones[type] ?? 'tone--default'
 }
-
 function unitLabel(unitId?: string): string {
   if (!unitId) return t('claims.commonAreas')
   return t('claims.unitLabel', { number: unitsById.value.get(unitId)?.unit_number ?? '—' })
 }
-
 function deadlineVariant(claim: Claim): 'valid' | 'pending' | 'err' | 'default' {
   if (claim.transmitted_at) return claim.is_transmitted_late ? 'err' : 'valid'
   if (claim.is_deadline_missed) return 'err'
   if (claim.is_deadline_approaching) return 'pending'
   return 'default'
 }
-
 function deadlineChipLabel(claim: Claim): string {
   if (claim.transmitted_at) {
     return t(claim.is_transmitted_late ? 'claims.deadline.transmittedLateDate' : 'claims.deadline.transmittedOnDate', {
@@ -210,7 +185,6 @@ function deadlineChipLabel(claim: Claim): string {
   }
   return deadlineLabel(claim)
 }
-
 function deadlineLabel(claim: Claim): string {
   if (claim.transmitted_at) {
     return t(
@@ -223,25 +197,20 @@ function deadlineLabel(claim: Claim): string {
       },
     )
   }
-
   if (claim.is_deadline_missed) {
     return t('claims.deadline.missed', { date: formatDate(claim.legal_deadline_at) })
   }
-
   if (claim.days_remaining === 0) {
     return t('claims.deadline.today', { date: formatDate(claim.legal_deadline_at) })
   }
-
   if (typeof claim.days_remaining === 'number') {
     return t('claims.deadline.remaining', {
       days: claim.days_remaining,
       date: formatDate(claim.legal_deadline_at),
     })
   }
-
   return t('claims.deadline.reference', { date: formatDate(claim.legal_deadline_at) })
 }
-
 function reimbursementLabel(claim: Claim): string {
   if (claim.reimbursement_amount != null && claim.reimbursement_date) {
     return t('claims.reimbursement.dateAndAmount', {
@@ -249,42 +218,33 @@ function reimbursementLabel(claim: Claim): string {
       date: formatDate(claim.reimbursement_date),
     })
   }
-
   if (claim.reimbursement_amount != null) {
     return t('claims.reimbursement.amountOnly', {
       amount: formatCurrency(claim.reimbursement_amount),
     })
   }
-
   if (claim.reimbursement_date) {
     return t('claims.reimbursement.dateOnly', {
       date: formatDate(claim.reimbursement_date),
     })
   }
-
   return t('claims.reimbursement.none')
 }
-
 function openCreateModal() {
   showCreateModal.value = true
 }
-
 function openEditModal(claim: Claim) {
   claimToEdit.value = claim
 }
-
 function openTransmitModal(claim: Claim) {
   claimToTransmit.value = claim
 }
-
 function openCloseModal(claim: Claim) {
   claimToClose.value = claim
 }
-
 function openDeclareModal(claim: Claim) {
   claimToDeclare.value = claim
 }
-
 async function toggleNotes(claim: Claim) {
   if (expandedNotesClaimId.value === claim.id) {
     expandedNotesClaimId.value = null
@@ -303,7 +263,6 @@ async function toggleNotes(claim: Claim) {
     }
   }
 }
-
 async function submitNote(claim: Claim) {
   const body = newNoteBody.value.trim()
   if (!body) return
@@ -314,17 +273,14 @@ async function submitNote(claim: Claim) {
     notesByClaim.value[claim.id].push(response.data)
     newNoteBody.value = ''
   } catch {
-    // error handled by interceptor
   } finally {
     submittingNote.value = false
   }
 }
-
 async function openClaimDocuments(claim: Claim) {
   claimDocumentsTarget.value = claim
   claimDocuments.value = []
   loadingClaimDocuments.value = true
-
   try {
     const response = await claimsApi.listDocuments(claim.id)
     claimDocuments.value = response.data
@@ -334,28 +290,23 @@ async function openClaimDocuments(claim: Claim) {
     loadingClaimDocuments.value = false
   }
 }
-
 async function downloadLinkedDocument(documentId: string) {
   try {
     const response = await documentsApi.getDownloadUrl(documentId)
     window.open(response.data.url, '_blank', 'noopener')
   } catch {
-    // intentionally silent
   }
 }
-
 function handleEditDeleteRequested() {
   const claim = claimToEdit.value
   claimToEdit.value = null
   if (claim) claimToDelete.value = claim
 }
-
 function handleDocumentCountChanged(claimId: string, delta: number) {
   const claim = allClaims.value.find(c => c.id === claimId)
   if (claim) claim.document_count = Math.max(0, claim.document_count + delta)
 }
 </script>
-
 <template>
   <div class="view-page">
     <CTopbar>
@@ -378,7 +329,6 @@ function handleDocumentCountChanged(claimId: string, delta: number) {
         />
       </template>
     </CTopbar>
-
     <div class="view-container">
       <CPageError
         v-if="error"
@@ -395,7 +345,6 @@ function handleDocumentCountChanged(claimId: string, delta: number) {
             {{ t('claims.activeCount', { count: activeClaimsCount }) }}
           </CMetaItem>
         </CPageHeader>
-
         <CReminderCard
           v-if="claimReminderRows.length > 0"
           :title="t('claims.upcomingReminders')"
@@ -414,18 +363,15 @@ function handleDocumentCountChanged(claimId: string, delta: number) {
             />
           </template>
         </CReminderCard>
-
         <CTabs
           v-model="filter"
           variant="filter"
           :tabs="claimTabsList"
         />
-
-        
         <template v-if="claims.length === 0">
           <CEmptyState
             :title="t('claims.empty')"
-          />  
+          />
         </template>
         <template v-else>
           <div class="flex flex-col gap-3">
@@ -542,7 +488,6 @@ function handleDocumentCountChanged(claimId: string, delta: number) {
                     size="sm"
                     :icon="CIconMessageSquare"
                     :title="t('claims.notesTitle')"
-                    
                     @click="toggleNotes(claim)"
                   />
                 </div>
@@ -554,7 +499,6 @@ function handleDocumentCountChanged(claimId: string, delta: number) {
                   </span>
                   <span class="inline-flex items-center gap-1 w-fit">
                     <CIconClock
-                      
                       class="icon-xs"
                     />
                     <template v-if="claim.legal_deadline_at">{{ t('claims.deadline.reference', { date: formatDate(claim.legal_deadline_at) }) }}</template>
@@ -573,7 +517,6 @@ function handleDocumentCountChanged(claimId: string, delta: number) {
                     class="inline-flex items-center gap-1 w-fit"
                   >
                     <CIconCurrency
-                      
                       class="icon-xs"
                     />
                     {{ reimbursementLabel(claim) }}
@@ -635,7 +578,6 @@ function handleDocumentCountChanged(claimId: string, delta: number) {
             </CCard>
           </div>
         </template>
-
         <CLegalCard>
           <CLegalNotice :links="legalCardLinks">
             <CLegalDescription
@@ -646,14 +588,12 @@ function handleDocumentCountChanged(claimId: string, delta: number) {
         </CLegalCard>
       </template>
     </div>
-
     <ClaimCreateModal
       :open="showCreateModal"
       :units="allUnits"
       @update:open="showCreateModal = $event"
       @created="reload"
     />
-
     <ClaimEditModal
       :open="!!claimToEdit"
       :claim="claimToEdit"
@@ -663,35 +603,30 @@ function handleDocumentCountChanged(claimId: string, delta: number) {
       @delete-requested="handleEditDeleteRequested"
       @document-count-changed="handleDocumentCountChanged"
     />
-
     <ClaimTransmitModal
       :open="!!claimToTransmit"
       :claim="claimToTransmit"
       @update:open="value => !value && (claimToTransmit = null)"
       @transmitted="reload"
     />
-
     <ClaimCloseModal
       :open="!!claimToClose"
       :claim="claimToClose"
       @update:open="value => !value && (claimToClose = null)"
       @closed="reload"
     />
-
     <ClaimDeleteModal
       :open="!!claimToDelete"
       :claim="claimToDelete"
       @update:open="value => !value && (claimToDelete = null)"
       @deleted="reload"
     />
-
     <ClaimDeclareModal
       :open="!!claimToDeclare"
       :claim="claimToDeclare"
       @update:open="value => !value && (claimToDeclare = null)"
       @declared="reload"
     />
-
     <CLinkedDocumentsModal
       :open="!!claimDocumentsTarget"
       :title="claimDocumentsTarget?.title ?? ''"

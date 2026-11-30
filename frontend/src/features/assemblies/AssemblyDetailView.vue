@@ -66,13 +66,11 @@ import Art24Modal from './Art24Modal.vue'
 import Art25Modal from './Art25Modal.vue'
 import MinutesModal from './MinutesModal.vue'
 import SignaturesModal from './SignaturesModal.vue'
-
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
 const { formatDate } = useFormatters()
 const { canManageGM, isTenantOnly } = usePermissions()
-
 const buildingName = ref('')
 const buildingSharesTotal = ref(0)
 const meeting = ref<Meeting | null>(null)
@@ -85,32 +83,23 @@ const attendance = ref<MeetingAttendance>({
   total_shares: 0,
   present_units: 0,
 })
-
 const showEditMeetingModal = ref(false)
 const showDeleteMeetingModal = ref(false)
 const showAddResolutionModal = ref(false)
 const showDocumentModal = ref(false)
 const showAttendanceModal = ref(false)
-
 const showCloseMeetingModal = ref(false)
-
 const showDeleteDocumentModal = ref(false)
 const pendingDeleteDocumentId = ref<string | null>(null)
 const pendingDeleteDocumentName = ref<string | null>(null)
-
 const showVoteModal = ref(false)
 const votingResolution = ref<Resolution | null>(null)
-
 const showStartMeetingModal = ref(false)
-
 const showConvocationModal = ref(false)
-
 const showMinutesModal = ref(false)
 const notifyingMinutes = ref(false)
 const minutesFeedback = useFormFeedback()
-
 const showSignaturesModal = ref(false)
-
 const notificationDutyDeadline = computed(() => {
   if (!meeting.value?.meeting_date) return null
   const meetingDate = new Date(meeting.value.meeting_date)
@@ -118,7 +107,6 @@ const notificationDutyDeadline = computed(() => {
   deadline.setDate(deadline.getDate() + 30)
   return deadline
 })
-
 const notificationDeadline = computed(() => {
   if (!meeting.value?.minutes_notified_at) return null
   const notified = new Date(meeting.value.minutes_notified_at)
@@ -126,7 +114,6 @@ const notificationDeadline = computed(() => {
   deadline.setMonth(deadline.getMonth() + 2)
   return deadline
 })
-
 const notificationDutyVariant = computed<'info' | 'warning' | 'error'>(() => {
   if (!notificationDutyDeadline.value) return 'info'
   const daysLeft = Math.floor((notificationDutyDeadline.value.getTime() - Date.now()) / 86_400_000)
@@ -134,19 +121,14 @@ const notificationDutyVariant = computed<'info' | 'warning' | 'error'>(() => {
   if (daysLeft <= 7) return 'warning'
   return 'info'
 })
-
 const showEditResolutionModal = ref(false)
 const resolutionToEdit = ref<Resolution | null>(null)
-
 const showDeleteResolutionModal = ref(false)
 const resolutionToDelete = ref<Resolution | null>(null)
-
 const showArt24Modal = ref(false)
 const art24SourceResolution = ref<Resolution | null>(null)
-
 const showArt25Modal = ref(false)
 const art25SourceResolution = ref<Resolution | null>(null)
-
 const canManageResolutions = computed(() => canManageGM.value && meeting.value?.status === MEETING_STATUS_DRAFT)
 const canManageVotes = computed(() => canManageGM.value && meeting.value?.status === MEETING_STATUS_ONGOING)
 const canEditResolution = computed(() => canManageGM.value && (RESOLUTION_EDITABLE_MEETING_STATUSES as readonly MeetingStatus[]).includes(meeting.value?.status as MeetingStatus))
@@ -163,14 +145,12 @@ const isMeetingPast = computed(() => {
 })
 const topbarActionState = computed<'none' | 'draft' | 'called-waiting' | 'called-startable' | 'ongoing' | 'closed'>(() => {
   if (!canManageGM.value || !meeting.value) return 'none'
-
   if (meeting.value.status === MEETING_STATUS_DRAFT) return 'draft'
   if (meeting.value.status === MEETING_STATUS_CLOSED) return 'closed'
   if (meeting.value.status === MEETING_STATUS_ONGOING) return 'ongoing'
   if (meeting.value.status === MEETING_STATUS_CALLED) {
     return isMeetingPast.value ? 'called-startable' : 'called-waiting'
   }
-
   return 'none'
 })
 const attendancePct = computed(() => {
@@ -191,7 +171,6 @@ const agendaItems = computed(() => {
       .map(item => item.trim())
       .filter(Boolean)
   }
-
   return resolutions.value.map(resolution => resolution.title)
 })
 const noticeDeadline = computed(() => {
@@ -263,10 +242,8 @@ const majorityLegalDescriptions = computed(() => {
       ],
     },
   ]
-
   return legalEntries
 })
-
 async function loadData() {
   const meetingId = route.params.id as string
   const [building, meetingRes, resolutionRes, documentsRes, attendanceRes] = await Promise.all([
@@ -278,7 +255,6 @@ async function loadData() {
       ? Promise.resolve({ data: { entries: [], total_shares: 0, shares_present: 0, present_units: 0 } })
       : meetingsApi.attendance(meetingId),
   ])
-
   buildingName.value = building.name
   buildingSharesTotal.value = building.shares_total
   meeting.value = meetingRes.data
@@ -288,51 +264,39 @@ async function loadData() {
   }))
   documents.value = documentsRes.data
   attendance.value = attendanceRes.data
-
   const tallies = await Promise.allSettled(
     resolutions.value.map(async (resolution) => {
       const result = await meetingsApi.results(meetingId, resolution.id)
       return [resolution.id, result.data] as const
     }),
   )
-
   voteResults.value = Object.fromEntries(
     tallies
       .filter((entry): entry is PromiseFulfilledResult<readonly [string, VoteResult]> => entry.status === 'fulfilled')
       .map(entry => entry.value),
   )
 }
-
 const { loading, error, reload } = usePageLoader(loadData)
-
-
-
 onMounted(reload)
-
 function typeLabel(type: MeetingType): string {
   return t(`meetings.typeLabel.${type}`)
 }
-
 function meetingStatusLabel(status: Meeting['status']): string {
   return t(`meetings.statuses.${status}`)
 }
-
 type BadgeVariant = 'open' | 'pending' | 'closed' | 'disabled' | 'valid' | 'err' | 'primary' | 'default'
 type MeetingBannerState = 'draft' | 'called' | 'ongoing' | 'closed'
-
 function meetingStatusVariant(status: Meeting['status']): BadgeVariant {
   if (status === MEETING_STATUS_CALLED) return 'primary'
   if (status === MEETING_STATUS_ONGOING || status === MEETING_STATUS_CLOSED) return 'valid'
   return 'disabled'
 }
-
 function meetingState(status: Meeting['status']): MeetingBannerState {
   if (status === MEETING_STATUS_CLOSED) return 'closed'
   if (status === MEETING_STATUS_ONGOING) return 'ongoing'
   if (status === MEETING_STATUS_CALLED) return 'called'
   return 'draft'
 }
-
 function meetingBannerTitle(meeting: Meeting): string {
   const state = meetingState(meeting.status)
   if (state === 'called') return t('meetings.bannerCalled')
@@ -340,136 +304,109 @@ function meetingBannerTitle(meeting: Meeting): string {
   if (state === 'closed') return `${t('meetings.bannerClosed')} · ${meeting.minutes_notified_at ? t('meetings.documents.minutesReady') : t('meetings.documents.minutesPending')}`
   return meetingStatusLabel(state)
 }
-
 function meetingBannerSubtitle(status: Meeting['status']): string {
   const state = meetingState(status)
-
   if (state === 'closed') {
     if (meeting.value?.minutes_notified_at) {
       return `${t('meetings.minutes.notified_at', { date: formatDate(meeting.value.minutes_notified_at) })} · ${t('meetings.minutes.deadline_hint', { date: formatDate(notificationDeadline.value!.toISOString()) })}`
     }
     return t('meetings.minutes.not_yet_notified_at')
   }
-
   if (state === 'ongoing') {
     return t('meetings.bannerOngoingSub', {
       resolved: resolvedResolutionCount.value,
       pending: pendingResolutionCount.value,
     })
   }
-
   return `J-21 : ${noticeDeadline.value}`
 }
-
 function hasFinalVoteResult(status: Resolution['status']): boolean {
   return status === RESOLUTION_STATUS_PASSED || status === RESOLUTION_STATUS_REJECTED
 }
-
 function voteResultSubtitle(resolution: Resolution, result: VoteResult): string {
   if (resolution.vote_type === VOTE_TYPE_SIMPLE_MAJORITY) {
     return t(`meetings.vote.explanations.simple_majority.${result.passed ? 'passed' : 'rejected'}`, {
       threshold: result.threshold,
     })
   }
-
   if (resolution.vote_type === VOTE_TYPE_ABSOLUTE_MAJORITY) {
     return t(`meetings.vote.explanations.absolute_majority.${result.passed ? 'passed' : 'rejected'}`, {
       threshold: result.threshold,
     })
   }
-
   if (resolution.vote_type === 'double_majority') {
     return t(`meetings.vote.explanations.double_majority.${result.passed ? 'passed' : 'rejected'}`, {
       threshold: result.threshold,
     })
   }
-
   return t(`meetings.vote.explanations.unanimity.${result.passed ? 'passed' : 'rejected'}`, {
     threshold: result.threshold,
   })
 }
-
 function resolutionStatusLabel(status: Resolution['status']): string {
   return t(`meetings.resolutionStatuses.${status}`)
 }
-
 function resolutionStatusVariant(status: Resolution['status']): BadgeVariant {
   if (status === RESOLUTION_STATUS_PASSED) return 'valid'
   if (status === RESOLUTION_STATUS_REJECTED) return 'err'
   return 'disabled'
 }
-
 function voteTypeLabel(voteType: VoteType): string {
   const shortKey = `meetings.vote.typeShort.${voteType}`
   const shortLabel = t(shortKey)
   return shortLabel === shortKey ? t(`meetings.vote.types.${voteType}`) : shortLabel
 }
-
 function voteTypeVariant(voteType: VoteType): BadgeVariant {
   if (voteType === VOTE_TYPE_SIMPLE_MAJORITY) return 'primary'
   if (voteType === VOTE_TYPE_ABSOLUTE_MAJORITY || voteType === VOTE_TYPE_DOUBLE_MAJORITY) return 'default'
   return 'disabled'
 }
-
 function voteTypeClass(voteType: VoteType): string {
   if (voteType === VOTE_TYPE_ABSOLUTE_MAJORITY) return 'tone--iris'
   if (voteType === VOTE_TYPE_DOUBLE_MAJORITY) return 'tone--apricot'
   return ''
 }
-
 function votePct(value: number, total: number): number {
   if (!total) return 0
   return Math.round((value / total) * 100)
 }
-
 function showsAbstentionTallyPercent(voteType: VoteType): boolean {
   return voteType !== VOTE_TYPE_SIMPLE_MAJORITY
 }
-
 function attendanceModeLabel(mode: MeetingAttendanceMode): string {
   return t(`meetings.attendanceModes.${mode}`)
 }
-
 function attendanceModeVariant(mode: MeetingAttendanceMode): BadgeVariant {
   if (mode === MEETING_ATTENDANCE_MODE_PRESENT) return 'valid'
   if (mode === MEETING_ATTENDANCE_MODE_PROXY) return 'pending'
   if (mode === MEETING_ATTENDANCE_MODE_CORRESPONDENCE) return 'primary'
   return 'disabled'
 }
-
 function documentKindLabel(kind: MeetingDocument['kind']): string {
   return t(`meetings.documents.${kind}`)
 }
-
 function openEditMeetingModal() {
   showEditMeetingModal.value = true
 }
-
 function openDeleteMeetingModal() {
   showDeleteMeetingModal.value = true
 }
-
 async function handleMeetingDeleted() {
   await router.push({ name: 'assembly-list' })
 }
-
 function openResolutionModal() {
   showAddResolutionModal.value = true
 }
-
 function openDocumentModal() {
   showDocumentModal.value = true
 }
-
 function openAttendanceModal() {
   showAttendanceModal.value = true
 }
-
 async function openVoteModal(resolution: Resolution) {
   votingResolution.value = resolution
   showVoteModal.value = true
 }
-
 async function handleVoteSaved(payload: { resolutionId: string; result: VoteResult | null; finalized: boolean; eligibleForSecondVote: string | null }) {
   if (payload.result) {
     voteResults.value = { ...voteResults.value, [payload.resolutionId]: payload.result }
@@ -486,30 +423,24 @@ async function handleVoteSaved(payload: { resolutionId: string; result: VoteResu
     attendance.value = attendanceRes.data
   }
 }
-
 function promptDeleteDocument(documentId: string, name: string) {
   pendingDeleteDocumentId.value = documentId
   pendingDeleteDocumentName.value = name
   showDeleteDocumentModal.value = true
 }
-
 async function openDocument(documentId: string) {
   const response = await documentsApi.getDownloadUrl(documentId)
   window.open(response.data.url, '_blank', 'noopener')
 }
-
 function openStartMeetingModal() {
   showStartMeetingModal.value = true
 }
-
 function openMinutesModal() {
   showMinutesModal.value = true
 }
-
 function openSignaturesModal() {
   showSignaturesModal.value = true
 }
-
 async function markMinutesNotified() {
   if (!meeting.value) return
   notifyingMinutes.value = true
@@ -524,20 +455,16 @@ async function markMinutesNotified() {
     notifyingMinutes.value = false
   }
 }
-
 function openEditResolutionModal(resolution: Resolution) {
   resolutionToEdit.value = resolution
   showEditResolutionModal.value = true
 }
-
 function promptDeleteResolution(resolution: Resolution) {
   resolutionToDelete.value = resolution
   showDeleteResolutionModal.value = true
 }
-
 const reordering = ref(false)
 const reorderFeedback = useFormFeedback()
-
 async function moveResolution(index: number, direction: -1 | 1) {
   const current = meeting.value
   if (!current || reordering.value) return
@@ -558,19 +485,15 @@ async function moveResolution(index: number, direction: -1 | 1) {
     reordering.value = false
   }
 }
-
 function openArt24Modal(resolution: Resolution) {
   art24SourceResolution.value = resolution
   showArt24Modal.value = true
 }
-
 function openArt25Modal(resolution: Resolution) {
   art25SourceResolution.value = resolution
   showArt25Modal.value = true
 }
-
 </script>
-
 <template>
   <div class="view-page">
     <CTopbar>
@@ -609,7 +532,6 @@ function openArt25Modal(resolution: Resolution) {
             @click="showConvocationModal = true"
           />
         </template>
-
         <CBtn
           v-else-if="topbarActionState === 'called-waiting'"
           variant="secondary"
@@ -618,7 +540,6 @@ function openArt25Modal(resolution: Resolution) {
           :title="t('common.pending')"
           disabled
         />
-
         <CBtn
           v-else-if="topbarActionState === 'called-startable'"
           variant="primary"
@@ -627,7 +548,6 @@ function openArt25Modal(resolution: Resolution) {
           :title="t('meetings.start')"
           @click="openStartMeetingModal"
         />
-
         <CBtn
           v-else-if="topbarActionState === 'ongoing'"
           variant="primary"
@@ -636,7 +556,6 @@ function openArt25Modal(resolution: Resolution) {
           :title="t('meetings.close')"
           @click="showCloseMeetingModal = true"
         />
-
         <CBtn
           v-else-if="topbarActionState === 'closed'"
           variant="secondary"
@@ -647,7 +566,6 @@ function openArt25Modal(resolution: Resolution) {
         />
       </template>
     </CTopbar>
-
     <div class="view-container">
       <CPageError
         v-if="error"
@@ -698,7 +616,6 @@ function openArt25Modal(resolution: Resolution) {
             </CMetaItem>
           </CMetaLine>
         </CPageHeader>
-
         <div :class="['status-banner', `status-banner--${meetingState(meeting.status)}`]">
           <div class="status-banner__left">
             <div class="status-banner__icon">
@@ -726,7 +643,6 @@ function openArt25Modal(resolution: Resolution) {
             @click="openDocument(meeting.minutes_document_id!)"
           />
         </div>
-
         <CCard
           v-if="meetingState(meeting.status) === 'closed' && canManageGM"
           class="minutes-card"
@@ -825,7 +741,6 @@ function openArt25Modal(resolution: Resolution) {
             />
           </div>
         </CCard>
-
         <div class="detail-layout">
           <section class="main-column">
             <CSectionHeader>
@@ -848,19 +763,16 @@ function openArt25Modal(resolution: Resolution) {
                 />
               </template>
             </CSectionHeader>
-
             <CFormActions
               :status="reorderFeedback.status.value"
               :message="reorderFeedback.message.value"
             />
-
             <div
               v-if="resolutions.length === 0"
               class="py-8 text-center text-md text-on-surface-variant"
             >
               {{ t('meetings.resolutionsEmpty') }}
             </div>
-
             <div
               v-else
               class="resolution-list"
@@ -873,9 +785,9 @@ function openArt25Modal(resolution: Resolution) {
                 <div class="resolution-card__header">
                   <div
                     :class="['resolution-number',
-                             resolution.status === RESOLUTION_STATUS_PASSED ? 'tone--accent' 
-                             : voteResults[resolution.id]?.eligible_for_second_vote != null ? 'tone--warn' 
-                               : resolution.status === RESOLUTION_STATUS_REJECTED ? 'tone--disabled' 
+                             resolution.status === RESOLUTION_STATUS_PASSED ? 'tone--accent'
+                             : voteResults[resolution.id]?.eligible_for_second_vote != null ? 'tone--warn'
+                               : resolution.status === RESOLUTION_STATUS_REJECTED ? 'tone--disabled'
                                  : '',
                     ]"
                   >
@@ -901,14 +813,12 @@ function openArt25Modal(resolution: Resolution) {
                     </div>
                   </div>
                 </div>
-
                 <p
                   v-if="resolution.description"
                   class="resolution-description"
                 >
                   {{ resolution.description }}
                 </p>
-
                 <div
                   v-if="voteResults[resolution.id]"
                   class="tally-box"
@@ -1002,14 +912,12 @@ function openArt25Modal(resolution: Resolution) {
                     </p>
                   </CAlert>
                 </div>
-
                 <div
                   v-else
                   class="pending-box"
                 >
                   {{ t('meetings.vote.pendingVote') }}
                 </div>
-
                 <div
                   v-if="canManageResolutions || canEditResolution || canManageVotes"
                   class="resolution-card__actions"
@@ -1069,7 +977,6 @@ function openArt25Modal(resolution: Resolution) {
               </CCard>
             </div>
           </section>
-
           <aside class="side-column">
             <CCard
               v-if="meeting && (SESSION_ACTIVE_MEETING_STATUSES as readonly MeetingStatus[]).includes(meeting.status)"
@@ -1108,7 +1015,6 @@ function openArt25Modal(resolution: Resolution) {
                 </div>
               </CFlexGroup>
             </CCard>
-
             <CCard>
               <CHeading type="card">
                 {{ t('meetings.agenda.title') }}
@@ -1138,7 +1044,6 @@ function openArt25Modal(resolution: Resolution) {
                 </li>
               </CFlexGroup>
             </CCard>
-
             <CCard>
               <CSectionHeader>
                 <CHeading type="card">
@@ -1160,7 +1065,6 @@ function openArt25Modal(resolution: Resolution) {
                   />
                 </template>
               </CSectionHeader>
-
               <div class="doc-group">
                 <p class="doc-group__title">
                   {{ t('meetings.documents.notice') }}
@@ -1199,7 +1103,6 @@ function openArt25Modal(resolution: Resolution) {
                   </div>
                 </div>
               </div>
-
               <div class="doc-group">
                 <p class="doc-group__title">
                   {{ t('meetings.documents.attachment') }}
@@ -1238,7 +1141,6 @@ function openArt25Modal(resolution: Resolution) {
                   </div>
                 </div>
               </div>
-
               <CAlert
                 v-if="meetingState(meeting.status) === 'closed'"
                 :variant="meeting.minutes_document_id ? 'success' : 'warning'"
@@ -1256,7 +1158,6 @@ function openArt25Modal(resolution: Resolution) {
                 />
               </CAlert>
             </CCard>
-
             <CCard
               v-if="!isTenantOnly"
               class=""
@@ -1281,10 +1182,9 @@ function openArt25Modal(resolution: Resolution) {
                   />
                 </template>
               </CSectionHeader>
-
               <div class="flex flex-col gap-2">
                 <p class="font-serif font-bold tracking-tight">
-                  <span class="text-on-surface text-[40px]">{{ attendance.shares_present }}</span> 
+                  <span class="text-on-surface text-[40px]">{{ attendance.shares_present }}</span>
                   <span class="text-xl">/ {{ attendance.total_shares }}</span>
                 </p>
                 <CAlert
@@ -1353,7 +1253,6 @@ function openArt25Modal(resolution: Resolution) {
             </CCard>
           </aside>
         </div>
-
         <CLegalCard>
           <CFlexGroup direction="column">
             <CLegalNotice
@@ -1371,14 +1270,12 @@ function openArt25Modal(resolution: Resolution) {
         </CLegalCard>
       </template>
     </div>
-
     <EditMeetingModal
       v-if="meeting"
       v-model:open="showEditMeetingModal"
       :meeting="meeting"
       @updated="reload"
     />
-
     <DeleteMeetingModal
       v-if="meeting"
       :open="showDeleteMeetingModal"
@@ -1387,7 +1284,6 @@ function openArt25Modal(resolution: Resolution) {
       @update:open="showDeleteMeetingModal = $event"
       @deleted="handleMeetingDeleted"
     />
-
     <AddResolutionModal
       v-if="meeting"
       v-model:open="showAddResolutionModal"
@@ -1395,7 +1291,6 @@ function openArt25Modal(resolution: Resolution) {
       :next-number="resolutions.length + 1"
       @created="reload"
     />
-
     <VoteModal
       :open="showVoteModal"
       :meeting-id="meeting?.id ?? ''"
@@ -1404,7 +1299,6 @@ function openArt25Modal(resolution: Resolution) {
       @update:open="showVoteModal = $event"
       @saved="handleVoteSaved"
     />
-
     <EditResolutionModal
       v-if="meeting"
       v-model:open="showEditResolutionModal"
@@ -1413,7 +1307,6 @@ function openArt25Modal(resolution: Resolution) {
       :resolution="resolutionToEdit"
       @updated="reload"
     />
-
     <DeleteResolutionModal
       v-if="meeting"
       :open="showDeleteResolutionModal"
@@ -1422,14 +1315,12 @@ function openArt25Modal(resolution: Resolution) {
       @update:open="showDeleteResolutionModal = $event"
       @deleted="reload"
     />
-
     <UploadDocumentModal
       :open="showDocumentModal"
       :meeting-id="meeting?.id ?? ''"
       @update:open="showDocumentModal = $event"
       @created="reload"
     />
-
     <AttendanceModal
       :open="showAttendanceModal"
       :meeting-id="meeting?.id ?? ''"
@@ -1437,7 +1328,6 @@ function openArt25Modal(resolution: Resolution) {
       @update:open="showAttendanceModal = $event"
       @updated="reload"
     />
-
     <Art24Modal
       v-model:open="showArt24Modal"
       :meeting-id="meeting?.id ?? ''"
@@ -1445,7 +1335,6 @@ function openArt25Modal(resolution: Resolution) {
       :next-number="resolutions.length + 1"
       @created="reload"
     />
-
     <Art25Modal
       v-model:open="showArt25Modal"
       :meeting-id="meeting?.id ?? ''"
@@ -1453,21 +1342,18 @@ function openArt25Modal(resolution: Resolution) {
       :next-number="resolutions.length + 1"
       @created="reload"
     />
-
     <SignaturesModal
       v-model:open="showSignaturesModal"
       :meeting-id="meeting?.id ?? ''"
       :meeting="meeting!"
       @saved="reload"
     />
-
     <CloseMeetingModal
       :open="showCloseMeetingModal"
       :meeting-id="meeting?.id ?? ''"
       @update:open="showCloseMeetingModal = $event"
       @closed="reload"
     />
-
     <DeleteDocumentModal
       :open="showDeleteDocumentModal"
       :meeting-id="meeting?.id ?? ''"
@@ -1476,20 +1362,17 @@ function openArt25Modal(resolution: Resolution) {
       @update:open="showDeleteDocumentModal = $event"
       @deleted="reload"
     />
-
     <ConvocationModal
       :open="showConvocationModal"
       :meeting-id="meeting?.id ?? ''"
       @update:open="showConvocationModal = $event"
       @called="reload"
     />
-
     <MinutesModal
       v-model:open="showMinutesModal"
       :meeting-id="meeting?.id ?? ''"
       @saved="reload"
     />
-
     <StartMeetingModal
       :open="showStartMeetingModal"
       :meeting-id="meeting?.id ?? ''"
@@ -1498,7 +1381,6 @@ function openArt25Modal(resolution: Resolution) {
     />
   </div>
 </template>
-
 <style scoped>
 .status-banner {
   display: flex;
@@ -1508,13 +1390,11 @@ function openArt25Modal(resolution: Resolution) {
   padding: var(--space-4);
   border-radius: var(--radius-2xl);
 }
-
 .status-banner__left {
   display: flex;
   align-items: center;
   gap: var(--space-3);
 }
-
 .status-banner__icon {
   width: var(--space-10);
   height: var(--space-10);
@@ -1524,7 +1404,6 @@ function openArt25Modal(resolution: Resolution) {
   justify-content: center;
   flex-shrink: 0;
 }
-
 .status-banner__icon :deep(svg) {
   width: var(--space-5);
   height: var(--space-5);
@@ -1534,85 +1413,70 @@ function openArt25Modal(resolution: Resolution) {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-
 .status-banner--called {
   background: var(--color-secondary-container);
   color: var(--color-on-secondary-container);
 }
-
 .status-banner--called .status-banner__icon {
   background: color-mix(in oklch, var(--color-primary) var(--color-tint), transparent);
   color: var(--color-primary);
 }
-
 .status-banner--closed {
   background: var(--color-success-container);
   color: var(--color-on-success-container);
 }
-
 .status-banner--closed .status-banner__icon {
   background: color-mix(in oklch, var(--color-success) var(--color-tint), transparent);
   color: var(--color-success);
 }
-
 .status-banner--ongoing {
   background: var(--color-secondary-container);
   color: var(--color-on-primary-container);
 }
-
 .status-banner--ongoing .status-banner__icon {
   background: color-mix(in oklch, var(--color-primary) var(--color-tint), transparent);
   color: var(--color-primary);
 }
-
 .status-banner--draft {
   background: var(--color-surface-container);
   color: var(--color-on-surface);
 }
-
 .status-banner--draft .status-banner__icon {
   background: color-mix(in oklch, var(--color-outline) 24%, transparent);
   color: var(--color-on-surface-variant);
 }
-
 .detail-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
   gap: var(--space-4);
   align-items: start;
 }
-
 .main-column,
 .side-column {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
-
 .section-subtitle,
 .side-subtitle {
   color: var(--color-on-surface-variant);
   font-size: var(--text-xs);
 }
-
 .resolution-list,
 .doc-list {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
-
 .resolution-card {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
-
 .resolution-card__header {
   display: flex;
   gap: var(--space-3);
 }
-
 .resolution-number {
   width: var(--space-10);
   height: var(--space-10);
@@ -1626,32 +1490,27 @@ function openArt25Modal(resolution: Resolution) {
   font-family: var(--font-display);
   font-weight: var(--fw-bold);
 }
-
 .resolution-card__body {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
 }
-
 .resolution-chips {
   display: flex;
   gap: var(--space-2);
   flex-wrap: wrap;
 }
-
 .resolution-description {
   color: var(--color-on-surface-variant);
   line-height: 1.5;
   margin: 0;
 }
-
 .tally-box {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
-
 .tally-title {
   margin: 0;
   font-size: var(--text-2xs);
@@ -1660,13 +1519,11 @@ function openArt25Modal(resolution: Resolution) {
   text-transform: uppercase;
   color: var(--color-on-surface-variant);
 }
-
 .tally-bars {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
-
 .tally-row {
   display: grid;
   grid-template-columns: 72px minmax(0, 1fr) 44px 52px;
@@ -1674,47 +1531,38 @@ function openArt25Modal(resolution: Resolution) {
   gap: var(--space-2);
   font-size: var(--text-sm);
 }
-
 .tally-label {
   font-size: var(--text-xs);
   font-weight: var(--fw-medium);
 }
-
 .tally-track {
   height: var(--space-2);
   border-radius: var(--radius-full);
   overflow: hidden;
   background: var(--color-surface-container-high);
 }
-
 .tally-fill {
   height: 100%;
   border-radius: var(--radius-full);
 }
-
 .tally-fill--for {
   background: var(--gradient-success);
 }
-
 .tally-fill--against {
   background: var(--gradient-error);
 }
-
 .tally-fill--abstain {
   background: var(--color-outline);
 }
-
 .tally-pct {
   text-align: right;
   font-size: var(--text-xs);
 }
-
 .tally-shares {
   text-align: right;
   color: var(--color-on-surface-variant);
   font-size: var(--text-xs);
 }
-
 .pending-box {
   display: flex;
   flex-direction: column;
@@ -1722,28 +1570,23 @@ function openArt25Modal(resolution: Resolution) {
   padding: var(--space-3);
   border-radius: var(--radius-xl);
 }
-
 .pending-box {
   background: var(--color-surface-container-low);
   color: var(--color-on-surface-variant);
 }
-
 .resolution-card__actions {
   display: flex;
   justify-content: flex-end;
   gap: var(--space-2);
 }
-
 .doc-kind {
   color: var(--color-on-surface-variant);
 }
-
 .doc-group {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
-
 .doc-group__title {
   margin: 0;
   font-size: var(--text-xs);
@@ -1751,7 +1594,6 @@ function openArt25Modal(resolution: Resolution) {
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
-
 .doc-row {
   display: flex;
   justify-content: space-between;
@@ -1761,7 +1603,6 @@ function openArt25Modal(resolution: Resolution) {
   border-radius: var(--radius-xl);
   background: var(--color-surface-container-low);
 }
-
 .doc-row__actions,
 .participant-row__meta {
   display: flex;
@@ -1769,48 +1610,40 @@ function openArt25Modal(resolution: Resolution) {
   gap: var(--space-2);
   font-size: var(--text-2xs);
 }
-
 .doc-link,
 .doc-remove {
   border: none;
   background: transparent;
   font: inherit;
 }
-
 .doc-link {
   color: var(--color-primary);
   cursor: pointer;
   text-align: left;
 }
-
 .doc-remove {
   cursor: pointer;
   color: var(--color-error);
 }
-
 .presence-kpi__detail {
   margin: 0;
 }
-
 .presence-kpi__detail {
   font-size: var(--text-xs);
   color: var(--color-on-secondary-container);
   opacity: 0.84;
 }
-
 .presence-track {
   height: 10px;
   border-radius: var(--radius-full);
   background: color-mix(in oklch, var(--color-outline) 45%, transparent);
   overflow: hidden;
 }
-
 .presence-fill {
   height: 100%;
   border-radius: var(--radius-full);
   background: var(--gradient-primary);
 }
-
 .presence-legend {
   display: flex;
   justify-content: space-between;
@@ -1819,7 +1652,6 @@ function openArt25Modal(resolution: Resolution) {
   color: var(--color-on-secondary-container);
   opacity: 0.86;
 }
-
 .quorum-alert {
   border-radius: var(--radius-lg);
   padding: var(--space-2) var(--space-3);
@@ -1829,51 +1661,42 @@ function openArt25Modal(resolution: Resolution) {
   align-items: center;
   gap: var(--space-2);
 }
-
 .participant-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
 }
-
 .participant-row__identity {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
 }
-
 .participant-name,
 .participant-meta {
   margin: 0;
 }
-
 .participant-name {
   font-size: var(--text-sm);
   color: var(--color-on-surface);
 }
-
 .participant-meta {
   font-size: var(--text-xs);
   color: var(--color-on-surface-variant);
 }
-
 .attendance-shares {
   color: var(--color-on-surface-variant);
 }
-
 .agenda-list {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-
 .agenda-item {
   display: flex;
   gap: var(--space-2);
 }
-
 .agenda-item__n {
   width: var(--space-5);
   flex-shrink: 0;
@@ -1882,25 +1705,20 @@ function openArt25Modal(resolution: Resolution) {
   font-weight: var(--fw-medium);
   color: var(--color-primary);
 }
-
 .agenda-item__text {
   font-size: var(--text-sm);
   color: var(--color-on-surface);
   line-height: 1.4;
 }
-
 @media (max-width: 960px) {
   .detail-layout {
     grid-template-columns: 1fr;
   }
-
   .tally-row {
     grid-template-columns: 72px minmax(0, 1fr) 44px;
   }
-
   .tally-shares {
     display: none;
   }
 }
-
 </style>

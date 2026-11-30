@@ -1,8 +1,3 @@
-// ── domain/calendar.rs — Calendrier copropriété ─────────────
-//
-// Pure types and role-visibility logic. Zero SQL — the DB layer
-// (`db::calendar`) is responsible for fetching rows per source.
-
 use std::str::FromStr;
 
 use chrono::{Days, NaiveDate, NaiveTime};
@@ -218,7 +213,6 @@ mod tests {
 
     #[test]
     fn effective_sources_never_widens_visibility() {
-        // A CoOwner asking for `contract` gets an empty list, not a 403.
         let sources = effective_sources(&[Role::CoOwner], Some(&[CalendarSource::Contract]));
         assert!(sources.is_empty());
 

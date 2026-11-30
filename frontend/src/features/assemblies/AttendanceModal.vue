@@ -13,34 +13,28 @@ import { useAutoClose } from '@/composables/useAutoClose'
 import { toErrorMessage } from '@/composables/usePageLoader'
 import type { MeetingAttendanceEntry } from '@/types/domain'
 import { MEETING_ATTENDANCE_MODES } from '@/utils/constants'
-
 const props = defineProps<{
   open: boolean
   meetingId: string
   entries: MeetingAttendanceEntry[]
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'updated': []
 }>()
-
 const { t } = useI18n()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const saving = ref(false)
 const draft = ref<MeetingAttendanceEntry[]>([])
-
 const attendanceModeOptions = computed(() =>
   MEETING_ATTENDANCE_MODES.map(m => ({ value: m, label: t(`meetings.attendanceModes.${m}`) })),
 )
-
 watch(() => props.open, (open) => {
   if (!open) { forceClose(); return }
   draft.value = props.entries.map(entry => ({ ...entry }))
   feedback.reset()
 })
-
 async function handleSubmit() {
   saving.value = true
   feedback.reset()
@@ -58,7 +52,6 @@ async function handleSubmit() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"
@@ -94,7 +87,6 @@ async function handleSubmit() {
         </div>
       </div>
     </CForm>
-
     <template #footer>
       <CFormActions
         :status="feedback.status.value"
@@ -116,14 +108,12 @@ async function handleSubmit() {
     </template>
   </CModal>
 </template>
-
 <style scoped>
 .attendance-edit-list {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
-
 .attendance-edit-row {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(160px, 220px) minmax(0, 1fr);
@@ -134,17 +124,14 @@ async function handleSubmit() {
   border-radius: var(--radius-xl);
   background: var(--color-surface-container-low);
 }
-
 .attendance-edit-row__identity {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
 }
-
 .attendance-edit-row__identity span {
   color: var(--color-on-surface-variant);
 }
-
 @media (max-width: 960px) {
   .attendance-edit-row {
     grid-template-columns: 1fr;

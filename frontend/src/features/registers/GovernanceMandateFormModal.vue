@@ -15,23 +15,19 @@ import { toErrorMessage } from '@/composables/usePageLoader'
 import type { GovernanceMandate } from '@/types/domain'
 import { DEFAULT_GOVERNANCE_ROLE, GOVERNANCE_ROLES } from '@/utils/constants'
 import { useUiStore } from '@/stores/ui'
-
 const props = defineProps<{
   open: boolean
   mandate: GovernanceMandate | null
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'saved': []
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const saving = ref(false)
-
 const defaultForm = () => ({
   role: DEFAULT_GOVERNANCE_ROLE,
   holder_name: '',
@@ -40,13 +36,10 @@ const defaultForm = () => ({
   notes: '',
 })
 const form = ref(defaultForm())
-
 const isEdit = computed(() => props.mandate !== null)
-
 const roleOptions = computed(() =>
   GOVERNANCE_ROLES.map(value => ({ value, label: t(`registers.governance.roles.${value}`) })),
 )
-
 watch(() => props.open, (open) => {
   if (!open) {
     forceClose()
@@ -67,7 +60,6 @@ watch(() => props.open, (open) => {
     form.value = defaultForm()
   }
 })
-
 async function save() {
   if (feedback.status.value === 'success') { forceClose(); return }
   if (!form.value.holder_name.trim()) {
@@ -103,7 +95,6 @@ async function save() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"

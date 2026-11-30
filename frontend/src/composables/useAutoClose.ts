@@ -21,13 +21,10 @@ export function useAutoClose() {
   let _pendingFn: (() => void) | undefined
 
   function schedule(fn: () => void, delay = ui.autoCloseDelayMs): void {
-    // 0 = immediate close, no success window.
     if (delay <= 0) {
       fn()
       return
     }
-    // In practice, early-close guards in action functions ensure schedule() is
-    // never called while a timer is already running, so the previous fn is not lost.
     _pendingFn = fn
     clearTimeout(_timer)
     _timer = setTimeout(() => {
@@ -37,7 +34,7 @@ export function useAutoClose() {
     }, delay)
   }
 
-  /** Cancel the pending timer and run the scheduled callback immediately. */
+
   function forceExpire(): void {
     if (_timer !== undefined) {
       clearTimeout(_timer)

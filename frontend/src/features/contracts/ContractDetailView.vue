@@ -40,13 +40,11 @@ import AmendContractModal from '@/features/contracts/AmendContractModal.vue'
 import TerminateContractModal from '@/features/contracts/TerminateContractModal.vue'
 import type { ContractReminder, ContractStatus, ContractType, Document, VendorContract } from '@/types/domain'
 import { CONTRACT_STATUS_ACTIVE, CONTRACT_STATUS_DRAFT, CONTRACT_STATUS_EXPIRED, CONTRACT_STATUS_TERMINATED, REMINDER_STATUS_ACKNOWLEDGED, REMINDER_STATUS_PENDING } from '@/utils/constants'
-
 const { t } = useI18n()
 const { formatCurrency, formatDate, formatFileSize } = useFormatters()
 const { canAdministerContract } = usePermissions()
 const route = useRoute()
 const router = useRouter()
-
 const contractId = computed(() => route.params.id as string)
 const buildingName = ref('')
 const contract = ref<VendorContract | null>(null)
@@ -54,13 +52,10 @@ const amendmentChain = ref<VendorContract[]>([])
 const documents = ref<Document[]>([])
 const reminders = ref<ContractReminder[]>([])
 const activating = ref(false)
-
 const showFormModal = ref(false)
 const showAmendModal = ref(false)
 const showTerminateModal = ref(false)
-
 const canManage = canAdministerContract
-
 async function loadData() {
   const id = contractId.value
   const [building, contractRes, chainRes, documentsRes, remindersRes] = await Promise.all([
@@ -76,25 +71,20 @@ async function loadData() {
   documents.value = documentsRes.data
   reminders.value = remindersRes.data
 }
-
 const { loading, error, reload } = usePageLoader(loadData)
 onMounted(reload)
-
 const currentStatus = computed<ContractStatus>(() =>
   contract.value ? effectiveContractStatus(contract.value) : CONTRACT_STATUS_DRAFT,
 )
-
 function chainLevel(item: VendorContract): 2 | 3 {
   return contract.value && item.id === contract.value.id ? 2 : 3
 }
-
 function statusVariant(status: ContractStatus): 'open' | 'pending' | 'closed' | 'default' {
   if (status === CONTRACT_STATUS_ACTIVE) return 'open'
   if (status === CONTRACT_STATUS_DRAFT) return 'pending'
   if (status === CONTRACT_STATUS_TERMINATED || status === CONTRACT_STATUS_EXPIRED) return 'closed'
   return 'default'
 }
-
 function contractTypeIcon(type: ContractType) {
   const icons = {
     maintenance: CIconWrench,
@@ -108,7 +98,6 @@ function contractTypeIcon(type: ContractType) {
   }
   return icons[type] ?? CIconFile
 }
-
 function contractTypeTone(type: ContractType) {
   const tones = {
     maintenance: 'tone--warn',
@@ -122,22 +111,18 @@ function contractTypeTone(type: ContractType) {
   }
   return tones[type] ?? 'tone--default'
 }
-
 function freqLabel(freq?: string): string {
   return freq ? t(`contracts.frequencies.${freq}`) : '—'
 }
-
 function chainLabel(index: number): string {
   return index === 0
     ? t('contracts.chainOrigin')
     : t('contracts.chainAmendment', { index })
 }
-
 function reminderStatusLabel(status: string): string {
   if (status === REMINDER_STATUS_PENDING) return t('common.pending')
   return t(`contracts.filters.reminderStatuses.${status}`)
 }
-
 async function downloadDocument(documentId: string) {
   try {
     const response = await documentsApi.getDownloadUrl(documentId)
@@ -146,7 +131,6 @@ async function downloadDocument(documentId: string) {
     error.value = toErrorMessage(currentError, t('contracts.documents.downloadError'))
   }
 }
-
 async function activateContract() {
   if (!contract.value) return
   activating.value = true
@@ -160,7 +144,6 @@ async function activateContract() {
   }
 }
 </script>
-
 <template>
   <div class="view-page">
     <CTopbar>
@@ -184,7 +167,6 @@ async function activateContract() {
         />
       </template>
     </CTopbar>
-
     <div class="view-container">
       <CPageError
         v-if="error"
@@ -209,8 +191,6 @@ async function activateContract() {
             @click="activateContract"
           />
         </CAlert>
-
-        <!-- Header card -->
         <CCard class="contract-detail-card">
           <div class="contract-header">
             <CIconTile
@@ -273,11 +253,9 @@ async function activateContract() {
               />
             </CCardActions>
           </div>
-
           <p class="body-sm contract-subject">
             {{ contract.subject }}
           </p>
-
           <div class="contract-details">
             <div class="detail-row">
               <span class="detail-label">{{ t('common.startDate') }}</span>
@@ -309,7 +287,6 @@ async function activateContract() {
               <span>{{ contract.notice_days }}</span>
             </div>
           </div>
-
           <div
             v-if="contract.vendor_email || contract.vendor_phone"
             class="contract-contacts"
@@ -326,8 +303,6 @@ async function activateContract() {
             >{{ contract.vendor_phone }}</a>
           </div>
         </CCard>
-
-        <!-- Amendment chain -->
         <CSectionHeader>
           <CHeading type="section">
             {{ t('contracts.amendments') }}
@@ -367,8 +342,6 @@ async function activateContract() {
             <span class="title-sm">{{ item.vendor_name }} — {{ item.subject }}</span>
           </CCard>
         </div>
-
-        <!-- Linked documents -->
         <CSectionHeader>
           <CHeading type="section">
             {{ t('contracts.documents.titleInline') }}
@@ -414,8 +387,6 @@ async function activateContract() {
             </div>
           </div>
         </CCard>
-
-        <!-- Reminders -->
         <CSectionHeader>
           <CHeading type="section">
             {{ t('contracts.remindersTitle') }}
@@ -452,20 +423,17 @@ async function activateContract() {
       </template>
     </div>
   </div>
-
   <ContractFormModal
     v-model:open="showFormModal"
     :contract="contract"
     @saved="reload"
   />
-
   <AmendContractModal
     :open="showAmendModal"
     :contract="contract"
     @update:open="showAmendModal = $event"
     @amended="reload"
   />
-
   <TerminateContractModal
     :open="showTerminateModal"
     :contract="contract"
@@ -473,29 +441,23 @@ async function activateContract() {
     @terminated="reload"
   />
 </template>
-
 <style scoped>
 .contract-detail-card { margin-bottom: var(--space-6); }
-
 .contract-header { display: flex; align-items: flex-start; gap: var(--space-4); margin-bottom: var(--space-4); }
 .contract-header-info { flex: 1; min-width: 0; }
 .contract-badges { display: flex; gap: var(--space-1); flex-wrap: wrap; }
 .contract-subject { color: var(--color-on-surface-variant); margin: 0 0 var(--space-4); }
-
 .contract-details { display: flex; flex-direction: column; gap: var(--space-1); margin-bottom: var(--space-3); }
 .detail-row { display: flex; justify-content: space-between; font-size: var(--text-sm); }
 .detail-label { color: var(--color-on-surface-variant); }
-
 .contract-contacts { display: flex; gap: var(--space-4); flex-wrap: wrap; }
 .contact-link { color: var(--color-primary); font-size: var(--text-sm); text-decoration: none; }
 .contact-link:hover { text-decoration: underline; }
-
 .chain-list { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-6); }
 .chain-item-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-1); }
 .chain-item-badges { display: flex; gap: var(--space-1); flex-wrap: wrap; }
 .chain-item-meta { color: var(--color-on-surface-variant); white-space: nowrap; }
 .chain-item--current { outline: 1px solid var(--color-primary); }
-
 .contracts-documents-hint { margin: 0 0 var(--space-3); }
 .documents-list { display: flex; flex-direction: column; gap: var(--space-2); }
 .document-row {
@@ -511,7 +473,6 @@ async function activateContract() {
 .document-name { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; font-weight: var(--fw-medium); }
 .document-name span { overflow: clip; text-overflow: ellipsis; white-space: nowrap; }
 .document-details { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--color-on-surface-variant); font-size: var(--text-xs); }
-
 .reminders-list { display: flex; flex-direction: column; gap: var(--space-2); }
 .reminder-row { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--space-3); }
 </style>

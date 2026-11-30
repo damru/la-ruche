@@ -1,5 +1,3 @@
-// AGPL-3.0 — La Ruche
-
 use std::{env, path::Path, sync::Arc};
 
 use laruche::{
@@ -72,11 +70,9 @@ async fn database_is_empty(pool: &sqlx::PgPool) -> anyhow::Result<bool> {
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    // ── Config ──────────────────────────────────────────────────
     load_dotenv();
     let cfg = AppConfig::load()?;
 
-    // ── Logs ────────────────────────────────────────────────────
     tracing_subscriber::registry()
         .with(EnvFilter::try_from_default_env().unwrap_or_else(|_| "laruche=info".into()))
         .with(tracing_subscriber::fmt::layer().json())
@@ -84,13 +80,11 @@ async fn main() -> anyhow::Result<()> {
 
     info!(version = env!("CARGO_PKG_VERSION"), "Starting La Ruche");
 
-    // ── Database ───────────────────────────────────────────
     let pool = PgPoolOptions::new()
         .max_connections(cfg.db.max_connections)
         .connect(&cfg.db.url)
         .await?;
 
-    // Run migrations automatically on startup
     sqlx::migrate!("./migrations").run(&pool).await?;
     info!("Migrations applied");
 
@@ -105,29 +99,28 @@ async fn main() -> anyhow::Result<()> {
         }
     }
 
-    // ── Stockage S3 ─────────────────────────────────────────────
     let storage = StorageClient::new(&cfg.s3).await?;
 
-    // ── Shared state ───────────────────────────────────────────
     let state = Arc::new(AppState {
         pool,
         storage,
         cfg: cfg.clone(),
     });
 
-    // ── Auth (WebAuthn) ─────────────────────────────────────────
     let webauthn = auth::passkey::build_webauthn(&cfg.app)?;
 
-    // ── Router ──────────────────────────────────────────────────
     let app = Router::new()
         .merge(api::router(Arc::clone(&state), webauthn))
-        .layer(SetSensitiveHeadersLayer::new([axum::http::header::AUTHORIZATION]))
+        .layer(SetSensitiveHeadersLayer::new([
+            axum::http::header::AUTHORIZATION,
+        ]))
         .layer(TraceLayer::new_for_http())
-        .layer(TimeoutLayer::with_status_code(axum::http::StatusCode::REQUEST_TIMEOUT, std::time::Duration::from_secs(30)))
-        .layer(CorsLayer::new()) // configured from cfg in production
-        ;
+        .layer(TimeoutLayer::with_status_code(
+            axum::http::StatusCode::REQUEST_TIMEOUT,
+            std::time::Duration::from_secs(30),
+        ))
+        .layer(CorsLayer::new());
 
-    // ── Jobs de fond ────────────────────────────────────────────
     let state_jobs = Arc::clone(&state);
     tokio::spawn(async move {
         jobs::reminders::run(state_jobs).await;
@@ -142,7 +135,6 @@ async fn main() -> anyhow::Result<()> {
         jobs::s3_cleanup::run(state_s3_cleanup).await;
     });
 
-    // ── Serveur ─────────────────────────────────────────────────
     let addr = cfg.app.listen_addr()?;
     let listener = tokio::net::TcpListener::bind(&addr).await?;
     info!(addr = %addr, "Server started");

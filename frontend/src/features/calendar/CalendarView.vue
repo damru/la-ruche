@@ -1,10 +1,4 @@
 <script setup lang="ts">
-// CalendarView — monthly / weekly / agenda toggle with period nav, type filter
-// bar (state persisted in localStorage), manual event create/edit/delete
-// (Manager/BoardMember only). Visibility rules are enforced server-side
-// (`/calendar/events` filters by caller role); this view only renders whatever
-// events come back.
-
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -37,31 +31,21 @@ import { CALENDAR_SOURCES } from './sources'
 import EventFormModal from './EventFormModal.vue'
 import EventDetailModal from './EventDetailModal.vue'
 import type { CalendarEvent, CalendarSource, ManualCalendarEvent } from '@/types/domain'
-
 type Mode = 'month' | 'week' | 'agenda'
-
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const perms = usePermissions()
 const auth = useAuthStore()
-
-// Mobile opens on the agenda: a month grid is unreadable at 375px
 const mode = ref<Mode>(window.matchMedia('(max-width: 640px)').matches ? 'agenda' : 'month')
 const anchor = ref(new Date())
 const events = ref<CalendarEvent[]>([])
 const buildingName = ref('')
-
 const canManage = perms.canManageCalendar
-
-// Filter state persisted per user in localStorage.
-// Corrupted/unavailable storage falls back to every type active.
 const activeTypes = ref<CalendarSource[]>(loadFilters())
-
 function storageKey(): string {
   return `laruche.calendar.filters.${auth.user?.user_id ?? 'anonymous'}`
 }
-
 function loadFilters(): CalendarSource[] {
   try {
     const raw = localStorage.getItem(storageKey())
@@ -74,53 +58,42 @@ function loadFilters(): CalendarSource[] {
     return [...CALENDAR_SOURCES]
   }
 }
-
 watch(activeTypes, (types) => {
   try {
     localStorage.setItem(storageKey(), JSON.stringify(types))
   } catch {
-    // Storage unavailable — filters just won't persist.
   }
   reload()
 }, { deep: true })
-
-// Agenda mode with free from/to dates.
 const listFrom = ref('')
 const listTo = ref('')
-
 function applyListRange() {
   if (listFrom.value && listTo.value && listFrom.value <= listTo.value) {
     anchor.value = new Date(`${listFrom.value}T00:00:00`)
   }
   reload()
 }
-
 const detailOpen = ref(false)
 const detailEventId = ref<string | null>(null)
 const formOpen = ref(false)
 const editingEvent = ref<ManualCalendarEvent | null>(null)
 const exporting = ref(false)
-
 function periodRange(date: Date, currentMode: Mode): { from: Date; to: Date } {
   if (currentMode === 'week') {
-    const day = (date.getDay() + 6) % 7 // Monday = 0
+    const day = (date.getDay() + 6) % 7
     const from = new Date(date.getFullYear(), date.getMonth(), date.getDate() - day)
     const to = new Date(from)
     to.setDate(from.getDate() + 6)
     return { from, to }
   }
-  // month + agenda share the same monthly fetch window
   const from = new Date(date.getFullYear(), date.getMonth(), 1)
   const to = new Date(date.getFullYear(), date.getMonth() + 1, 0)
   return { from, to }
 }
-
 function toIsoDate(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
-
 async function loadData() {
-  // No active type: skip the network call, show an explicit state.
   if (activeTypes.value.length === 0) {
     if (!buildingName.value) {
       buildingName.value = (await useBuildingStore().fetch()).name
@@ -143,10 +116,8 @@ async function loadData() {
   buildingName.value = building.name
   events.value = response.data
 }
-
 const { loading, error, reload } = usePageLoader(loadData)
 onMounted(reload)
-
 const periodLabel = computed(() => {
   if (mode.value === 'week') {
     const { from, to } = periodRange(anchor.value, mode.value)
@@ -154,7 +125,6 @@ const periodLabel = computed(() => {
   }
   return anchor.value.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
 })
-
 function shiftPeriod(delta: number) {
   const next = new Date(anchor.value)
   if (mode.value === 'week') {
@@ -165,7 +135,6 @@ function shiftPeriod(delta: number) {
   anchor.value = next
   reload()
 }
-
 function onModeChange() {
   if (mode.value === 'agenda' && !listFrom.value) {
     const { from, to } = periodRange(anchor.value, mode.value)
@@ -174,47 +143,38 @@ function onModeChange() {
   }
   reload()
 }
-
 function onShowDay(date: string) {
   mode.value = 'agenda'
   anchor.value = new Date(`${date}T00:00:00`)
   reload()
 }
-
-// Manual events navigate to `/calendar?event={id}` (db/calendar.rs link).
 watch(() => route.query.event, (eventId) => {
   if (typeof eventId === 'string') {
     detailEventId.value = eventId
     detailOpen.value = true
   }
 }, { immediate: true })
-
 function closeDetail(open: boolean) {
   detailOpen.value = open
   if (!open && route.query.event) {
     router.replace({ query: { ...route.query, event: undefined } })
   }
 }
-
 function openCreate() {
   editingEvent.value = null
   formOpen.value = true
 }
-
 function openEdit(event: ManualCalendarEvent) {
   editingEvent.value = event
   detailOpen.value = false
   formOpen.value = true
 }
-
 function onSaved() {
   reload()
 }
-
 function onDeleted() {
   reload()
 }
-
 async function exportCalendar() {
   if (exporting.value) return
   exporting.value = true
@@ -230,13 +190,11 @@ async function exportCalendar() {
     document.body.removeChild(link)
     URL.revokeObjectURL(url)
   } catch {
-    // Download errors are non-critical in this context.
   } finally {
     exporting.value = false
   }
 }
 </script>
-
 <template>
   <div class="view-page">
     <CTopbar>
@@ -260,7 +218,6 @@ async function exportCalendar() {
         />
       </template>
     </CTopbar>
-
     <div class="view-container">
       <CPageError
         v-if="error"
@@ -283,7 +240,6 @@ async function exportCalendar() {
             </CMetaItem>
           </CMetaLine>
         </CPageHeader>
-
         <div class="flex items-center justify-between gap-3">
           <CTabs
             v-model="mode"
@@ -302,11 +258,9 @@ async function exportCalendar() {
             @click="exportCalendar"
           />
         </div>
-
         <CalendarFilterBar
           v-model="activeTypes"
         />
-
         <CEmptyState
           v-if="activeTypes.length === 0"
           size="compact"
@@ -358,7 +312,6 @@ async function exportCalendar() {
               @change="applyListRange"
             />
           </div>
-
           <CalendarGrid
             v-if="mode === 'month' || mode === 'week'"
             :mode="mode"
@@ -373,7 +326,6 @@ async function exportCalendar() {
         </template>
       </template>
     </div>
-
     <EventDetailModal
       :open="detailOpen"
       :event-id="detailEventId"

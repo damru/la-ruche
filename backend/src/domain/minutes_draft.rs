@@ -629,7 +629,6 @@ mod tests {
     #[test]
     fn draft_includes_quorum_summary_with_total() {
         let md = render(&sample_ctx());
-        // 500 shares present (lot 1), 300 absent (lot 2), total = 1000
         assert!(md.contains("Tantièmes présents + représentés :** 500 / 1000 (50%)"));
     }
 
@@ -671,7 +670,6 @@ mod tests {
     #[test]
     fn draft_includes_contestation_deadline() {
         let md = render(&sample_ctx());
-        // Meeting date 13/05/2026 + 60 days = 13/07/2026
         assert!(md.contains("42 loi 65-557"));
     }
 
@@ -765,7 +763,6 @@ mod tests {
     #[test]
     fn draft_includes_signature_deadline() {
         let md = render(&sample_ctx());
-        // Meeting date 13/05/2026 + 8 days = 21/05/2026
         assert!(md.contains("21/05/2026"));
     }
 }

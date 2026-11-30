@@ -3,16 +3,13 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CheckboxRoot, CheckboxIndicator } from 'radix-vue'
 import { useFieldValidation } from '@/composables/useFieldValidation'
-
 const props = withDefaults(defineProps<{
   /**
    * Boolean mode: bind a boolean ref.
    * Array mode: bind an array ref and set :value to the item this checkbox represents.
    */
   modelValue?: boolean | unknown[]
-  /** Item value for array-mode v-model. */
   value?: unknown
-  /** Optional text label. Use the default slot for rich/conditional content instead. */
   label?: string
   disabled?: boolean
   error?: string
@@ -27,18 +24,14 @@ const props = withDefaults(defineProps<{
   required: false,
   name: undefined,
 })
-
 const emit = defineEmits<{
   'update:modelValue': [value: boolean | unknown[]]
 }>()
-
 const { t } = useI18n()
-
 const isChecked = computed<boolean>(() => {
   if (Array.isArray(props.modelValue)) return props.modelValue.includes(props.value)
   return !!props.modelValue
 })
-
 const { displayError, onFieldBlur, onFieldInput } = useFieldValidation({
   externalError: () => props.error,
   getInternalError: () => {
@@ -50,7 +43,6 @@ const { displayError, onFieldBlur, onFieldInput } = useFieldValidation({
     () => isChecked.value,
   ],
 })
-
 function handleCheckedChange(checked: boolean) {
   onFieldBlur()
   if (Array.isArray(props.modelValue)) {
@@ -67,14 +59,11 @@ function handleCheckedChange(checked: boolean) {
   }
   onFieldInput()
 }
-
 function handleBlur() {
   onFieldBlur()
 }
-
 defineOptions({ inheritAttrs: false })
 </script>
-
 <template>
   <div class="flex flex-col gap-1">
     <label

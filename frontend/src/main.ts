@@ -12,19 +12,17 @@ import '@fontsource-variable/jetbrains-mono'
 import './styles/forms.css'
 import './styles/tailwind.css'
 
-// ── TanStack Query ────────────────────────────────────────────────
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 1000 * 60 * 5,    // 5 min avant refetch
-      gcTime: 1000 * 60 * 30,       // 30 min en cache
+      staleTime: 1000 * 60 * 5,
+      gcTime: 1000 * 60 * 30,
       retry: 1,
       refetchOnWindowFocus: false,
     },
   },
 })
 
-// ── App ───────────────────────────────────────────────────────────
 const app = createApp(App)
 
 app.use(createPinia())

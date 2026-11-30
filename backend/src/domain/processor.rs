@@ -16,8 +16,8 @@ pub struct DocumentMeta {
 
 #[derive(Debug, Clone)]
 pub struct ExtractionResult {
-    pub data: Value,     // flexible JSONB per document type
-    pub confidence: f32, // 0.0 - 1.0
+    pub data: Value,
+    pub confidence: f32,
 }
 
 #[allow(async_fn_in_trait)]

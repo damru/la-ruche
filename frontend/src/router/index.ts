@@ -4,7 +4,6 @@ import type { Role } from '@/types/domain'
 import { DOCUMENT_ROLES, MANAGER_ROLES, ROLE_CO_OWNER, ROLE_MANAGER, ROLES } from '@/utils/roles'
 import i18n from '@/i18n'
 
-// ── Lazy imports ──────────────────────────────────────────────────
 const LoginView               = () => import('@/features/auth/LoginView.vue')
 const AcceptInviteView        = () => import('@/features/auth/AcceptInviteView.vue')
 const ResetPasswordView       = () => import('@/features/auth/ResetPasswordView.vue')
@@ -41,26 +40,22 @@ const AppLayout               = () => import('@/layouts/AppLayout.vue')
 const ForbiddenView           = () => import('@/views/ForbiddenView.vue')
 const NotFoundView            = () => import('@/views/NotFoundView.vue')
 
-// ── Meta typage ───────────────────────────────────────────────────
 declare module 'vue-router' {
   interface RouteMeta {
     requiresAuth?: boolean
-    roles?: Role[]         // allowed roles (empty = all authenticated users)
-    title?: string         // pour le <title> de la page
-    public?: boolean       // fully public route — skips all auth/onboarding checks
+    roles?: Role[]
+    title?: string
+    public?: boolean
   }
 }
 
 const routes: RouteRecordRaw[] = [
-  // ── Public ────────────────────────────────────────────────────
   { path: '/login',          name: 'login',         component: LoginView,         meta: { title: 'auth.login' } },
   { path: '/invite/:token',  name: 'invite',        component: AcceptInviteView,  meta: { title: 'auth.acceptInvite' } },
   { path: '/reset/:token',   name: 'reset',         component: ResetPasswordView, meta: { title: 'auth.resetPassword' } },
   { path: '/onboarding',     name: 'onboarding',    component: OnboardingView,    meta: { title: 'page.onboarding' } },
-  // ── Contractor (token URL, no JWT) ────────────────────────────
   { path: '/vendor/:token', name: 'contractor', component: ContractorPage, meta: { title: 'page.contractor', public: true } },
 
-  // ── App (layout with nav) ─────────────────────────────────────
   {
     path: '/',
     component: AppLayout,
@@ -214,7 +209,6 @@ const routes: RouteRecordRaw[] = [
         component: EtatDateView,
         meta: { title: 'registers.etatDate.title', roles: [ROLE_MANAGER] },
       },
-      // ── Residence ───────────────────────────────────────────
       {
         path: 'residence/building',
         name: 'residence-building',
@@ -227,17 +221,14 @@ const routes: RouteRecordRaw[] = [
         component: AllocationKeysView,
         meta: { title: 'allocationKeys.title', roles: [ROLE_MANAGER] },
       },
-      // ── Profile ──────────────────────────────────────────────
       {
         path: 'profile',
         name: 'profile',
         component: ProfileView,
         meta: { title: 'nav.account', roles: [] },
       },
-      // Legacy redirects
       { path: 'profile/account',       redirect: '/profile' },
       { path: 'profile/notifications', redirect: '/profile' },
-      // ── Legacy redirect ───────────────────────────────────────
       {
         path: 'settings',
         redirect: '/residence/building',
@@ -245,7 +236,6 @@ const routes: RouteRecordRaw[] = [
     ],
   },
 
-  // ── Errors ────────────────────────────────────────────────────
   { path: '/403', name: 'forbidden', component: ForbiddenView, meta: { title: 'page.forbidden' } },
   { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView, meta: { title: 'page.notFound' } },
 ]
@@ -256,46 +246,35 @@ const router = createRouter({
   scrollBehavior: () => ({ top: 0 }),
 })
 
-// ── Guard global ────────────────────────────────────────────────
 router.beforeEach(async (to) => {
   const auth = useAuthStore()
 
-  // Update page title using i18n
   document.title = to.meta.title ? `${i18n.global.t(to.meta.title)} — La Ruche` : 'La Ruche'
 
-  // Fully public routes (e.g. contractor page) — skip all auth/onboarding checks
   if (to.meta.public) return true
 
-  // Restore session from cookie (once per page load, no-op if already done)
   await auth.restoreSession()
 
-  // Check onboarding status (once per session)
   if (auth.needsOnboarding === null) {
     await auth.checkOnboardingStatus()
   }
 
-  // Instance not initialised → redirect to onboarding
   if (auth.needsOnboarding && to.name !== 'onboarding') {
     return { name: 'onboarding' }
   }
 
-  // Instance already initialised → block onboarding route
   if (!auth.needsOnboarding && to.name === 'onboarding') {
     return auth.isAuthenticated ? { name: 'dashboard' } : { name: 'login' }
   }
 
-  // Route publique (hors onboarding)
   if (!to.meta.requiresAuth) return true
 
-  // Not authenticated → redirect to login
   if (!auth.isAuthenticated) {
     return { name: 'login', query: { redirect: to.fullPath } }
   }
 
-  // Role check
   const requiredRoles = to.meta.roles ?? []
   if (requiredRoles.length > 0 && !auth.hasAnyRole(requiredRoles)) {
-    // 403 rather than 404 — 404 leaks information
     return { name: 'forbidden' }
   }
 

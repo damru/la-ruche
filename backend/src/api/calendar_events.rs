@@ -1,8 +1,3 @@
-// ── api/calendar_events.rs — Événements manuels du calendrier (EP-014-S03)
-//
-// Handlers with no business logic, guard `require_any_role` on writes;
-// reads are open to every authenticated role (AC-CAL-005-D).
-
 use axum::{
     Json,
     extract::{Path, State},

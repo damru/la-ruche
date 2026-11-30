@@ -4,7 +4,6 @@ import CBtn from '@/components/atoms/CBtn.vue'
 import CFormActions from '@/components/molecules/CFormActions.vue'
 import CModal from '@/components/molecules/CModal.vue'
 import type { FeedbackStatus } from '@/composables/useFormFeedback'
-
 withDefaults(defineProps<{
   open: boolean
   title: string
@@ -18,16 +17,13 @@ withDefaults(defineProps<{
   message: '',
   status: 'idle',
 })
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   unlink: []
   'unlink-and-delete': []
 }>()
-
 const { t } = useI18n()
 </script>
-
 <template>
   <CModal
     :open="open"
@@ -47,7 +43,6 @@ const { t } = useI18n()
         {{ warning }}
       </p>
     </div>
-
     <template #footer>
       <CFormActions
         :status="status"
@@ -78,14 +73,12 @@ const { t } = useI18n()
     </template>
   </CModal>
 </template>
-
 <style scoped>
 .document-action-modal {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
-
 .document-action-modal__warning {
   margin: 0;
   color: var(--color-error);

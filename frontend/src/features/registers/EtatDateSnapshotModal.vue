@@ -8,23 +8,17 @@ import { useFormatters } from '@/composables/useFormatters'
 import { etatDateApi } from '@/api'
 import { toErrorMessage } from '@/composables/usePageLoader'
 import type { EtatDateRequest } from '@/types/domain'
-
 const props = defineProps<{
   open: boolean
   request: EtatDateRequest | null
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
 }>()
-
 const { t } = useI18n()
 const { formatCurrency, formatDate } = useFormatters()
-
 const downloading = ref(false)
 const downloadError = ref('')
-
-// Downloads the frozen snapshot rendered server-side as a PDF (ADR-011).
 async function downloadPdf() {
   if (!props.request) return
   downloading.value = true
@@ -47,7 +41,6 @@ async function downloadPdf() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"
@@ -60,7 +53,6 @@ async function downloadPdf() {
         <p class="data-sm">
           {{ t('registers.etatDate.generatedAt') }} {{ formatDate(props.request.generated_at ?? '') }}
         </p>
-
         <section>
           <h3 class="title-md font-semibold mb-2">
             {{ t('registers.etatDate.partie1') }}
@@ -76,7 +68,6 @@ async function downloadPdf() {
             </li>
           </ul>
         </section>
-
         <section>
           <h3 class="title-md font-semibold mb-2">
             {{ t('registers.etatDate.partie2') }}
@@ -92,7 +83,6 @@ async function downloadPdf() {
             </li>
           </ul>
         </section>
-
         <section>
           <h3 class="title-md font-semibold mb-2">
             {{ t('registers.etatDate.partie3') }}
@@ -108,7 +98,6 @@ async function downloadPdf() {
             </li>
           </ul>
         </section>
-
         <section>
           <h3 class="title-md font-semibold mb-2">
             {{ t('registers.etatDate.annexeQuotePart') }}
@@ -130,7 +119,6 @@ async function downloadPdf() {
             </li>
           </ul>
         </section>
-
         <section>
           <h3 class="title-md font-semibold mb-2">
             {{ t('registers.preEtatDate.procedures') }}
@@ -150,7 +138,6 @@ async function downloadPdf() {
             </li>
           </ul>
         </section>
-
         <section>
           <h3 class="title-md font-semibold mb-2">
             {{ t('registers.etatDate.emprunts') }}
@@ -179,4 +166,3 @@ async function downloadPdf() {
     </template>
   </CModal>
 </template>
-

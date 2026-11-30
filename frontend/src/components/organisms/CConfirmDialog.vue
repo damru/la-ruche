@@ -1,17 +1,11 @@
 <script setup lang="ts">
-// Organism — CConfirmDialog
-// Singleton confirm dialog driven by the useConfirm composable.
-// Mount once in App.vue — it reacts to any confirm() call app-wide.
-
 import { useI18n } from 'vue-i18n'
 import CModal from '@/components/molecules/CModal.vue'
 import CBtn from '@/components/atoms/CBtn.vue'
 import { useConfirm } from '@/composables/useConfirm'
-
 const { t } = useI18n()
 const { state, respond } = useConfirm()
 </script>
-
 <template>
   <CModal
     :open="state !== null"
@@ -24,7 +18,6 @@ const { state, respond } = useConfirm()
     <p class="body-md confirm-message">
       {{ state?.message }}
     </p>
-
     <template #footer>
       <CBtn
         variant="ghost"
@@ -41,7 +34,6 @@ const { state, respond } = useConfirm()
     </template>
   </CModal>
 </template>
-
 <style scoped>
 .confirm-message {
   color: var(--color-on-surface-variant);

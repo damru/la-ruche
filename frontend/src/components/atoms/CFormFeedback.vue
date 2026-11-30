@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import type { FeedbackStatus } from '@/composables/useFormFeedback'
-
 defineProps<{
   status: FeedbackStatus
   message?: string
 }>()
 </script>
-
 <template>
   <Transition name="feedback">
     <div
@@ -25,34 +23,26 @@ defineProps<{
     </div>
   </Transition>
 </template>
-
 <style scoped>
-/* Grid wrapper — always 1fr; transitions to 0fr on leave for push effect */
 .form-feedback-wrap {
   display: grid;
   grid-template-rows: 1fr;
   width: 100%;
   justify-content: end;
 }
-
-/* overflow:hidden on the inner span lets 0fr fully collapse the row */
 .form-feedback-wrap > .form-feedback {
   overflow: hidden;
 }
-
 .form-feedback {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  padding-top: var(--space-2); /* spacing from buttons; clipped during 0fr */
+  padding-top: var(--space-2);
   font-size: var(--text-sm);
   font-weight: var(--fw-medium);
   color: var(--tone-fg, inherit);
 }
-
 .form-feedback__icon { font-size: var(--text-md); }
-
-/* Push in/out: height + fade */
 .feedback-enter-active,
 .feedback-leave-active {
   transition: grid-template-rows 0.28s ease, opacity 0.25s ease;

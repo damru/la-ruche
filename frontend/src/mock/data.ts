@@ -9,7 +9,6 @@ import type {
   Task, Claim, MaintenanceEntry, Report, Consultation,
 } from '@/types/domain'
 
-// ── Building ─────────────────────────────────────────────────────
 export const mockBuilding: Building = {
   id: 'bld-001',
   name: 'Résidence Les Acacias',
@@ -30,7 +29,6 @@ export const mockBuildingStats = {
   works_fund_pct: 38,
 }
 
-// ── Utilisateurs ──────────────────────────────────────────────────
 export const mockUsers: User[] = [
   { id: 'usr-001', email: 'sophie.martin@syndic-elite.fr', last_name: 'Martin', first_name: 'Sophie', active: true, roles: ['manager'], created_at: '2024-01-10T09:00:00Z' },
   { id: 'usr-002', email: 'jp.dupont@email.fr', last_name: 'Dupont', first_name: 'Jean-Pierre', active: true, roles: ['board_member', 'co_owner'], created_at: '2024-01-12T10:00:00Z' },
@@ -51,7 +49,6 @@ export const mockAuthUser = {
   email: 'sophie.martin@syndic-elite.fr',
 }
 
-// ── Lots ─────────────────────────────────────────────────────────
 export const mockUnits: Unit[] = [
   { id: 'unt-001', building_id: 'bld-001', unit_number: '1', unit_type: 'apartment', staircase: 'A', floor: 'RDC', active: true, current_owner: mockUsers[2] },
   { id: 'unt-002', building_id: 'bld-001', unit_number: '2', unit_type: 'apartment', staircase: 'A', floor: '1er', active: true, current_owner: mockUsers[3] },
@@ -67,7 +64,6 @@ export const mockUnits: Unit[] = [
   { id: 'unt-012', building_id: 'bld-001', unit_number: 'Parking 2', unit_type: 'parking', active: true, current_owner: mockUsers[4] },
 ]
 
-// ── General Meetings ──────────────────────────────────────────────
 export const mockMeetings: Meeting[] = [
   {
     id: 'mtg-001',
@@ -112,17 +108,14 @@ export const mockMeetings: Meeting[] = [
 ]
 
 export const mockResolutions: Resolution[] = [
-  // AG 2025 (called - draft resolutions)
   { id: 'res-001', meeting_id: 'mtg-001', number: 1, title: 'Approbation des comptes 2024', description: 'Approbation des comptes de gestion de l\'exercice 2024 présentés par le syndic.', vote_type: 'simple_majority', status: 'pending' },
   { id: 'res-002', meeting_id: 'mtg-001', number: 2, title: 'Approbation du budget prévisionnel 2025', description: 'Vote du budget prévisionnel de charges pour l\'exercice 2025, arrêté à 48 500 €.', vote_type: 'simple_majority', status: 'pending' },
   { id: 'res-003', meeting_id: 'mtg-001', number: 3, title: 'Ravalement de façade', description: 'Autorisation de travaux de ravalement de la façade côté rue. Devis Bâtisoins : 32 400 € TTC.', vote_type: 'absolute_majority', status: 'pending' },
   { id: 'res-004', meeting_id: 'mtg-001', number: 4, title: 'Renouvellement mandat du syndic', description: 'Renouvellement du contrat de syndic pour 3 ans avec Syndic Elite.', vote_type: 'simple_majority', status: 'pending' },
-  // AG 2024 (closed)
   { id: 'res-005', meeting_id: 'mtg-002', number: 1, title: 'Approbation des comptes 2023', description: '', vote_type: 'simple_majority', status: 'passed' },
   { id: 'res-006', meeting_id: 'mtg-002', number: 2, title: 'Approbation du budget 2024', description: '', vote_type: 'simple_majority', status: 'passed' },
   { id: 'res-007', meeting_id: 'mtg-002', number: 3, title: 'Remplacement chaudière collective', description: 'Remplacement de la chaudière gaz par une pompe à chaleur air/eau. Devis : 18 200 €.', vote_type: 'absolute_majority', status: 'rejected' },
   { id: 'res-008', meeting_id: 'mtg-002', number: 4, title: 'Désignation conseil syndical', description: 'Élection des membres du conseil syndical pour 3 ans.', vote_type: 'simple_majority', status: 'passed' },
-  // AGE 2024
   { id: 'res-009', meeting_id: 'mtg-003', number: 1, title: 'Travaux d\'urgence — toiture', description: 'Autorisation des travaux de réfection d\'urgence de la toiture suite aux infiltrations.', vote_type: 'simple_majority', status: 'passed' },
   { id: 'res-010', meeting_id: 'mtg-003', number: 2, title: 'Financement avance de trésorerie', description: 'Autorisation d\'une avance de trésorerie de 8 000 € sur le fonds de travaux.', vote_type: 'absolute_majority', status: 'passed' },
 ]
@@ -136,7 +129,6 @@ export const mockVoteResults: Record<string, VoteResult> = {
   'res-010': { passed: true, for_votes: 780, against_votes: 100, abstentions: 40, shares_present: 920, shares_total: 1000, shares_counted: 1000, threshold: 501, eligible_for_second_vote: null },
 }
 
-// ── Budget ────────────────────────────────────────────────────────
 export const mockBudgets: Budget[] = [
   { id: 'bud-001', fiscal_year: 2025, status: 'approved', approval_meeting_id: 'mtg-002', created_at: '2025-01-01T00:00:00Z', total_forecast: 48_500, total_actual: 21_340 },
   { id: 'bud-002', fiscal_year: 2024, status: 'closed', approval_meeting_id: 'mtg-002', created_at: '2024-01-01T00:00:00Z', total_forecast: 44_200, total_actual: 43_800 },
@@ -174,7 +166,6 @@ export const mockWorksFund: WorksFund = {
   is_rate_compliant: true,
 }
 
-// ── Documents ─────────────────────────────────────────────────────
 export const mockDocuments: Document[] = [
   { id: 'doc-001', original_name: 'Convocation_AG_2025.pdf', mime_type: 'application/pdf', size_bytes: 245_000, visible_roles: ['manager', 'board_member', 'co_owner', 'tenant'], created_at: '2025-05-10T10:00:00Z' },
   { id: 'doc-002', original_name: 'PV_AG_2024.pdf', mime_type: 'application/pdf', size_bytes: 890_000, visible_roles: ['manager', 'board_member', 'co_owner'], created_at: '2024-07-01T14:00:00Z' },
@@ -188,7 +179,6 @@ export const mockDocuments: Document[] = [
   { id: 'doc-010', original_name: 'Rapport_toiture_2024.pdf', mime_type: 'application/pdf', size_bytes: 920_000, visible_roles: ['manager', 'board_member'], created_at: '2024-08-15T11:00:00Z' },
 ]
 
-// ── Tasks ────────────────────────────────────────────────────────
 export const mockTasks: Task[] = [
   { id: 'tsk-001', created_by: 'usr-001', title: 'Réparation fuite toiture — Cage B', description: 'Infiltration d\'eau signalée au dernier étage, cage B. Devis reçu de Couvertures Dupré.', status: 'in_progress', priority: 'urgent', contract_id: undefined, created_at: '2025-04-10T08:00:00Z', updated_at: '2025-04-12T09:30:00Z', document_count: 2 },
   { id: 'tsk-002', created_by: 'usr-001', title: 'Remplacement éclairage cave — LED', description: 'Remplacement des tubes fluorescents par des LED dans les caves A et B.', status: 'open', priority: 'normal', created_at: '2025-03-22T09:00:00Z', updated_at: '2025-03-22T09:00:00Z', document_count: 0 },
@@ -199,7 +189,6 @@ export const mockTasks: Task[] = [
   { id: 'tsk-007', created_by: 'usr-001', title: 'Révision chaudière parties communes', description: 'Révision annuelle de la chaudière collective avant l\'hiver.', status: 'cancelled', priority: 'normal', created_at: '2025-01-10T09:00:00Z', updated_at: '2025-01-12T10:00:00Z', document_count: 0 },
 ]
 
-// ── Contrats ──────────────────────────────────────────────────────
 export const mockContracts: VendorContract[] = [
   {
     id: 'ctr-001',
@@ -273,14 +262,12 @@ export const mockReminders: ContractReminder[] = [
   { id: 'rem-003', contract_id: 'ctr-002', reminder_type: 'termination', reminder_date: '2026-11-01', status: 'pending' },
 ]
 
-// ── Sinistres ─────────────────────────────────────────────────────
 export const mockClaims: Claim[] = [
   { id: 'clm-001', created_by: 'usr-001', title: 'Dégât des eaux — Lot 3 (fuite toiture)', description: 'Infiltration d\'eau dans le salon du lot 3 suite à une détérioration de la toiture. Déclaration AXA N° 2025-04-12345.', claim_type: 'current', declared_at: '2025-04-12', status: 'in_progress', unit_id: 'unt-003', legal_deadline_at: '2025-04-18', days_remaining: 3, is_deadline_approaching: false, is_deadline_missed: false, is_transmitted_late: false, document_count: 2, created_at: '2025-04-12T14:00:00Z', updated_at: '2025-04-13T09:00:00Z' },
   { id: 'clm-002', created_by: 'usr-001', title: 'Fissure façade — mur nord', description: 'Fissuration longitudinale constatée sur le mur nord, hauteur 1er–3ème étage. Expertise mandatée.', claim_type: 'natural_disaster', declared_at: '2025-02-20', published_at: '2025-02-24', status: 'open', legal_deadline_at: '2025-03-06', days_remaining: 1, is_deadline_approaching: true, is_deadline_missed: false, is_transmitted_late: false, document_count: 1, created_at: '2025-02-20T10:00:00Z', updated_at: '2025-02-24T10:00:00Z' },
   { id: 'clm-003', created_by: 'usr-001', title: 'Vol dans les caves (cage A)', description: 'Effraction des caves 1, 3 et 4 signalée le 12/11/2024. Plainte déposée. Sinistre déclaré à l\'assurance.', claim_type: 'theft', declared_at: '2024-11-13', status: 'closed', transmitted_at: '2024-11-18', legal_deadline_at: '2024-11-15', is_deadline_approaching: false, is_deadline_missed: false, is_transmitted_late: true, document_count: 3, created_at: '2024-11-13T09:00:00Z', updated_at: '2024-11-18T18:00:00Z' },
 ]
 
-// ── Carnet d'entretien ────────────────────────────────────────────
 export const mockMaintenanceEntries: MaintenanceEntry[] = [
   { id: 'mnt-001', title: 'Révision annuelle ascenseur', description: 'Contrôle complet par Schindler — rapport conforme, aucune anomalie.', intervention_date: '2025-03-10', cost: 1_050, vendor_name: 'Schindler France', contract_id: 'ctr-001', source: 'automatic', category: 'contract', created_at: '2025-03-10T12:00:00Z' },
   { id: 'mnt-002', title: 'Débouchage regards pluviaux', description: 'Intervention suite au signalement de débordement. Regards nettoyés, grilles remplacées.', intervention_date: '2025-04-08', cost: 480, vendor_name: 'Plomberie Duval', source: 'manual', category: 'works', created_at: '2025-04-08T16:00:00Z' },
@@ -290,7 +277,6 @@ export const mockMaintenanceEntries: MaintenanceEntry[] = [
   { id: 'mnt-006', title: 'Révision chaudière collective', description: 'Révision annuelle + nettoyage brûleurs. Rapport de conformité joint.', intervention_date: '2024-11-05', cost: 680, vendor_name: 'Thermique Expert', source: 'automatic', category: 'works', created_at: '2024-11-05T11:00:00Z' },
 ]
 
-// ── Resident Reports ────────────────────────────────────────────
 export const mockReports: Report[] = [
   { id: 'rpt-001', unit_id: 'unt-003', author_id: 'usr-007', author_first_name: 'Claire', author_last_name: 'Renaud', title: 'Tâche d\'humidité au plafond', description: 'Une tâche d\'humidité est apparue au plafond de ma chambre (lot 3). Semble liée à la fuite de toiture.', status: 'in_progress', document_count: 2, created_at: '2025-04-14T09:00:00Z', updated_at: '2025-04-14T09:00:00Z', is_anonymous: false, is_author: false },
   { id: 'rpt-002', unit_id: 'unt-005', author_id: 'usr-002', author_first_name: 'Jean-Pierre', author_last_name: 'Dupont', title: 'Éclairage couloir 2ème étage défaillant', description: 'La minuterie du couloir du 2ème étage cage B ne fonctionne plus. Couloir dans le noir.', status: 'open', document_count: 0, created_at: '2025-04-05T11:00:00Z', updated_at: '2025-04-05T11:00:00Z', is_anonymous: false, is_author: false },
@@ -298,7 +284,6 @@ export const mockReports: Report[] = [
   { id: 'rpt-004', unit_id: 'unt-002', author_id: 'usr-004', author_first_name: 'Robert', author_last_name: 'Cazeneuve', title: 'Interphone en panne', description: 'L\'interphone de l\'entrée principale ne fonctionne plus depuis une semaine.', status: 'closed', document_count: 0, created_at: '2025-02-10T08:00:00Z', updated_at: '2025-02-15T10:00:00Z', is_anonymous: false, is_author: false },
 ]
 
-// ── Consultations ─────────────────────────────────────────────────
 export const mockConsultations: Consultation[] = [
   {
     id: 'con-001',

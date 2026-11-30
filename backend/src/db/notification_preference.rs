@@ -1,5 +1,3 @@
-// ── db/notification_preference.rs — per-user notification overrides ──
-
 use sqlx::{PgPool, Row};
 use uuid::Uuid;
 

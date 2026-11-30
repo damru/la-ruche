@@ -31,7 +31,6 @@ pub async fn get(
     let claim = db::claim::get(&state.pool, id, auth.building_id)
         .await?
         .ok_or(AppError::NotFound)?;
-    // Drafts are invisible to non-managers (404, not 403 — do not reveal existence).
     if claim.status == db::claim::CLAIM_STATUS_DRAFT && !auth.has_role(&Role::Manager) {
         return Err(AppError::NotFound);
     }

@@ -1,14 +1,8 @@
 <script setup lang="ts">
-// Molecule component — CModal
-// Glassmorphism (backdrop-filter blur) — DDR-002
-// Accessibility: Radix Vue Dialog handles focus trap, aria, and escape
-
 import { computed } from 'vue'
 import { DialogRoot, DialogPortal, DialogOverlay, DialogContent, DialogTitle } from 'radix-vue'
 import { useI18n } from 'vue-i18n'
-
 const { t } = useI18n()
-
 const props = withDefaults(defineProps<{
   open: boolean
   title?: string
@@ -21,23 +15,18 @@ const props = withDefaults(defineProps<{
   closable: true,
   stack: 0,
 })
-
 const emit = defineEmits<{ 'update:open': [value: boolean] }>()
-
 const stackStyle = computed(() => ({
   '--c-modal-stack': String(props.stack),
 }))
-
 function close() {
   if (props.closable) emit('update:open', false)
 }
-
 function handleOpenChange(open: boolean) {
   if (!open) close()
   else emit('update:open', true)
 }
 </script>
-
 <template>
   <DialogRoot
     :open="open"
@@ -55,7 +44,6 @@ function handleOpenChange(open: boolean) {
         @escape-key-down="close"
         @pointer-down-outside="e => { e.preventDefault(); close() }"
       >
-        <!-- Header -->
         <div
           v-if="title || $slots.header"
           class="c-modal__header"
@@ -80,13 +68,9 @@ function handleOpenChange(open: boolean) {
             />
           </button>
         </div>
-
-        <!-- Corps -->
         <div class="c-modal__body">
           <slot></slot>
         </div>
-
-        <!-- Footer -->
         <div
           v-if="$slots.footer"
           class="c-modal__footer"
@@ -97,7 +81,6 @@ function handleOpenChange(open: boolean) {
     </DialogPortal>
   </DialogRoot>
 </template>
-
 <style scoped>
 .c-modal__overlay {
   position: fixed;
@@ -109,7 +92,6 @@ function handleOpenChange(open: boolean) {
   z-index: calc(var(--z-overlay) + var(--c-modal-stack, 0));
   animation: c-overlay-in 0.2s ease;
 }
-
 .c-modal__content {
   position: fixed;
   top: 50%;
@@ -117,8 +99,6 @@ function handleOpenChange(open: boolean) {
   transform: translate(-50%, -50%);
   z-index: calc(var(--z-modal) + var(--c-modal-stack, 0));
   padding: var(--space-6);
-
-  /* Glassmorphism */
   background: color-mix(in oklch, var(--color-surface-container-lowest) 85%, transparent);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
@@ -127,25 +107,20 @@ function handleOpenChange(open: boolean) {
   box-shadow: var(--shadow-glass);
   border-radius: var(--radius-2xl);
   overflow: clip;
-
   max-height: 90vh;
   max-width: 90vw;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-
   animation: c-modal-in 0.25s cubic-bezier(0.34, 1.3, 0.64, 1);
 }
-
 [data-theme="dark"] .c-modal__content {
   background: color-mix(in oklch, var(--color-surface-container-low) 90%, transparent);
 }
-
 .c-modal__content--sm { width: min(340px, 90vw); }
 .c-modal__content--md { width: min(480px, 90vw); }
 .c-modal__content--lg { width: min(680px, 90vw); }
 .c-modal__content--xl { width: min(1120px, 96vw); }
-
 .c-modal__header {
   display: flex;
   align-items: flex-start;
@@ -153,7 +128,6 @@ function handleOpenChange(open: boolean) {
   gap: var(--space-4);
   flex-shrink: 0;
 }
-
 .c-modal__title {
   font-family: var(--font-display);
   font-size: var(--text-xl);
@@ -163,7 +137,6 @@ function handleOpenChange(open: boolean) {
   color: var(--color-on-surface);
   line-height: 1.2;
 }
-
 .c-modal__close {
   display: flex;
   align-items: center;
@@ -186,7 +159,6 @@ function handleOpenChange(open: boolean) {
   cursor: not-allowed;
   pointer-events: none;
 }
-
 .c-modal__body {
   overflow-y: auto;
   flex: 1;
@@ -196,20 +168,16 @@ function handleOpenChange(open: boolean) {
   padding: var(--space-1);
   margin: -4px;
 }
-
 .c-modal__footer {
   display: flex;
   justify-content: flex-end;
   gap: var(--space-2);
   flex-shrink: 0;
 }
-
-/* ── Animations ───────────────────────────────────────────────── */
 @keyframes c-overlay-in {
   from { opacity: 0; }
   to   { opacity: 1; }
 }
-
 @keyframes c-modal-in {
   from { opacity: 0; transform: translate(-50%, calc(-50% + 12px)) scale(0.97); }
   to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }

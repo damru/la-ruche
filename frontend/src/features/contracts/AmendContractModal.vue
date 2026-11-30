@@ -14,12 +14,6 @@ import { useAutoClose } from '@/composables/useAutoClose'
 import type { ContractType, PaymentFrequency, VendorContract } from '@/types/domain'
 import { CONTRACT_TYPES, DEFAULT_CONTRACT_TYPE, PAYMENT_FREQUENCIES } from '@/utils/constants'
 import { useUiStore } from '@/stores/ui'
-
-// Amendment form state — mirrors the descriptive + frozen fields of a
-// contract. Pattern B (ADR-009): submitting creates a NEW draft contract
-// linked to the current one via predecessor_id; it does not mutate the
-// active contract. The user must still activate the amendment for it to
-// take effect (which then closes the predecessor).
 interface AmendFormState {
   vendor_name: string
   vendor_email: string
@@ -33,34 +27,28 @@ interface AmendFormState {
   auto_renewal: boolean
   notice_days: string
 }
-
 const props = defineProps<{
   open: boolean
   contract: VendorContract | null
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   amended: []
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const saving = ref(false)
 const fieldErrors = ref<Record<string, string>>({})
-
 const contractTypeOptions = computed(() =>
   [
     ...CONTRACT_TYPES.map(v => ({ value: v, label: t(`contracts.types.${v}`) })),
   ].sort((left, right) => left.label.localeCompare(right.label, 'fr')),
 )
-
 const paymentFrequencyOptions = computed(() => [
   ...PAYMENT_FREQUENCIES.map(v => ({ value: v, label: t(`contracts.frequencies.${v}`) })),
 ])
-
 const defaultFormState = (): AmendFormState => ({
   vendor_name: '',
   vendor_email: '',
@@ -74,9 +62,7 @@ const defaultFormState = (): AmendFormState => ({
   auto_renewal: false,
   notice_days: '',
 })
-
 const form = ref<AmendFormState>(defaultFormState())
-
 function hydrateFromContract(contract: VendorContract | null) {
   if (!contract) {
     form.value = defaultFormState()
@@ -84,7 +70,6 @@ function hydrateFromContract(contract: VendorContract | null) {
     feedback.reset()
     return
   }
-
   form.value = {
     vendor_name: contract.vendor_name,
     vendor_email: contract.vendor_email ?? '',
@@ -101,7 +86,6 @@ function hydrateFromContract(contract: VendorContract | null) {
   fieldErrors.value = {}
   feedback.reset()
 }
-
 watch(
   () => [props.open, props.contract] as const,
   ([open, contract]) => {
@@ -113,23 +97,18 @@ watch(
   },
   { immediate: true },
 )
-
 function normalizeAmountInput(value: string): string {
   return value.trim().replace(',', '.')
 }
-
 function validate(): boolean {
   const errors: Record<string, string> = {}
   const normalizedAmount = normalizeAmountInput(form.value.amount)
-
   if (!form.value.vendor_name.trim()) errors.vendor_name = t('common.required')
   if (!form.value.subject.trim()) errors.subject = t('common.required')
   if (!form.value.start_date) errors.start_date = t('common.required')
-
   if (form.value.end_date && form.value.start_date && form.value.end_date < form.value.start_date) {
     errors.end_date = t('contracts.form.invalidDateRange')
   }
-
   if (normalizedAmount) {
     const parsedAmount = Number.parseFloat(normalizedAmount)
     if (Number.isNaN(parsedAmount) || parsedAmount <= 0) {
@@ -139,30 +118,24 @@ function validate(): boolean {
       errors.payment_frequency = t('contracts.form.frequencyRequired')
     }
   }
-
   if (form.value.auto_renewal) {
     const parsedNoticeDays = Number.parseInt(form.value.notice_days, 10)
     if (!form.value.notice_days.trim() || Number.isNaN(parsedNoticeDays) || parsedNoticeDays <= 0) {
       errors.notice_days = t('contracts.form.noticeRequired')
     }
   }
-
   fieldErrors.value = errors
   return Object.keys(errors).length === 0
 }
-
 function closeModal() {
   emit('update:open', false)
 }
-
 async function submitAmendment() {
   if (feedback.status.value === 'success') { forceClose(); return }
   if (!props.contract) return
   if (!validate()) return
-
   saving.value = true
   feedback.reset()
-
   try {
     const amount = form.value.amount.trim()
       ? Number.parseFloat(normalizeAmountInput(form.value.amount))
@@ -170,7 +143,6 @@ async function submitAmendment() {
     const noticeDays = form.value.notice_days.trim()
       ? Number.parseInt(form.value.notice_days, 10)
       : undefined
-
     const payload = {
       vendor_name: form.value.vendor_name.trim(),
       vendor_email: form.value.vendor_email.trim() || undefined,
@@ -184,7 +156,6 @@ async function submitAmendment() {
       auto_renewal: form.value.auto_renewal,
       notice_days: form.value.auto_renewal ? noticeDays : undefined,
     }
-
     await contractsApi.createAmendment(props.contract.id, payload)
     feedback.setSuccess(t('contracts.amendSuccess'))
     emit('amended')
@@ -196,7 +167,6 @@ async function submitAmendment() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"
@@ -212,7 +182,6 @@ async function submitAmendment() {
       <p class="body-sm amend-form__hint">
         {{ t('contracts.amendHint') }}
       </p>
-
       <div class="amend-form__grid">
         <CFormInput
           v-model="form.vendor_name"
@@ -271,7 +240,6 @@ async function submitAmendment() {
           :error="fieldErrors.payment_frequency"
         />
       </div>
-
       <div class="amend-form__renewal">
         <CFormCheckbox
           v-model="form.auto_renewal"
@@ -282,7 +250,6 @@ async function submitAmendment() {
           {{ t('contracts.form.autoRenewalHint') }}
         </p>
       </div>
-
       <div class="amend-form__grid">
         <CFormInput
           v-model="form.notice_days"
@@ -294,7 +261,6 @@ async function submitAmendment() {
         />
       </div>
     </CForm>
-
     <template #footer>
       <CFormActions
         :status="feedback.status.value"
@@ -318,29 +284,24 @@ async function submitAmendment() {
     </template>
   </CModal>
 </template>
-
 <style scoped>
 .amend-form {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
 }
-
 .amend-form__hint {
   margin: 0;
   color: var(--color-on-surface-variant);
 }
-
 .amend-form__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-4);
 }
-
 .amend-form__field--full {
   grid-column: 1 / -1;
 }
-
 .amend-form__renewal {
   display: flex;
   flex-direction: column;
@@ -349,11 +310,9 @@ async function submitAmendment() {
   border-radius: var(--radius-xl);
   background: var(--color-surface-container-low);
 }
-
 .amend-form__checkbox {
   font-weight: var(--fw-medium);
 }
-
 @media (max-width: 720px) {
   .amend-form__grid {
     grid-template-columns: 1fr;

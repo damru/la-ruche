@@ -562,8 +562,6 @@ pub async fn create_rectificatif(
 ) -> crate::errors::AppResult<BudgetRow> {
     let mut tx = pool.begin().await?;
 
-    // Lock the amended budget for the duration of the transaction so its status
-    // cannot change under us while we derive the rectificatif number.
     let original = sqlx::query_as::<_, BudgetRow>(
         r#"SELECT id, building_id, fiscal_year, status::text as status, approval_meeting_id, parent_budget_id,
               0::numeric as total_forecast, 0::numeric as total_actual, created_at, updated_at
@@ -581,15 +579,12 @@ pub async fn create_rectificatif(
         None => return Err(crate::errors::AppError::NotFound),
     };
 
-    // Only a budget voted in AG can be amended: a draft is simply edited.
     if original.status != budget_status::APPROVED {
         return Err(crate::errors::AppError::unprocessable_entity_code(
             "errors.budget.rectificatif_requires_approved",
         ));
     }
 
-    // Rectificatif n is created from rectificatif n-1, so the amended budget's
-    // own number + 1 gives the next one. Root budget lines carry NULL → 1.
     let next_rectificatif_version: i32 = sqlx::query_scalar!(
         r#"SELECT COALESCE(MAX(rectificatif_version), 0) + 1 as "next!"
            FROM budget_line
@@ -622,10 +617,6 @@ pub async fn create_rectificatif(
     .await
     .map_err(map_budget_constraint)?;
 
-    // Copy the amended budget's active lines as the rectificatif's starting
-    // point. `actual_amount` is deliberately NOT copied: realised amounts belong
-    // to the exercise, not to the newly voted forecast, and copying them would
-    // double-count them across the chain.
     sqlx::query!(
         r#"INSERT INTO budget_line
                (budget_id, label, key_id, budgeted_amount,
@@ -682,8 +673,6 @@ pub async fn approve(
 ) -> crate::errors::AppResult<BudgetRow> {
     let mut tx = pool.begin().await?;
 
-    // The AG must exist, belong to this building, and be closed — a budget
-    // cannot be approved by a meeting that has not been held.
     let meeting_status = sqlx::query_scalar!(
         r#"SELECT status::text as "status!"
            FROM general_meeting
@@ -724,9 +713,6 @@ pub async fn approve(
         ));
     }
 
-    // Close the amended budget FIRST: `budget_unique_approved_per_year` is a
-    // non-deferrable unique index, so the two budgets must never be `approved`
-    // at the same point in the transaction.
     if let Some(parent_id) = target.parent_budget_id {
         sqlx::query(
             r#"UPDATE budget
@@ -754,10 +740,6 @@ pub async fn approve(
         )
         .await?;
 
-        // Date out the amended budget's lines. `valid_to = CURRENT_DATE` is
-        // inclusive and matches the convention used by allocation_key/unit
-        // versioning (ADR-006); it also cannot invert the validity period when
-        // the rectificatif is approved the same day the lines were created.
         let closed_line_ids: Vec<Uuid> = sqlx::query_scalar(
             r#"UPDATE budget_line
                SET valid_to = CURRENT_DATE
@@ -1117,11 +1099,9 @@ pub async fn generate_levies(
 ) -> crate::errors::AppResult<usize> {
     let mut tx = pool.begin().await?;
 
-    // Build header-level totals from all unit levies.
     let total_charge: Decimal = levies.iter().map(|l| l.charge_amount).sum();
     let total_works_fund: Decimal = levies.iter().map(|l| l.works_fund_amount).sum();
 
-    // Insert one levy_call header for the whole generation batch.
     let levy_call_id: Uuid = sqlx::query_scalar(
         r#"INSERT INTO levy_call (budget_id, call_label, due_date, charge_amount, works_fund_amount)
            VALUES ($1, $2, $3, $4, $5)
@@ -1135,8 +1115,6 @@ pub async fn generate_levies(
     .fetch_one(&mut *tx)
     .await?;
 
-    // Collect every levy_call_unit row (per budget-line allocations + the
-    // works_fund portion) and the per-line totals in one pass, then bulk-insert.
     let mut unit_rows: Vec<(Uuid, Option<Uuid>, Uuid, Decimal, i32, i32)> = Vec::new();
     let mut line_totals: HashMap<Uuid, Decimal> = HashMap::new();
 
@@ -1153,7 +1131,6 @@ pub async fn generate_levies(
             *line_totals.entry(line_alloc.budget_line_id).or_default() += line_alloc.amount;
         }
 
-        // Works_fund portion carries a NULL budget_line_id.
         if l.works_fund_amount > Decimal::ZERO {
             unit_rows.push((
                 l.unit_id,
@@ -1166,7 +1143,6 @@ pub async fn generate_levies(
         }
     }
 
-    // Bulk-insert levy_call_unit rows (7 binds/row → chunk well under the 65k cap).
     for chunk in unit_rows.chunks(1000) {
         let mut qb = sqlx::QueryBuilder::new(
             "INSERT INTO levy_call_unit \
@@ -1188,7 +1164,6 @@ pub async fn generate_levies(
         qb.build().execute(&mut *tx).await?;
     }
 
-    // Bulk-insert aggregate totals per budget_line into levy_call_line.
     if !line_totals.is_empty() {
         let line_rows: Vec<(Uuid, Decimal)> = line_totals.into_iter().collect();
         for chunk in line_rows.chunks(1000) {
@@ -1225,7 +1200,6 @@ pub async fn generate_levies(
 
     tx.commit().await?;
 
-    // Number of distinct units that received a levy in this batch.
     let nb_units = levies
         .iter()
         .map(|l| l.unit_id)
@@ -1469,8 +1443,6 @@ pub async fn create_credit_note(
         ));
     }
 
-    // Header + per-unit copy must be atomic: a failure on the second insert would
-    // otherwise leave an orphan credit-note header without its unit breakdown.
     let mut tx = pool.begin().await?;
 
     let new_id: Uuid = sqlx::query_scalar(

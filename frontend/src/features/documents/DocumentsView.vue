@@ -19,24 +19,19 @@ import { usePageLoader } from '@/composables/usePageLoader'
 import type { Document } from '@/types/domain'
 import UploadDocumentModal from './UploadDocumentModal.vue'
 import DeleteDocumentModal from './DeleteDocumentModal.vue'
-
 const { t } = useI18n()
 const { formatDate, formatFileSize } = useFormatters()
-
 const search = ref('')
 const allDocuments = ref<Document[]>([])
 const buildingName = ref('')
-
 const showUpload = ref(false)
 const showDeleteDocModal = ref(false)
 const docToDelete = ref<Document | null>(null)
-
 const documents = computed(() => {
   const q = search.value.toLowerCase()
   if (!q) return allDocuments.value
   return allDocuments.value.filter(d => d.original_name.toLowerCase().includes(q))
 })
-
 async function loadData() {
   const [docsRes, building] = await Promise.all([
     documentsApi.list(),
@@ -45,10 +40,8 @@ async function loadData() {
   allDocuments.value = docsRes.data
   buildingName.value = building.name
 }
-
 const { loading, error, reload } = usePageLoader(loadData)
 onMounted(reload)
-
 function documentReferences(document: Document): string[] {
   return [
     ...(document.linked_contract_names ?? []).map(name => t('documents.referenceContract', { name })),
@@ -56,14 +49,12 @@ function documentReferences(document: Document): string[] {
     ...(document.linked_claim_titles ?? []).map(title => t('documents.referenceClaim', { title })),
   ]
 }
-
 function mimeLabel(mime: string): string {
   if (mime.includes('pdf')) return 'PDF'
   if (mime.includes('sheet') || mime.includes('excel')) return 'Excel'
   if (mime.includes('word')) return 'Word'
   return t('common.file')
 }
-
 const docColumns = computed(() => [
   { key: 'original_name', label: t('common.fileName') },
   { key: 'mime_type', label: t('common.type') },
@@ -73,7 +64,6 @@ const docColumns = computed(() => [
   { key: 'created_at', label: t('common.addedDate') },
   { key: 'actions', label: '' },
 ])
-
 async function downloadDoc(id: string) {
   try {
     const res = await documentsApi.getDownloadUrl(id)
@@ -82,17 +72,14 @@ async function downloadDoc(id: string) {
     error.value = t('common.error')
   }
 }
-
 function openDeleteDocModal(doc: Document) {
   docToDelete.value = doc
   showDeleteDocModal.value = true
 }
-
 function onDocumentDeleted(id: string) {
   allDocuments.value = allDocuments.value.filter(d => d.id !== id)
 }
 </script>
-
 <template>
   <div class="view-page">
     <CTopbar>
@@ -115,7 +102,6 @@ function onDocumentDeleted(id: string) {
         />
       </template>
     </CTopbar>
-
     <div class="view-container">
       <CPageError
         v-if="error"
@@ -135,7 +121,6 @@ function onDocumentDeleted(id: string) {
             {{ t('common.documentsCount', { count: allDocuments.length }) }}
           </p>
         </CPageHeader>
-
         <CFormInput
           v-model="search"
           type="search"
@@ -145,7 +130,6 @@ function onDocumentDeleted(id: string) {
             <CIconSearch />
           </template>
         </CFormInput>
-
         <CCard class="p-0!">
           <CDataTable
             :columns="docColumns"
@@ -224,12 +208,10 @@ function onDocumentDeleted(id: string) {
           </CDataTable>
         </CCard>
       </template>
-
       <UploadDocumentModal
         v-model:open="showUpload"
         @uploaded="loadData"
       />
-
       <DeleteDocumentModal
         v-model:open="showDeleteDocModal"
         :document="docToDelete"
@@ -238,27 +220,20 @@ function onDocumentDeleted(id: string) {
     </div>
   </div>
 </template>
-
 <style scoped>
-
 .doc-name-cell { display: flex; align-items: center; gap: 10px; }
 .doc-icon { width: var(--icon-md); height: var(--icon-md); color: var(--color-primary); flex-shrink: 0; }
 .doc-name { font-weight: var(--fw-medium); }
 .dim { color: var(--color-on-surface-variant); }
-
 .roles-list { display: flex; flex-wrap: wrap; gap: var(--space-1); }
-
 .doc-references {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
 }
-
 .doc-reference {
   color: var(--color-on-surface-variant);
   font-size: var(--text-xs);
 }
-
 .action-btns { display: flex; gap: var(--space-1); }
-
 </style>

@@ -5,11 +5,9 @@ import { useBuildingStore } from './building'
 import type { AuthUser, Role } from '@/types/domain'
 
 export const useAuthStore = defineStore('auth', () => {
-  // ── State ──────────────────────────────────────────────────────
   const user = ref<AuthUser | null>(null)
-  const isAuthenticated = computed(() => user.value !== null)  /** null = unknown state (not yet checked) */
+  const isAuthenticated = computed(() => user.value !== null)
   const needsOnboarding = ref<boolean | null>(null)
-  // Tracks whether restoreSession() has already been attempted this page load
   let sessionRestored = false
   function hasRole(role: Role): boolean {
     return user.value?.roles.includes(role) ?? false
@@ -18,10 +16,7 @@ export const useAuthStore = defineStore('auth', () => {
   function hasAnyRole(roles: Role[]): boolean {
     return roles.some(r => hasRole(r))
   }
-  // ── Permission checks live in composables/usePermissions.ts ──
-  // Use `usePermissions().canVoteGM`, `canViewGM`, `canViewAccounting`, etc.
 
-  // ── Actions ────────────────────────────────────────────────────
   async function login(email: string, password: string) {
     const { data } = await authApi.login(email, password)
     user.value = {
@@ -44,7 +39,6 @@ export const useAuthStore = defineStore('auth', () => {
     useBuildingStore().reset()
   }
 
-  // ── Restore session from httpOnly cookie (called once on first navigation) ──
   async function restoreSession(): Promise<void> {
     if (sessionRestored) return
     sessionRestored = true
@@ -67,11 +61,8 @@ export const useAuthStore = defineStore('auth', () => {
       }
     }
 
-    // Fast path: access_token cookie still valid
     if (await hydrateFromMe()) return
 
-    // access_token may have expired (deleted by browser after Max-Age).
-    // Try refreshing via the refresh_token cookie, then retry.
     const refreshed = await tryRefreshSession()
     if (refreshed) {
       await hydrateFromMe()
@@ -83,7 +74,6 @@ export const useAuthStore = defineStore('auth', () => {
       const { data } = await onboardingApi.status()
       needsOnboarding.value = data.needs_onboarding
     } catch {
-      // On network error, assume the instance is already initialised
       needsOnboarding.value = false
     }
   }

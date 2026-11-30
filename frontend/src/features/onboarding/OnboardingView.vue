@@ -11,19 +11,14 @@ import CBtn from '@/components/atoms/CBtn.vue'
 import CFormAddressAutocomplete from '@/components/molecules/CFormAddressAutocomplete.vue'
 import CIconArrowLeft from '@/components/atoms/CIconArrowLeft.svg'
 import CIconArrowRight from '@/components/atoms/CIconArrowRight.svg'
-
 const { t } = useI18n()
 const router = useRouter()
 const auth = useAuthStore()
-
-// ── State ──────────────────────────────────────────────────────────
 const loading = ref(false)
 const error = ref('')
 const alreadyInitialized = ref(false)
 const step = ref<1 | 2>(1)
 const showPassword = ref(false)
-
-// ── Field touched state (blur → on, submit attempt → all on) ──────────
 const touched = reactive({
   last_name: false,
   first_name: false,
@@ -33,46 +28,35 @@ const touched = reactive({
   postal_code: false,
   city: false,
 })
-// Password uses "dirty" (first keystroke) instead of blur
 const passwordDirty = computed(() => form.password.length > 0)
-
-// ── Brand panel steps ────────────────────────────────────────────
 const brandSteps = computed(() => [
   { label: t('onboarding.titleStep1'), status: (step.value > 1 ? 'done' : step.value === 1 ? 'active' : 'future') as 'done' | 'active' | 'future' },
   { label: t('onboarding.titleStep2'), status: (step.value === 2 ? 'active' : 'future') as 'done' | 'active' | 'future' },
   { label: t('onboarding.step3Label'), status: 'future' as const },
 ])
-
 const form = reactive({
-  // Step 1 — Manager
   email: '',
   last_name: '',
   first_name: '',
   password: '',
-  // Step 2 — Building
   building_name: '',
   address_line1: '',
   postal_code: '',
   city: '',
   shares_total: '',
 })
-
-// ── Per-step validation ───────────────────────────────────────────
 const isStep1Valid = computed(() =>
   !!form.email &&
   !!form.last_name &&
   !!form.first_name &&
   form.password.length >= 8
 )
-
 const isStep2Valid = computed(() =>
   !!form.building_name &&
   !!form.address_line1 &&
   !!form.postal_code &&
   !!form.city
 )
-
-// ── Field-level error helpers ─────────────────────────────────────
 const err = computed(() => ({
   last_name:     touched.last_name     && !form.last_name,
   first_name:    touched.first_name    && !form.first_name,
@@ -82,38 +66,30 @@ const err = computed(() => ({
   postal_code:   touched.postal_code   && !form.postal_code,
   city:          touched.city          && !form.city,
 }))
-
 function touch(field: keyof typeof touched) {
   touched[field] = true
 }
-
 function touchAllStep1() {
   touched.last_name = true
   touched.first_name = true
   touched.email = true
 }
-
 function touchAllStep2() {
   touched.building_name = true
   touched.address_line1 = true
   touched.postal_code = true
   touched.city = true
 }
-
-// ── Address autocomplete binding ─────────────────────────────────
 const addressValue = computed(() => ({
   address_line1: form.address_line1,
   postal_code: form.postal_code,
   city: form.city,
 }))
-
 function onAddressUpdate(val: { address_line1: string; postal_code: string; city: string }) {
   form.address_line1 = val.address_line1
   form.postal_code = val.postal_code
   form.city = val.city
 }
-
-// ── Navigation wizard ──────────────────────────────────────────────
 function goNext() {
   if (isStep1Valid.value) {
     error.value = ''
@@ -122,13 +98,10 @@ function goNext() {
     touchAllStep1()
   }
 }
-
 function goBack() {
   error.value = ''
   step.value = 1
 }
-
-// ── Submission ─────────────────────────────────────────────────────
 async function handleSubmit() {
   if (!isStep2Valid.value) {
     touchAllStep2()
@@ -169,10 +142,8 @@ async function handleSubmit() {
   }
 }
 </script>
-
 <template>
   <div class="onboarding-root">
-    <!-- Left panel — brand -->
     <AuthBrandPanel
       class="onboarding-brand"
       :eyebrow="t('onboarding.brandEyebrow')"
@@ -180,11 +151,8 @@ async function handleSubmit() {
       :sub="t('onboarding.brandSub')"
       :steps="brandSteps"
     />
-
-    <!-- Right panel — form -->
     <main class="onboarding-panel">
       <div class="onboarding-form-wrap">
-        <!-- Already initialised -->
         <div
           v-if="alreadyInitialized"
           class="already-init"
@@ -208,7 +176,6 @@ async function handleSubmit() {
             {{ t('auth.login') }}
           </router-link>
         </div>
-
         <template v-else>
           <div class="form-header">
             <h2 class="form-title">
@@ -218,8 +185,6 @@ async function handleSubmit() {
               {{ step === 1 ? t('onboarding.subtitleStep1') : t('onboarding.subtitleStep2') }}
             </p>
           </div>
-
-          <!-- API error -->
           <CAlert
             v-if="error"
             variant="error"
@@ -227,7 +192,6 @@ async function handleSubmit() {
           >
             {{ error }}
           </CAlert>
-
           <form
             v-if="step === 1"
             class="flex flex-col gap-4"
@@ -258,7 +222,6 @@ async function handleSubmit() {
                 @blur="touch('first_name')"
               />
             </div>
-
             <CFormInput
               id="email"
               v-model="form.email"
@@ -271,7 +234,6 @@ async function handleSubmit() {
               :disabled="loading"
               @blur="touch('email')"
             />
-
             <div class="flex flex-col gap-1">
               <CFormInput
                 id="password"
@@ -305,7 +267,6 @@ async function handleSubmit() {
                   </button>
                 </template>
               </CFormInput>
-              <!-- Password rules — always visible, state changes on input -->
               <ul
                 class="pwd-rules"
                 aria-live="polite"
@@ -333,7 +294,6 @@ async function handleSubmit() {
                 </li>
               </ul>
             </div>
-
             <CBtn
               type="submit"
               variant="primary"
@@ -344,7 +304,6 @@ async function handleSubmit() {
               style="width:100%"
             />
           </form>
-
           <form
             v-else
             class="flex flex-col gap-4"
@@ -361,7 +320,6 @@ async function handleSubmit() {
               :disabled="loading"
               @blur="touch('building_name')"
             />
-
             <CFormAddressAutocomplete
               :model-value="addressValue"
               :disabled="loading"
@@ -371,7 +329,6 @@ async function handleSubmit() {
               @blur:postal_code="touch('postal_code')"
               @blur:city="touch('city')"
             />
-
             <CFormInput
               id="shares_total"
               v-model="form.shares_total"
@@ -381,7 +338,6 @@ async function handleSubmit() {
               inputmode="numeric"
               :disabled="loading"
             />
-
             <div class="flex items-center gap-3">
               <CBtn
                 type="button"
@@ -407,24 +363,18 @@ async function handleSubmit() {
     </main>
   </div>
 </template>
-
 <style scoped>
-/* ── Two-column layout ─────────────────────────────────── */
 .onboarding-root {
   display: flex;
   min-height: 100dvh;
   background: var(--color-surface-container-lowest);
 }
-
 @media (max-width: 899px) {
   .onboarding-root {
     flex-direction: column;
   }
 }
-
 @media (min-width: 900px)  { .onboarding-brand { width: 400px; flex-shrink: 0; } }
-
-/* ── Form panel (right) ──────────────────────────── */
 .onboarding-panel {
   flex: 1;
   display: flex;
@@ -442,10 +392,7 @@ async function handleSubmit() {
   gap: var(--space-6);
   padding-top: var(--space-4);
 }
-
-/* ── Header ────────────────────────────────────────────── */
 .form-header { display: flex; flex-direction: column; gap: var(--space-4); }
-
 .form-title {
   font-family: var(--font-display);
   font-size: clamp(22px, 2.4vw, 28px);
@@ -457,8 +404,6 @@ async function handleSubmit() {
   color: var(--color-on-surface-variant);
   line-height: var(--leading-normal);
 }
-
-/* ── Password checklist ────────────────────────────────────────── */
 .pwd-rules {
   list-style: none;
   padding: 0;
@@ -483,7 +428,6 @@ async function handleSubmit() {
 .pwd-rule--idle svg,
 .pwd-rule--ok svg,
 .pwd-rule--err svg { width: 13px; height: 13px; flex-shrink: 0; }
-
 .pwd-toggle {
   position: absolute;
   right: var(--space-2);
@@ -505,11 +449,7 @@ async function handleSubmit() {
 .pwd-toggle:hover  { opacity: 1; color: var(--color-primary); }
 .pwd-toggle:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; opacity: 1; }
 .pwd-toggle svg { width: var(--icon-sm); height: var(--icon-sm); }
-
-/* ── Actions (Back + Submit side by side) ───────────────────── */
 .btn-submit { flex: 1; }
-
-/* ── Link button (already-initialised state) ──────────────────── */
 .link-btn {
   display: inline-flex;
   align-items: center;
@@ -527,8 +467,6 @@ async function handleSubmit() {
   transition: box-shadow var(--transition-fast), transform var(--transition-fast);
 }
 .link-btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-primary-lift-hover); }
-
-/* ── Already-initialised state ────────────────────────────── */
 .already-init {
   display: flex;
   flex-direction: column;
@@ -554,12 +492,10 @@ async function handleSubmit() {
   max-width: 340px;
   line-height: 1.6;
 }
-
 @media (max-width: 899px) {
   .onboarding-panel {
     padding: 0 var(--space-4) var(--space-5);
   }
-
   .onboarding-form-wrap {
     padding-top: var(--space-3);
   }

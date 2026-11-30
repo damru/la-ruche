@@ -36,7 +36,6 @@ pub fn compute_levies(
         .map(|unit| {
             let pro_rata =
                 total_amount * Decimal::from(unit.shares) / Decimal::from(key_total_shares);
-            // Truncate to 2 decimal places (no banker's rounding)
             let amount = (pro_rata * cents).floor() / cents;
             ComputedLevy {
                 unit_id: unit.unit_id,
@@ -48,7 +47,6 @@ pub fn compute_levies(
         })
         .collect();
 
-    // Apply rounding gap to the unit with the largest share
     let computed_total: Decimal = levies.iter().map(|l| l.amount).sum();
     let gap = total_amount - computed_total;
 
@@ -88,7 +86,7 @@ mod tests {
                 shares: 250,
             },
         ];
-        let amount = Decimal::new(120000, 2); // 1200.00
+        let amount = Decimal::new(120000, 2);
         let total: i64 = 1000;
 
         let levies = compute_levies(amount, &units, total);

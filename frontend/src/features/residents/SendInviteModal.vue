@@ -11,39 +11,30 @@ import { usersApi } from '@/api'
 import { useFormFeedback } from '@/composables/useFormFeedback'
 import { useAutoClose } from '@/composables/useAutoClose'
 import type { User } from '@/types/domain'
-
 const props = defineProps<{
   open: boolean
   user: User | null
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'invited': []
 }>()
-
 const { t } = useI18n()
 const feedback = useFormFeedback()
 const { forceExpire: forceClose } = useAutoClose()
 const loading = ref(false)
 const inviteLink = ref('')
-
 const form = reactive({ email: '' })
-
-// Email is required only when user has none
 const needsEmail = computed(() => !props.user?.email)
-
 const isValid = computed(() =>
   !needsEmail.value || !!form.email.trim()
 )
-
 watch(() => props.open, (open) => {
   if (!open) { forceClose(); return }
   form.email = ''
   inviteLink.value = ''
   feedback.reset()
 })
-
 async function handleSubmit() {
   if (!isValid.value || !props.user) return
   loading.value = true
@@ -69,7 +60,6 @@ async function handleSubmit() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"
@@ -87,7 +77,6 @@ async function handleSubmit() {
       >
         {{ t('residents.sendInviteMessage', { name: `${user.first_name} ${user.last_name}` }) }}
       </p>
-
       <CFormInput
         v-if="user?.email && !needsEmail"
         :model-value="user.email"
@@ -105,8 +94,6 @@ async function handleSubmit() {
         required
         :disabled="loading || !!inviteLink"
       />
-
-      <!-- Generated invite link -->
       <CCopyField
         v-if="inviteLink"
         :value="inviteLink"
@@ -116,7 +103,6 @@ async function handleSubmit() {
         :copied-title="t('residents.inviteCopied')"
       />
     </CForm>
-
     <template #footer>
       <CFormActions
         :status="feedback.status.value"
@@ -146,4 +132,3 @@ async function handleSubmit() {
     </template>
   </CModal>
 </template>
-

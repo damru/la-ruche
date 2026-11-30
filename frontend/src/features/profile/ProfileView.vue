@@ -29,40 +29,29 @@ import { useFormFeedback } from '@/composables/useFormFeedback'
 import { useConfirm } from '@/composables/useConfirm'
 import ResetDemoModal from './ResetDemoModal.vue'
 import ResetDataModal from './ResetDataModal.vue'
-
 const { t } = useI18n()
 const router = useRouter()
 const auth = useAuthStore()
 const { canManageUsers } = usePermissions()
 const ui = useUiStore()
 const { confirm } = useConfirm()
-
-// ── Tabs ──────────────────────────────────────────────────────────
-// "Notifications" and "Appearance" live under the common "Préférences" tab;
-// `prefsTab` holds the sub-tab selected inside it.
 type ProfileTab = 'account' | 'preferences'
 type PrefsTab = 'notifications' | 'appearance'
 const activeTab = ref<ProfileTab>('account')
 const prefsTab = ref<PrefsTab>('notifications')
-
-// ── Account form (email = login, phone) ───────────────────────────
 const saving = ref(false)
 const profileFeedback = useFormFeedback()
 const email = ref(auth.user?.email ?? '')
 const phone = ref(auth.user?.phone ?? '')
 const emailError = ref('')
-
-// ── Access context (role + building scope) ────────────────────────
 const buildingName = ref('')
 onMounted(async () => {
   try {
     const building = await useBuildingStore().fetch()
     buildingName.value = building.name
   } catch {
-    // Scope name is optional context — silently skip if unavailable.
   }
 })
-
 async function saveProfile() {
   saving.value = true
   profileFeedback.reset()
@@ -95,8 +84,6 @@ async function saveProfile() {
     saving.value = false
   }
 }
-
-// ── Theme (appearance tab) ────────────────────────────────────────
 const themeOptions = [
   {
     value: 'light',
@@ -117,14 +104,9 @@ const themeOptions = [
     icon: CIconClock,
   },
 ] as const
-
 const selectedThemeOption = computed(
   () => themeOptions.find((option) => option.value === ui.themePreference) ?? themeOptions[2]
 )
-
-// ── Notifications ─────────────────────────────────────────────────
-// Hydrate from the server when the preferences tab is first opened;
-// localStorage remains the fallback cache on network error.
 watch(
   () => [activeTab.value, prefsTab.value],
   ([tab, subTab]) => {
@@ -134,8 +116,6 @@ watch(
   },
   { immediate: true },
 )
-
-// ── Auto-close delay selector ─────────────────────────────────────────────────
 const autoCloseDelayOptions = computed(() =>
   Array.from(
     { length: AUTO_CLOSE_DELAY_MAX_SEC - AUTO_CLOSE_DELAY_MIN_SEC + 1 },
@@ -150,13 +130,10 @@ const autoCloseDelayOptions = computed(() =>
     },
   ),
 )
-
 const selectedAutoCloseDelay = computed({
   get: () => String(ui.autoCloseDelaySec),
   set: (value: string) => ui.setAutoCloseDelay(Number(value)),
 })
-
-// ── Global preferences reset ──────────────────────────────────────────────────
 async function resetAllPrefs() {
   const ok = await confirm({
     title: t('settings.preferences.resetConfirmTitle'),
@@ -167,10 +144,7 @@ async function resetAllPrefs() {
     await ui.resetAllPrefs()
   }
 }
-
-// ── Logout ────────────────────────────────────────────────────────
 const loggingOut = ref(false)
-
 async function logout() {
   loggingOut.value = true
   try {
@@ -180,12 +154,9 @@ async function logout() {
     loggingOut.value = false
   }
 }
-
-// ── Reset demo / data (manager + demo only) ───────────────────────
 const showResetModal = ref(false)
 const showResetDataModal = ref(false)
 </script>
-
 <template>
   <div class="view-page">
     <CTopbar>
@@ -209,14 +180,11 @@ const showResetDataModal = ref(false)
         />
       </template>
     </CTopbar>
-
     <div class="view-container">
       <CPageHeader
         :eyebrow="t('page.eyebrows.profile')"
         :title="t('nav.account')"
       />
-
-      <!-- Tabs -->
       <CTabs
         v-model="activeTab"
         variant="tab"
@@ -225,8 +193,6 @@ const showResetDataModal = ref(false)
           { value: 'preferences', label: t('settings.preferences.title') },
         ]"
       />
-
-      <!-- Preferences sub-tabs + global reset action -->
       <div
         v-if="activeTab === 'preferences'"
         class="flex items-center justify-between gap-3 mb-4"
@@ -248,8 +214,6 @@ const showResetDataModal = ref(false)
           @click="resetAllPrefs"
         />
       </div>
-
-      <!-- ── Account tab ─────────────────────────────────────── -->
       <template v-if="activeTab === 'account'">
         <CCard>
           <CHeading type="card">
@@ -305,7 +269,6 @@ const showResetDataModal = ref(false)
             </template>
           </CForm>
         </CCard>
-
         <CCard>
           <CHeading type="card">
             {{ t('settings.account.accessTitle') }}
@@ -332,7 +295,6 @@ const showResetDataModal = ref(false)
             </div>
           </div>
         </CCard>
-
         <CCard v-if="canManageUsers && ui.demoMode">
           <CHeading
             type="card"
@@ -357,8 +319,6 @@ const showResetDataModal = ref(false)
           </div>
         </CCard>
       </template>
-
-      <!-- ── Notifications tab ───────────────────────────────── -->
       <template v-if="activeTab === 'preferences' && prefsTab === 'notifications'">
         <CCard>
           <div class="notif-header">
@@ -401,8 +361,6 @@ const showResetDataModal = ref(false)
           </div>
         </CCard>
       </template>
-
-      <!-- ── Appearance tab ──────────────────────────────────── -->
       <template v-if="activeTab === 'preferences' && prefsTab === 'appearance'">
         <CCard>
           <CHeading type="card">
@@ -411,7 +369,6 @@ const showResetDataModal = ref(false)
           <p class="preferences-subtitle">
             {{ t('settings.preferences.subtitle') }}
           </p>
-
           <div
             class="theme-options"
             role="radiogroup"
@@ -435,11 +392,9 @@ const showResetDataModal = ref(false)
               <span>{{ t(option.labelKey) }}</span>
             </button>
           </div>
-
           <p class="text-xs text-on-surface-variant theme-hint">
             {{ t(selectedThemeOption.hintKey) }}
           </p>
-
           <div class="auto-close-setting">
             <CFormSelect
               v-model="selectedAutoCloseDelay"
@@ -452,27 +407,19 @@ const showResetDataModal = ref(false)
       </template>
     </div>
   </div>
-
-  <!-- ── Reset demo modal ─────────────────────────────────────── -->
   <ResetDemoModal v-model:open="showResetModal" />
-
-  <!-- ── Reset data modal ──────────────────────────────────────── -->
   <ResetDataModal v-model:open="showResetDataModal" />
 </template>
-
 <style scoped>
-
 .preferences-subtitle {
   color: var(--color-on-surface-variant);
   margin-bottom: var(--space-4);
 }
-
 .theme-options {
   display: inline-flex;
   flex-wrap: wrap;
   gap: var(--space-2);
 }
-
 .theme-option {
   display: inline-flex;
   align-items: center;
@@ -489,32 +436,25 @@ const showResetDataModal = ref(false)
     color var(--transition-fast),
     box-shadow var(--transition-fast);
 }
-
 .theme-option:hover {
   background: var(--color-surface-container);
 }
-
 .theme-option--active {
   background: var(--color-secondary-container);
   box-shadow: inset 0 0 0 2px var(--color-primary);
 }
-
 .theme-option__icon {
   width: var(--icon-sm);
   height: var(--icon-sm);
   flex: 0 0 auto;
 }
-
 .theme-hint {
   margin-bottom: 0;
 }
-
 .auto-close-setting {
   margin-top: var(--space-4);
   max-width: 320px;
 }
-
-/* Access context */
 .access-grid {
   display: flex;
   flex-direction: column;
@@ -535,8 +475,6 @@ const showResetDataModal = ref(false)
   flex-wrap: wrap;
   gap: var(--space-2);
 }
-
-/* Danger zone */
 .danger-title {
   color: var(--color-error);
 }
@@ -544,8 +482,6 @@ const showResetDataModal = ref(false)
   color: var(--color-on-surface-variant);
   margin-bottom: var(--space-3);
 }
-
-/* Notifications */
 .notif-header {
   display: flex;
   align-items: flex-start;

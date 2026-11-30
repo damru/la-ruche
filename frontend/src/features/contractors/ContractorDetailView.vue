@@ -27,18 +27,14 @@ import { contractorsApi, tasksApi } from '@/api'
 import { useBuildingStore } from '@/stores/building'
 import type {Contractor, Task} from '@/types/domain'
 import { TASK_PRIORITY_HIGH, TASK_PRIORITY_LOW, TASK_PRIORITY_NORMAL, TASK_PRIORITY_URGENT, TASK_STATUS_AWAITING_VALIDATION, TASK_STATUS_AWAITING_VENDOR, TASK_STATUS_CLOSED, TASK_STATUS_IN_PROGRESS, TASK_STATUS_OPEN } from '@/utils/constants'
-
 const { t } = useI18n()
 const { formatRelative } = useFormatters()
 const route = useRoute()
 const router = useRouter()
-
 const contractorId = computed(() => route.params.id as string)
 const buildingName = ref('')
 const contractor = ref<Contractor | null>(null)
 const assignedTasks = ref<Task[]>([])
-
-// ── Load data ─────────────────────────────────────────────────────
 async function loadData() {
   const [building, contractorRes, tasksRes] = await Promise.all([
     useBuildingStore().fetch(),
@@ -49,11 +45,8 @@ async function loadData() {
   contractor.value = contractorRes.data
   assignedTasks.value = tasksRes.data.items
 }
-
 const { loading, error, reload } = usePageLoader(loadData)
 onMounted(reload)
-
-// ── Domain icon helpers (mirrors ContractorsView) ─────────────────
 function domainIcon(domains: string[]) {
   const icons: Record<string, unknown> = {
     maintenance: CIconWrench,
@@ -67,7 +60,6 @@ function domainIcon(domains: string[]) {
   }
   return icons[domains[0] ?? ''] ?? CIconLayers
 }
-
 function domainTone(domains: string[]): string {
   const tones: Record<string, string> = {
     maintenance: 'tone--warn',
@@ -81,8 +73,6 @@ function domainTone(domains: string[]): string {
   }
   return tones[domains[0] ?? ''] ?? 'tone--default'
 }
-
-// ── Task status helpers ───────────────────────────────────────────
 function statusVariant(s: string): 'valid' | 'open' | 'pending' | 'closed' | 'default' {
   if (s === TASK_STATUS_OPEN) return 'valid'
   if (s === TASK_STATUS_IN_PROGRESS) return 'open'
@@ -91,7 +81,6 @@ function statusVariant(s: string): 'valid' | 'open' | 'pending' | 'closed' | 'de
   if (s === TASK_STATUS_CLOSED) return 'closed'
   return 'default'
 }
-
 function priorityVariant(p: string): 'err' | 'pending' | 'primary' | 'valid' | 'default' {
   if (p === TASK_PRIORITY_URGENT) return 'err'
   if (p === TASK_PRIORITY_HIGH) return 'pending'
@@ -100,7 +89,6 @@ function priorityVariant(p: string): 'err' | 'pending' | 'primary' | 'valid' | '
   return 'default'
 }
 </script>
-
 <template>
   <div class="view-page">
     <CTopbar>
@@ -124,7 +112,6 @@ function priorityVariant(p: string): 'err' | 'pending' | 'primary' | 'valid' | '
         />
       </template>
     </CTopbar>
-
     <div class="view-container">
       <CPageError
         v-if="error"
@@ -133,7 +120,6 @@ function priorityVariant(p: string): 'err' | 'pending' | 'primary' | 'valid' | '
       />
       <CPageLoader v-else-if="loading" />
       <template v-else-if="contractor">
-        <!-- Contractor detail card -->
         <CCard class="contractor-detail-card">
           <div class="contractor-header">
             <CIconTile
@@ -172,7 +158,6 @@ function priorityVariant(p: string): 'err' | 'pending' | 'primary' | 'valid' | '
               </div>
             </div>
           </div>
-
           <div
             v-if="contractor.email || contractor.phone"
             class="contractor-contacts"
@@ -188,7 +173,6 @@ function priorityVariant(p: string): 'err' | 'pending' | 'primary' | 'valid' | '
               class="contact-link"
             >{{ contractor.phone }}</a>
           </div>
-
           <p
             v-if="contractor.notes"
             class="contractor-notes body-xs"
@@ -196,19 +180,15 @@ function priorityVariant(p: string): 'err' | 'pending' | 'primary' | 'valid' | '
             {{ contractor.notes }}
           </p>
         </CCard>
-
-        <!-- Assigned tasks section -->
         <CHeading>
           {{ t('contractors.assignedTasks', { count: assignedTasks.length }) }}
         </CHeading>
-
         <div
           v-if="assignedTasks.length === 0"
           class="py-8 text-center text-md text-on-surface-variant"
         >
           {{ t('contractors.noAssignedTasks') }}
         </div>
-
         <div
           v-else
           class="task-list"
@@ -251,71 +231,57 @@ function priorityVariant(p: string): 'err' | 'pending' | 'primary' | 'valid' | '
     </div>
   </div>
 </template>
-
 <style scoped>
-/* ── Contractor header ───────────────────────────────────────────── */
 .contractor-detail-card {
   margin-bottom: var(--space-6);
 }
-
 .contractor-header {
   display: flex;
   align-items: flex-start;
   gap: var(--space-4);
   margin-bottom: var(--space-4);
 }
-
-
 .contractor-header-info {
   flex: 1;
   min-width: 0;
 }
-
 .contractor-domains {
   display: flex;
   gap: var(--space-1);
   flex-wrap: wrap;
 }
-
 .contractor-contacts {
   display: flex;
   gap: var(--space-4);
   flex-wrap: wrap;
   margin-bottom: var(--space-3);
 }
-
 .contact-link {
   color: var(--color-primary);
   font-size: var(--text-sm);
   text-decoration: none;
 }
 .contact-link:hover { text-decoration: underline; }
-
 .contractor-notes {
   color: var(--color-on-surface-variant);
   margin: 0;
   white-space: pre-line;
 }
-
-/* ── Task list ───────────────────────────────────────────────────── */
 .task-list {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
-
 .task-item-link {
   text-decoration: none;
   color: inherit;
 }
-
 .task-item {
   transition: box-shadow 0.15s;
 }
 .task-item:hover {
   box-shadow: var(--shadow-sm);
 }
-
 .task-item-row {
   display: flex;
   align-items: center;
@@ -323,20 +289,16 @@ function priorityVariant(p: string): 'err' | 'pending' | 'primary' | 'valid' | '
   gap: var(--space-2);
   margin-bottom: var(--space-1);
 }
-
 .task-item-badges {
   display: flex;
   gap: var(--space-1);
   flex-wrap: wrap;
 }
-
 .task-item-meta {
   color: var(--color-on-surface-variant);
   white-space: nowrap;
 }
-
 .task-item-title { display: block; }
-
 .task-item-desc {
   color: var(--color-on-surface-variant);
   margin: var(--space-1) 0 0;

@@ -11,34 +11,28 @@ import { toErrorMessage } from '@/composables/usePageLoader'
 import type { Task } from '@/types/domain'
 import { useUiStore } from '@/stores/ui'
 import { usePermissions } from '@/composables/usePermissions'
-
 const props = defineProps<{
   open: boolean
   task: Task | null
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'deleted': []
   'cancel-requested': [task: Task]
 }>()
-
 const deleteBlocked = computed(
   () => Boolean(props.task?.is_in_logbook || props.task?.has_vendor_submission),
 )
-
 const { t } = useI18n()
 const ui = useUiStore()
 const { canAdministerTask } = usePermissions()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const deleting = ref(false)
-
 watch(() => props.open, (open) => {
   if (!open) { forceClose(); return }
   feedback.reset()
 })
-
 async function handleSubmit() {
   if (feedback.status.value === 'success') { forceClose(); return }
   if (!props.task) return
@@ -56,7 +50,6 @@ async function handleSubmit() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"

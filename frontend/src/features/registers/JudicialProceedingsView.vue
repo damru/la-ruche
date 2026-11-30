@@ -19,16 +19,12 @@ import { judicialProceedingsApi } from '@/api'
 import { useBuildingStore } from '@/stores/building'
 import type { JudicialProceeding } from '@/types/domain'
 import { JUDICIAL_PROCEEDING_STATUS_CLOSED } from '@/utils/constants'
-
 const { t } = useI18n()
 const { formatDate } = useFormatters()
 const { canManageJudicial } = usePermissions()
-
 const buildingName = ref('')
 const proceedings = ref<JudicialProceeding[]>([])
-
 const canEdit = canManageJudicial
-
 async function loadData() {
   const [building, listRes] = await Promise.all([
     useBuildingStore().fetch(),
@@ -37,14 +33,11 @@ async function loadData() {
   buildingName.value = building.name
   proceedings.value = listRes.data
 }
-
 const { loading, error, reload } = usePageLoader(loadData)
 onMounted(reload)
-
 const ongoingCount = computed(
   () => proceedings.value.filter(p => p.status !== JUDICIAL_PROCEEDING_STATUS_CLOSED).length,
 )
-
 const columns = computed(() => [
   { key: 'subject', label: t('registers.judicial.subject') },
   { key: 'proceeding_type', label: t('registers.judicial.type') },
@@ -53,35 +46,28 @@ const columns = computed(() => [
   { key: 'opened_at', label: t('registers.judicial.openedAt') },
   ...(canEdit.value ? [{ key: 'actions', label: '', numeric: true }] : []),
 ])
-
 function statusVariant(status: string): 'default' | 'warn' | 'valid' {
   if (status === JUDICIAL_PROCEEDING_STATUS_CLOSED) return 'default'
   if (status === 'suspended') return 'warn'
   return 'valid'
 }
-
 const showModal = ref(false)
 const editing = ref<JudicialProceeding | null>(null)
-
 function openCreate() {
   editing.value = null
   showModal.value = true
 }
-
 function openEdit(p: JudicialProceeding) {
   editing.value = p
   showModal.value = true
 }
-
 const showDeleteModal = ref(false)
 const deletingProceeding = ref<JudicialProceeding | null>(null)
-
 function openDelete(p: JudicialProceeding) {
   deletingProceeding.value = p
   showDeleteModal.value = true
 }
 </script>
-
 <template>
   <div class="view-page">
     <CTopbar>
@@ -105,7 +91,6 @@ function openDelete(p: JudicialProceeding) {
         />
       </template>
     </CTopbar>
-
     <div class="view-container">
       <CPageError
         v-if="error"
@@ -119,7 +104,6 @@ function openDelete(p: JudicialProceeding) {
           :title="t('registers.judicial.title')"
           :meta="t('registers.judicial.summary', { count: proceedings.length, ongoing: ongoingCount })"
         />
-
         <CEmptyState
           v-if="proceedings.length === 0"
           :title="t('registers.judicial.empty')"
@@ -141,7 +125,6 @@ function openDelete(p: JudicialProceeding) {
             />
           </template>
         </CEmptyState>
-
         <CCard
           v-else
           class="p-0!"
@@ -203,13 +186,11 @@ function openDelete(p: JudicialProceeding) {
         </CCard>
       </template>
     </div>
-
     <JudicialProceedingFormModal
       v-model:open="showModal"
       :proceeding="editing"
       @saved="reload"
     />
-
     <CDeleteConfirmModal
       v-model:open="showDeleteModal"
       :title="t('registers.judicial.deleteTitle')"

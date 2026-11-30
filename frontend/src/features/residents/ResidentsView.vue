@@ -33,24 +33,16 @@ import { unitsApi, allocationKeysApi, usersApi } from '@/api'
 import { usePageLoader } from '@/composables/usePageLoader'
 import type { Unit, UnitType, User, AllocationKey } from '@/types/domain'
 import { UNIT_TYPES } from '@/utils/constants'
-
 const { t } = useI18n()
-
 const activeTab = ref<'units' | 'users'>('units')
 const search = ref('')
-
 const allUnits = ref<Unit[]>([])
 const allUsers = ref<User[]>([])
 const shareMap = ref<Map<string, number>>(new Map())
 const allKeys = ref<AllocationKey[]>([])
-
-// Derived: the general key (key_type === 'general')
 const generalKey = computed(() => allKeys.value.find(k => k.key_type === 'general') ?? null)
-
-// ── Unit form state ───────────────────────────────────────────────
 const showUnitModal = ref(false)
 const unitToEdit = ref<Unit | null>(null)
-
 const units = computed(() => {
   const q = search.value.toLowerCase()
   const filtered = !q
@@ -63,13 +55,11 @@ const units = computed(() => {
     a.unit_number.localeCompare(b.unit_number, undefined, { numeric: true })
   )
 })
-
 const users = computed(() => {
   const q = search.value.toLowerCase()
   if (!q) return allUsers.value
   return allUsers.value.filter(u => `${u.first_name} ${u.last_name}`.toLowerCase().includes(q))
 })
-
 async function loadData() {
   const [unitsRes, keysRes] = await Promise.all([
     unitsApi.list(),
@@ -77,22 +67,18 @@ async function loadData() {
   ])
   allUnits.value = unitsRes.data
   allKeys.value = keysRes.data
-
   const genKey = keysRes.data.find(k => k.key_type === 'general')
   if (genKey) {
     const sharesRes = await allocationKeysApi.listShares(genKey.id)
     shareMap.value = new Map(sharesRes.data.shares.map(s => [s.unit_id, s.share_value]))
   }
-
   try {
     const usersRes = await usersApi.list()
     allUsers.value = usersRes.data
-  } catch { /* endpoint may not yet be available */ }
+  } catch { }
 }
-
 const { loading, error, reload } = usePageLoader(loadData)
 onMounted(reload)
-
 const UNIT_TYPE_ICONS: Record<UnitType, string> = {
   apartment: '🏠',
   cellar: '🗄️',
@@ -100,36 +86,26 @@ const UNIT_TYPE_ICONS: Record<UnitType, string> = {
   commercial_unit: '🏪',
   other: '📦',
 }
-
 function unitTypeIcon(type: string): string {
   return UNIT_TYPE_ICONS[type as UnitType] ?? UNIT_TYPE_ICONS[UNIT_TYPES[UNIT_TYPES.length - 1]]
 }
-
 function unitTypeLabel(type: string): string {
   return UNIT_TYPES.includes(type as UnitType) ? t(`units.types.${type}`) : type
 }
-
 function openCreateUnit() {
   unitToEdit.value = null
   showUnitModal.value = true
 }
-
 function openEditUnit(unit: Unit) {
   unitToEdit.value = unit
   showUnitModal.value = true
 }
-
-// ── Archive unit modal ────────────────────────────────────────────
-
 const showArchiveModal = ref(false)
 const unitToArchive = ref<Unit | null>(null)
-
 function openArchiveModal(unit: Unit) {
   unitToArchive.value = unit
   showArchiveModal.value = true
 }
-
-// Format staircase + floor with abbreviated labels, no spurious separator
 function formatLocation(unit: { block?: string | null; staircase?: string | null; floor?: string | null }): string {
   const parts: string[] = []
   if (unit.block) parts.push(t('residents.blockShort', { n: unit.block }))
@@ -137,7 +113,6 @@ function formatLocation(unit: { block?: string | null; staircase?: string | null
   if (unit.floor) parts.push(t('residents.floorShort', { n: unit.floor }))
   return parts.join(' · ')
 }
-
 const unitColumns = computed(() => [
   { key: 'unit_number', label: t('common.lot') },
   { key: 'unit_type', label: t('common.type') },
@@ -147,7 +122,6 @@ const unitColumns = computed(() => [
   { key: 'status', label: t('status') },
   { key: 'actions', label: '', width: '1%' },
 ])
-
 const userColumns = computed(() => [
   { key: 'name', label: t('lastName') },
   { key: 'email', label: t('common.email') },
@@ -156,74 +130,49 @@ const userColumns = computed(() => [
   { key: 'status', label: t('status') },
   { key: 'actions', label: '', width: '1%' },
 ])
-
-// ── Invite user modal (email-first flow) ─────────────────────────
 const showInviteModal = ref(false)
-
-// ── Create resident modal ─────────────────────────────────────────
 const showCreateResidentModal = ref(false)
-
-// ── Send invite to no_access user ─────────────────────────────────
 const showSendInviteModal = ref(false)
 const userToInvite = ref<User | null>(null)
-
 function openSendInviteModal(user: User) {
   userToInvite.value = user
   showSendInviteModal.value = true
 }
-
-// ── Revoke invite ─────────────────────────────────────────────────
 const showRevokeModal = ref(false)
 const userToRevoke = ref<User | null>(null)
-
 function openRevokeModal(user: User) {
   userToRevoke.value = user
   showRevokeModal.value = true
 }
-
-// ── Edit resident modal ───────────────────────────────────────────
 const showEditResidentModal = ref(false)
 const userToEdit = ref<User | null>(null)
-
 function openEditResidentModal(user: User) {
   userToEdit.value = user
   showEditResidentModal.value = true
 }
-
-// ── Archive user modal ────────────────────────────────────────────
 const showArchiveUserModal = ref(false)
 const userToArchive = ref<User | null>(null)
-
 function openArchiveUserModal(user: User) {
   userToArchive.value = user
   showArchiveUserModal.value = true
 }
-
-// ── Reactivate user (inline, no modal needed) ─────────────────────
 async function reactivateUser(user: User) {
   await usersApi.reactivate(user.id)
   await loadData()
 }
-
-// ── Edit roles modal ──────────────────────────────────────────────
 const showEditRolesModal = ref(false)
 const userForRoles = ref<User | null>(null)
-
 function openEditRolesModal(user: User) {
   userForRoles.value = user
   showEditRolesModal.value = true
 }
-
-// ── Transfer ownership modal ──────────────────────────────────────
 const showTransferModal = ref(false)
 const unitToTransfer = ref<Unit | null>(null)
-
 function openTransferModal(unit: Unit) {
   unitToTransfer.value = unit
   showTransferModal.value = true
 }
 </script>
-
 <template>
   <div class="view-page">
     <CTopbar>
@@ -256,7 +205,6 @@ function openTransferModal(unit: Unit) {
         </div>
       </template>
     </CTopbar>
-
     <div class="view-container">
       <CPageError
         v-if="error"
@@ -279,7 +227,6 @@ function openTransferModal(unit: Unit) {
             </CMetaItem>
           </CMetaLine>
         </CPageHeader>
-
         <CTabs
           v-model="activeTab"
           variant="filter"
@@ -298,7 +245,6 @@ function openTransferModal(unit: Unit) {
             </template>
           </CFormInput>
         </CTabs>
-  
         <template v-if="activeTab === 'units'">
           <CCard class="p-0!">
             <CDataTable
@@ -368,8 +314,6 @@ function openTransferModal(unit: Unit) {
             </CDataTable>
           </CCard>
         </template>
-
-        <!-- Utilisateurs -->
         <template v-if="activeTab === 'users'">
           <CCard class="p-0!">
             <CDataTable
@@ -514,72 +458,54 @@ function openTransferModal(unit: Unit) {
         @update:open="showUnitModal = $event"
         @saved="loadData"
       />
-
-      <!-- Archive unit modal -->
       <ArchiveUnitModal
         :open="showArchiveModal"
         :unit="unitToArchive"
         @update:open="showArchiveModal = $event"
         @archived="loadData"
       />
-
-      <!-- Invite user modal (email-first flow) -->
       <InviteUserModal
         :open="showInviteModal"
         :units="allUnits"
         @update:open="showInviteModal = $event"
         @invited="loadData"
       />
-
-      <!-- Create resident modal (name-first, no invite required) -->
       <CreateResidentModal
         :open="showCreateResidentModal"
         :units="allUnits"
         @update:open="showCreateResidentModal = $event"
         @created="loadData"
       />
-
-      <!-- Send invite to no_access user -->
       <SendInviteModal
         :open="showSendInviteModal"
         :user="userToInvite"
         @update:open="showSendInviteModal = $event"
         @invited="loadData"
       />
-
-      <!-- Revoke invite modal -->
       <RevokeInviteModal
         :open="showRevokeModal"
         :user="userToRevoke"
         @update:open="showRevokeModal = $event"
         @revoked="loadData"
       />
-
-      <!-- Edit resident modal -->
       <EditResidentModal
         :open="showEditResidentModal"
         :user="userToEdit"
         @update:open="showEditResidentModal = $event"
         @saved="loadData"
       />
-
-      <!-- Archive user modal -->
       <ArchiveUserModal
         :open="showArchiveUserModal"
         :user="userToArchive"
         @update:open="showArchiveUserModal = $event"
         @archived="loadData"
       />
-
-      <!-- Edit roles modal -->
       <EditRolesModal
         :open="showEditRolesModal"
         :user="userForRoles"
         @update:open="showEditRolesModal = $event"
         @saved="loadData"
       />
-
-      <!-- Transfer ownership modal -->
       <TransferOwnershipModal
         :open="showTransferModal"
         :unit="unitToTransfer"
@@ -590,36 +516,29 @@ function openTransferModal(unit: Unit) {
     </div>
   </div>
 </template>
-
 <style scoped>
 .dim {
   color: var(--color-on-surface-variant);
 }
-
 .user-name {
   display: flex;
   align-items: center;
   gap: 10px;
 }
-
 .roles {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
 }
-
 .phone-link {
   color: var(--color-primary);
   text-decoration: none;
 }
 .phone-link:hover { text-decoration: underline; }
-
 .action-btns {
   display: flex;
   gap: var(--space-1);
   justify-content: flex-end;
   align-items: center;
 }
-
-
 </style>

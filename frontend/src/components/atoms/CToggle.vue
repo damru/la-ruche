@@ -1,17 +1,14 @@
 <script setup lang="ts">
 import { SwitchRoot, SwitchThumb } from 'radix-vue'
-
 const props = defineProps<{
   modelValue: boolean
   disabled?: boolean
   ariaLabel?: string
 }>()
-
 const emit = defineEmits<{
   'update:modelValue': [value: boolean]
 }>()
 </script>
-
 <template>
   <SwitchRoot
     :checked="props.modelValue"

@@ -290,7 +290,6 @@ pub async fn create_version(
     .fetch_one(&mut *tx)
     .await?;
 
-    // Emit 'replaced' event for the new version
     sqlx::query!(
         r#"INSERT INTO document_event (building_id, document_id, event_type, actor_id, payload)
            VALUES ($1, $2, 'replaced', $3, $4)"#,
@@ -407,7 +406,6 @@ pub async fn delete(
         ));
     }
 
-    // A document with a successor must be preserved to keep the chain intact.
     let has_successor = sqlx::query_scalar::<_, bool>(
         "SELECT EXISTS(SELECT 1 FROM document WHERE supersedes_id = $1)",
     )
@@ -502,8 +500,6 @@ pub async fn delete_orphaned_tx(
 
     Ok(())
 }
-
-// End of module.
 
 /// All building ids — used by the S3 orphan-cleanup job to iterate per
 /// building bucket (EP-005-S09).

@@ -14,20 +14,14 @@ import { buildingApi } from '@/api'
 import { usePageLoader } from '@/composables/usePageLoader'
 import type { RegistryResponse, RegistryKey } from '@/types/domain'
 import router from '@/router'
-
 const { t } = useI18n()
-
 const data = ref<RegistryResponse | null>(null)
-
 async function loadRegistry() {
   const res = await buildingApi.registry()
   data.value = res.data
 }
-
 const { loading, error, reload } = usePageLoader(loadRegistry)
 onMounted(reload)
-
-// Build a matrix: unit_id → key_id → share_value
 const sharesMatrix = computed(() => {
   if (!data.value) return new Map<string, Map<string, number>>()
   const matrix = new Map<string, Map<string, number>>()
@@ -39,34 +33,27 @@ const sharesMatrix = computed(() => {
   }
   return matrix
 })
-
-// Sorted units for display
 const sortedUnits = computed(() =>
   [...(data.value?.units ?? [])].sort((a, b) =>
     a.unit_number.localeCompare(b.unit_number, undefined, { numeric: true })
   )
 )
-
 const legalCardLinks = computed(() => [
   {
     label: t('registry.legalCard.linkLabel'),
     href: t('registry.legalCard.linkHref'),
   },
 ])
-
 function unitTypeIcon(type: string): string {
   const icons: Record<string, string> = { apartment: '🏠', cellar: '🗄️', parking: '🚗', commercial_unit: '🏪', other: '📦' }
   return icons[type] ?? '📦'
 }
-
 function isSumMismatch(key: RegistryKey): boolean {
   if (!data.value) return false
   const total = data.value.building.shares_total
   const sum = key.shares_sum
   return total > 0 && Math.abs(sum - total) > 0.001
 }
-
-// Format staircase + floor with abbreviated labels, no spurious separator
 function formatLocation(unit: { block?: string | null; staircase?: string | null; floor?: string | null }): string {
   const parts: string[] = []
   if (unit.block) parts.push(t('residents.blockShort', { n: unit.block }))
@@ -74,7 +61,6 @@ function formatLocation(unit: { block?: string | null; staircase?: string | null
   if (unit.floor) parts.push(t('residents.floorShort', { n: unit.floor }))
   return parts.join(' · ')
 }
-
 const registryColumns = computed(() => {
   if (!data.value) return []
   return [
@@ -89,7 +75,6 @@ const registryColumns = computed(() => {
   ]
 })
 </script>
-
 <template>
   <div class="view-page">
     <CTopbar>
@@ -102,7 +87,6 @@ const registryColumns = computed(() => {
         />
       </template>
     </CTopbar>
-
     <div class="view-container">
       <CPageError
         v-if="error"
@@ -121,7 +105,6 @@ const registryColumns = computed(() => {
             </CMetaItem>
           </CMetaLine>
         </CPageHeader>
-        
         <div class="grid grid-cols-2 gap-3 xs:grid-cols-3 xs:gap-4">
           <CKpiCard
             class="items-center text-center"
@@ -139,7 +122,6 @@ const registryColumns = computed(() => {
             :value="data.building.shares_total.toString()"
           />
         </div>
-
         <CAlert
           v-for="key in data.keys.filter(k => isSumMismatch(k))"
           :key="key.id"
@@ -147,7 +129,7 @@ const registryColumns = computed(() => {
           dismissible
         >
           {{ t('registry.keyMismatch', { key: key.name, sum: key.shares_sum, total: data.building.shares_total }) }}
-          <br /> 
+          <br />
           <CBtn
             size="xs"
             variant="negative"
@@ -162,7 +144,6 @@ const registryColumns = computed(() => {
           <template #side>
           </template>
         </CAlert>
-
         <CCard class="p-0!">
           <CDataTable
             :columns="registryColumns"
@@ -198,7 +179,6 @@ const registryColumns = computed(() => {
             </template>
           </CDataTable>
         </CCard>
-
         <CLegalCard>
           <CLegalNotice :links="legalCardLinks">
             <CLegalDescription

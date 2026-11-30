@@ -1,8 +1,4 @@
 <script setup lang="ts">
-// EventDetailModal — view a manual calendar event (EP-014-S03, AC-CAL-005-D/E).
-// Opened via ?event={id} from the calendar feed. Edit/Delete only for
-// Manager/BoardMember (server guard is the real gate; this is UI defense in depth).
-
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CModal from '@/components/molecules/CModal.vue'
@@ -20,32 +16,26 @@ import { useFormatters } from '@/composables/useFormatters'
 import { toErrorMessage } from '@/composables/usePageLoader'
 import type { Document, ManualCalendarEvent } from '@/types/domain'
 import { useUiStore } from '@/stores/ui'
-
 const props = defineProps<{
   open: boolean
   eventId: string | null
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'edit': [event: ManualCalendarEvent]
   'deleted': []
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const { formatDate, formatFileSize } = useFormatters()
 const perms = usePermissions()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
-
 const loading = ref(false)
 const deleting = ref(false)
 const event = ref<ManualCalendarEvent | null>(null)
 const documents = ref<Document[]>([])
-
 const canManage = perms.canManageCalendar
-
 watch(() => props.open, async (open) => {
   if (!open) { forceClose(); return }
   if (!props.eventId) return
@@ -66,16 +56,13 @@ watch(() => props.open, async (open) => {
     loading.value = false
   }
 })
-
 async function downloadDocument(documentId: string) {
   try {
     const response = await documentsApi.getDownloadUrl(documentId)
     window.open(response.data.url, '_blank', 'noopener')
   } catch {
-    // download errors are non-critical in modal context
   }
 }
-
 async function confirmDelete() {
   if (feedback.status.value === 'success') { forceClose(); return }
   if (!event.value) return
@@ -93,7 +80,6 @@ async function confirmDelete() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"
@@ -124,7 +110,6 @@ async function confirmDelete() {
       >
         {{ event.description }}
       </p>
-
       <div
         v-if="documents.length"
         class="flex flex-col gap-2"
@@ -149,7 +134,6 @@ async function confirmDelete() {
         </div>
       </div>
     </div>
-
     <template #footer>
       <CFormActions
         :status="feedback.status.value"

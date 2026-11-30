@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { useFieldValidation } from '@/composables/useFieldValidation'
-
 const props = withDefaults(defineProps<{
   modelValue: string[]
   options: Array<{ value: string; label: string; disabled?: boolean }>
@@ -21,11 +20,9 @@ const props = withDefaults(defineProps<{
   id: undefined,
   name: undefined,
 })
-
 const emit = defineEmits<{
   'update:modelValue': [value: string[]]
 }>()
-
 const { t } = useI18n()
 const inputId = props.id ?? `c-chip-select-${Math.random().toString(36).slice(2, 7)}`
 const { displayError, onFieldBlur, onFieldInput } = useFieldValidation({
@@ -39,11 +36,9 @@ const { displayError, onFieldBlur, onFieldInput } = useFieldValidation({
     () => props.modelValue.length,
   ],
 })
-
 function isSelected(value: string): boolean {
   return props.modelValue.includes(value)
 }
-
 function toggle(value: string, optionDisabled?: boolean) {
   if (props.disabled || optionDisabled) return
   onFieldBlur()
@@ -53,7 +48,6 @@ function toggle(value: string, optionDisabled?: boolean) {
   emit('update:modelValue', next)
   onFieldInput()
 }
-
 function handleFocusOut(event: FocusEvent) {
   const current = event.currentTarget as HTMLElement | null
   const related = event.relatedTarget as Node | null
@@ -61,7 +55,6 @@ function handleFocusOut(event: FocusEvent) {
   onFieldBlur()
 }
 </script>
-
 <template>
   <div class="c-field">
     <label
@@ -76,7 +69,6 @@ function handleFocusOut(event: FocusEvent) {
         :aria-label="t('common.requiredAria')"
       >*</span>
     </label>
-
     <div
       :id="inputId"
       class="c-chip-select"
@@ -107,7 +99,6 @@ function handleFocusOut(event: FocusEvent) {
         {{ option.label }}
       </button>
     </div>
-
     <CFormFieldProxyFeedback
       :name="name"
       :required="required"
@@ -125,18 +116,14 @@ function handleFocusOut(event: FocusEvent) {
     </p>
   </div>
 </template>
-
 <style scoped>
 .c-field { display: flex; flex-direction: column; gap: var(--space-1); }
-
 .c-field__required { color: var(--color-error); margin-left: 2px; }
-
 .c-chip-select {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
 }
-
 .c-chip-select__chip {
   display: inline-flex;
   align-items: center;
@@ -157,30 +144,24 @@ function handleFocusOut(event: FocusEvent) {
     color var(--transition-fast),
     box-shadow var(--transition-fast);
 }
-
 .c-chip-select__chip:hover:not(:disabled) {
   background: var(--color-surface-container-low);
 }
-
 .c-chip-select__chip--selected {
   background: var(--gradient-primary, var(--color-primary));
   color: var(--color-on-primary);
 }
-
 .c-chip-select__chip--selected:hover:not(:disabled) {
   background: var(--gradient-primary, var(--color-primary));
   filter: brightness(1.05);
 }
-
 .c-chip-select__chip:disabled,
 .c-chip-select__chip--disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
-
 .c-chip-select__icon {
   width: var(--icon-xs);
   height: var(--icon-xs);
 }
-
 </style>

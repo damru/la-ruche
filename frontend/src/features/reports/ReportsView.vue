@@ -37,41 +37,30 @@ import { usePermissions } from '@/composables/usePermissions'
 import { useReportLabels } from '@/composables/useReportLabels'
 import { reportStatusVariant } from '@/composables/useStatusLabels'
 import { useUnitLabels } from '@/composables/useUnitLabels'
-
 const { t } = useI18n()
 const { formatDate, formatRelative } = useFormatters()
 const router = useRouter()
 const perms = usePermissions()
 const { authorLabel } = useReportLabels()
 const { indexUnits, unitLabel } = useUnitLabels()
-
-
-// ── State ─────────────────────────────────────────────────────────
 const buildingName = ref('')
 const allReports = ref<Report[]>([])
 const allUnits = ref<Unit[]>([])
 const statusFilter = ref<typeof ALL_FILTER | ReportStatus>(ALL_FILTER)
-
-// ── RBAC — only manager and board_member can act on reports ────────
 const canManage = perms.canManageReport
 const canAdminister = perms.canAdministerReport
 const canComment = perms.canCommentReport
-
-// ── Modal state ───────────────────────────────────────────────────
 const showCreateModal = ref(false)
 const reportToUpdate = ref<Report | null>(null)
 const reportToConvert = ref<Report | null>(null)
 const reportToEdit = ref<Report | null>(null)
 const reportToDelete = ref<Report | null>(null)
 const reportPhotoGalleryTarget = ref<Report | null>(null)
-
-// ── Follow-up comments ────────────────────────────────────────────────────────
 const expandedCommentsReportId = ref<string | null>(null)
 const commentsByReport = ref<Record<string, ReportComment[]>>({})
 const loadingComments = ref(false)
 const newCommentBody = ref('')
 const submittingComment = ref(false)
-
 function openCreateModal() { showCreateModal.value = true }
 function openStatusModal(report: Report) { reportToUpdate.value = report }
 function openConvertModal(report: Report) { reportToConvert.value = report }
@@ -82,8 +71,6 @@ function handleEditDelete() {
   reportToEdit.value = null
   if (r) reportToDelete.value = r
 }
-
-// ── Load data ─────────────────────────────────────────────────────
 async function loadData() {
   const [building, reportsRes, unitsRes] = await Promise.all([
     useBuildingStore().fetch(),
@@ -94,11 +81,8 @@ async function loadData() {
   allReports.value = reportsRes.data
   allUnits.value = unitsRes.data
 }
-
 const { loading, error, reload } = usePageLoader(loadData)
 onMounted(reload)
-
-// ── Derived ───────────────────────────────────────────────────────
 const reports = computed(() =>
   (statusFilter.value === ALL_FILTER
     ? allReports.value
@@ -106,30 +90,23 @@ const reports = computed(() =>
     .slice()
     .sort((left, right) => right.updated_at.localeCompare(left.updated_at)),
 )
-
 const counts = computed(() => ({
   open: allReports.value.filter(r => r.status === REPORT_STATUS_OPEN).length,
   in_progress: allReports.value.filter(r => r.status === REPORT_STATUS_IN_PROGRESS).length,
   closed: allReports.value.filter(r => r.status === REPORT_STATUS_CLOSED).length }))
-
 const activeCount = computed(() =>
   allReports.value.filter(r => r.status !== REPORT_STATUS_CLOSED).length,
 )
-
 const unitsById = computed(() => indexUnits(allUnits.value))
-
 const unitOptions = computed(() => [
   { value: '', label: t('reports.unitPlaceholder') },
   ...allUnits.value.map(u => ({
     value: u.id,
     label: t('claims.unitLabel', { number: u.unit_number }) })),
 ])
-
-// ── Helpers ───────────────────────────────────────────────────────
 function canReadComments(r: Report): boolean {
   return canComment.value || r.is_author
 }
-
 async function toggleComments(r: Report) {
   if (expandedCommentsReportId.value === r.id) {
     expandedCommentsReportId.value = null
@@ -148,7 +125,6 @@ async function toggleComments(r: Report) {
     }
   }
 }
-
 async function submitComment(r: Report) {
   const body = newCommentBody.value.trim()
   if (!body) return
@@ -159,13 +135,11 @@ async function submitComment(r: Report) {
     commentsByReport.value[r.id].push(response.data)
     newCommentBody.value = ''
   } catch {
-    // error handled by interceptor
   } finally {
     submittingComment.value = false
   }
 }
 </script>
-
 <template>
   <div class="view-page">
     <CTopbar>
@@ -188,7 +162,6 @@ async function submitComment(r: Report) {
         />
       </template>
     </CTopbar>
-
     <div class="view-container">
       <CPageError
         v-if="error"
@@ -208,7 +181,6 @@ async function submitComment(r: Report) {
             {{ t('reports.activeCount', activeCount) }}
           </p>
         </CPageHeader>
-
         <CTabs
           v-model="statusFilter"
           variant="filter"
@@ -219,7 +191,6 @@ async function submitComment(r: Report) {
             { value: REPORT_STATUS_CLOSED, label: t('reports.filters.closed'), count: counts.closed },
           ]"
         />
-
         <template v-if="!reports.length">
           <CEmptyState
             :title="t('reports.empty')"
@@ -257,7 +228,6 @@ async function submitComment(r: Report) {
                   </CMetaItem>
                 </template>
               </CCardHeader>
-  
               <div class="flex flex-col gap-3">
                 <CFlexGroup
                   direction="row"
@@ -274,7 +244,6 @@ async function submitComment(r: Report) {
                     {{ t('reports.linkedPhotosCount', r.document_count) }}
                   </CMetaItem>
                 </CFlexGroup>
-  
                 <p
                   v-if="r.description"
                 >
@@ -300,7 +269,6 @@ async function submitComment(r: Report) {
                     {{ formatDate(r.created_at) }}
                   </CMetaItem>
                 </CMetaLine>
-  
                 <div
                   v-if="canAdminister && r.status !== REPORT_STATUS_CLOSED"
                   class="flex flex-wrap gap-x-2 gap-y-1"
@@ -313,7 +281,6 @@ async function submitComment(r: Report) {
                     @click="openStatusModal(r)"
                   />
                 </div>
-  
                 <div
                   v-if="canReadComments(r)"
                   class="flex items-center"
@@ -326,7 +293,6 @@ async function submitComment(r: Report) {
                     @click="toggleComments(r)"
                   />
                 </div>
-
                 <template v-if="canManage">
                   <CCardActions>
                     <CBtn
@@ -357,7 +323,6 @@ async function submitComment(r: Report) {
                     />
                   </CCardActions>
                 </template>
-
                 <div
                   v-if="expandedCommentsReportId === r.id"
                   class="flex flex-col gap-3 border-t border-outline-variant pt-3"
@@ -416,28 +381,24 @@ async function submitComment(r: Report) {
         </template>
       </template>
     </div>
-
     <CreateReportModal
       :open="showCreateModal"
       :unit-options="unitOptions"
       @update:open="showCreateModal = $event"
       @created="reload"
     />
-
     <UpdateReportStatusModal
       :open="!!reportToUpdate"
       :report="reportToUpdate"
       @update:open="v => !v && (reportToUpdate = null)"
       @updated="reload"
     />
-
     <ConvertReportToTaskModal
       :open="!!reportToConvert"
       :report="reportToConvert"
       @update:open="v => !v && (reportToConvert = null)"
       @converted="reload"
     />
-
     <EditReportModal
       :open="!!reportToEdit"
       :report="reportToEdit"
@@ -446,14 +407,12 @@ async function submitComment(r: Report) {
       @saved="reload"
       @delete="handleEditDelete"
     />
-
     <DeleteReportModal
       :open="!!reportToDelete"
       :report="reportToDelete"
       @update:open="v => !v && (reportToDelete = null)"
       @deleted="reload"
     />
-
     <ReportPhotosModal
       :open="!!reportPhotoGalleryTarget"
       :report="reportPhotoGalleryTarget"

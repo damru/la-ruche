@@ -5,14 +5,10 @@ import CIconWarn from '@/components/atoms/CIconWarn.svg'
 import CIconCheckCircle from '@/components/atoms/CIconCheckCircle.svg'
 import CIconXCircle from '@/components/atoms/CIconXCircle.svg'
 import CIconX from '@/components/atoms/CIconX.svg'
-
 import { computed, ref, useSlots } from 'vue'
-
 const { t } = useI18n()
 const slots = useSlots()
-
 type Variant = 'info' | 'warning' | 'error' | 'success'
-
 withDefaults(defineProps<{
   variant?: Variant
   title?: string
@@ -22,11 +18,9 @@ withDefaults(defineProps<{
   title: undefined,
   dismissible: false,
 })
-
 const emit = defineEmits<{ dismiss: [] }>()
 const visible = ref(true)
 const hasSideSlot = computed(() => Boolean(slots.side))
-
 const iconMap: Record<Variant, typeof CIconInfo> = {
   info:    CIconInfo,
   warning: CIconWarn,
@@ -39,13 +33,11 @@ const toneClassMap: Record<Variant, string> = {
   error: 'tone--err',
   success: 'tone--valid',
 }
-
 function dismiss() {
   visible.value = false
   emit('dismiss')
 }
 </script>
-
 <template>
   <Transition name="c-alert-fade">
     <div
@@ -100,7 +92,6 @@ function dismiss() {
     </div>
   </Transition>
 </template>
-
 <style scoped>
 .c-alert__side--with-close {
   display: grid;
@@ -109,16 +100,13 @@ function dismiss() {
   align-items: stretch;
   gap: var(--space-2);
 }
-
 .c-alert__side-content {
   display: flex;
   min-height: 0;
 }
-
 .c-alert__side--with-close .c-alert__side-content {
   justify-self: stretch;
 }
-
 .c-alert__close {
   display: flex;
   align-items: center;
@@ -132,8 +120,6 @@ function dismiss() {
   align-self: start;
 }
 .c-alert__close:hover { opacity: 1; }
-
-/* ── Transition ────────────────────────────────────────────────── */
 .c-alert-fade-enter-active { transition: all var(--transition-base); }
 .c-alert-fade-leave-active { transition: all var(--transition-fast); }
 .c-alert-fade-enter-from, .c-alert-fade-leave-to { opacity: 0; transform: translateY(-4px); }

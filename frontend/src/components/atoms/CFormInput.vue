@@ -2,7 +2,6 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useFieldValidation } from '@/composables/useFieldValidation'
-
 const props = withDefaults(defineProps<{
   modelValue?: string | number
   label?: string
@@ -40,12 +39,10 @@ const props = withDefaults(defineProps<{
   inputmode: undefined,
   name: undefined,
 })
-
 const emit = defineEmits<{
   'update:modelValue': [value: string]
   'blur': [event: FocusEvent]
 }>()
-
 const { t } = useI18n()
 const inputId = props.id ?? `c-input-${Math.random().toString(36).slice(2, 7)}`
 const inputRef = ref<HTMLInputElement | null>(null)
@@ -76,18 +73,15 @@ const {
     return input.validity.valueMissing ? t('common.required') : input.validationMessage
   },
 })
-
 function handleInput(event: Event) {
   emit('update:modelValue', (event.target as HTMLInputElement).value)
   onFieldInput()
 }
-
 function handleBlur(event: FocusEvent) {
   onFieldBlur()
   emit('blur', event)
 }
 </script>
-
 <template>
   <div class="c-field">
     <label
@@ -102,13 +96,11 @@ function handleBlur(event: FocusEvent) {
         :aria-label="t('common.requiredAria')"
       >*</span>
     </label>
-
     <span
       v-if="readonly"
       :id="inputId"
       class="c-field__readonly"
     >{{ modelValue }}</span>
-
     <div
       v-else
       class="c-field__control"
@@ -171,7 +163,6 @@ function handleBlur(event: FocusEvent) {
         </button>
       </span>
     </div>
-
     <CFormFieldProxyFeedback
       :readonly="readonly"
       :show-proxy="false"
@@ -183,12 +174,9 @@ function handleBlur(event: FocusEvent) {
     />
   </div>
 </template>
-
 <style scoped>
 .c-field { display: flex; flex-direction: column; gap: var(--space-1); }
-
 .c-field__required { color: var(--color-error); margin-left: 2px; }
-
 .c-field__input {
   box-sizing: border-box;
   height: var(--control-height);
@@ -205,20 +193,15 @@ function handleBlur(event: FocusEvent) {
     box-shadow var(--transition-fast);
   width: 100%;
 }
-
 .c-field__input::placeholder { color: var(--color-on-surface-variant); }
-
 .c-field__input:focus {
   background: var(--color-surface-container-low);
   box-shadow: var(--shadow-primary-ring);
 }
-
 .c-field__input--error {
   box-shadow: var(--shadow-error-ring);
 }
-
 .c-field__control { position: relative; display: flex; align-items: center; }
-
 .c-field__prefix {
   position: absolute;
   left: var(--space-3);
@@ -227,16 +210,13 @@ function handleBlur(event: FocusEvent) {
   pointer-events: none;
   color: var(--color-on-surface-variant);
 }
-
 .c-field__prefix :deep(svg) {
   width: var(--icon-sm);
   height: var(--icon-sm);
 }
-
 .c-field__input--with-prefix {
   padding-left: calc(var(--space-3) + var(--icon-sm) + var(--space-2));
 }
-
 .c-field__suffix {
   position: absolute;
   right: var(--space-2);
@@ -245,7 +225,6 @@ function handleBlur(event: FocusEvent) {
   gap: var(--space-1);
   color: var(--color-on-surface-variant);
 }
-
 .c-field__toggle {
   display: inline-flex;
   align-items: center;
@@ -258,36 +237,29 @@ function handleBlur(event: FocusEvent) {
   color: var(--color-on-surface-variant);
   transition: background var(--transition-fast), color var(--transition-fast);
 }
-
 .c-field__toggle:hover:not(:disabled) {
   background: var(--color-surface-container-high);
   color: var(--color-on-surface);
 }
-
 .c-field__toggle:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
-
 .c-field__toggle:disabled {
   cursor: not-allowed;
   opacity: 0.5;
 }
-
 .c-field__suffix :deep(svg) {
   width: var(--icon-sm);
   height: var(--icon-sm);
 }
-
 .c-field__input--with-suffix {
   padding-right: calc(var(--space-3) + var(--icon-sm) + var(--space-3));
 }
-
 .c-field__input:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
-
 .c-field__readonly {
   display: flex;
   align-items: center;
@@ -301,5 +273,4 @@ function handleBlur(event: FocusEvent) {
   width: 100%;
   box-sizing: border-box;
 }
-
 </style>

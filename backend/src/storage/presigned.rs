@@ -65,7 +65,6 @@ impl StorageClient {
         let presigning_cfg = PresigningConfig::expires_in(Duration::from_secs(ttl_secs))
             .map_err(|e| AppError::Storage(e.to_string()))?;
 
-        // Content-Disposition to force download with original filename
         let disposition = format!("attachment; filename=\"{}\"", sanitize_filename(filename));
 
         let url = self
@@ -134,7 +133,6 @@ impl StorageClient {
             .await
             .map_err(|e| AppError::Storage(e.to_string()))?;
 
-        // Delete from staging after successful copy
         self.delete_object(&self.cfg.staging_bucket, staging_key)
             .await?;
 

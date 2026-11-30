@@ -1,7 +1,4 @@
 <script setup lang="ts">
-// EventFormModal — create/edit manual calendar events (EP-014-S03, US-CAL-005).
-// Reused for both create (event=null) and edit (event set) per SaveTaskModal pattern.
-
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CModal from '@/components/molecules/CModal.vue'
@@ -22,24 +19,20 @@ import type { CalendarEventCategory, ManualCalendarEvent } from '@/types/domain'
 import { CALENDAR_EVENT_CATEGORIES } from '@/utils/constants'
 import { DOCUMENT_ROLES } from '@/utils/roles'
 import { useUiStore } from '@/stores/ui'
-
 const props = defineProps<{
   open: boolean
   event: ManualCalendarEvent | null
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'saved': []
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const saving = ref(false)
 const selectedDocuments = ref<File[]>([])
-
 function defaultForm() {
   return {
     title: '',
@@ -50,7 +43,6 @@ function defaultForm() {
   }
 }
 const form = ref(defaultForm())
-
 const categoryOptions = computed(() => [
   { value: '', label: t('calendar.event.categoryNone') },
   ...CALENDAR_EVENT_CATEGORIES.map(c => ({
@@ -58,7 +50,6 @@ const categoryOptions = computed(() => [
     label: t(`calendar.event.categories.${c}`),
   })),
 ])
-
 watch(() => props.open, (open) => {
   if (!open) { forceClose(); return }
   feedback.reset()
@@ -75,7 +66,6 @@ watch(() => props.open, (open) => {
     form.value = defaultForm()
   }
 })
-
 async function attachSelectedDocuments(eventId: string) {
   const failed: string[] = []
   for (const file of selectedDocuments.value) {
@@ -99,7 +89,6 @@ async function attachSelectedDocuments(eventId: string) {
   }
   return failed
 }
-
 async function handleSubmit() {
   if (feedback.status.value === 'success') { forceClose(); return }
   if (!form.value.title.trim() || !form.value.event_date) return
@@ -116,7 +105,6 @@ async function handleSubmit() {
     const eventId = props.event
       ? (await calendarEventsApi.update(props.event.id, payload)).data.id
       : (await calendarEventsApi.create(payload)).data.id
-
     if (selectedDocuments.value.length > 0) {
       const failed = await attachSelectedDocuments(eventId)
       if (failed.length > 0) {
@@ -125,7 +113,6 @@ async function handleSubmit() {
         return
       }
     }
-
     feedback.setSuccess(t('common.saved'))
     emit('saved')
     scheduleClose(() => { emit('update:open', false) })
@@ -136,7 +123,6 @@ async function handleSubmit() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"

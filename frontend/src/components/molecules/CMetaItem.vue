@@ -7,13 +7,12 @@ withDefaults(defineProps<{
   variant: 'footer',
 })
 </script>
-
 <template>
   <component
     :is="as"
     class="inline-flex items-center gap-1 text-on-surface-variant"
-    :class="[  
-      `${variant === 'footer' ? '[&_svg]:w-(--icon-2xs) [&_svg]:h-(--icon-2xs) text-xs' : '[&_svg]:w-(--icon-sm) [&_svg]:h-(--icon-sm) text-sm'}`, 
+    :class="[
+      `${variant === 'footer' ? '[&_svg]:w-(--icon-2xs) [&_svg]:h-(--icon-2xs) text-xs' : '[&_svg]:w-(--icon-sm) [&_svg]:h-(--icon-sm) text-sm'}`,
     ]"
   >
     <slot
@@ -25,7 +24,6 @@ withDefaults(defineProps<{
     </p>
   </component>
 </template>
-
 <style scoped>
 * {
   min-height: unset;

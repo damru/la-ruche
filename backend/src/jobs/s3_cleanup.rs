@@ -117,8 +117,6 @@ async fn purge_expired_soft_deletes(
             continue;
         }
 
-        // DB delete first — if S3 delete then fails, the object becomes an
-        // orphan rattrapé by the next pass-1 run (idempotent).
         if let Err(e) = crate::db::document::purge(&state.pool, candidate.id).await {
             warn!(error = %e, document_id = %candidate.id, "S3 cleanup: failed to purge document row");
             report.errors += 1;

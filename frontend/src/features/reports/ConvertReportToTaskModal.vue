@@ -14,19 +14,15 @@ import { toErrorMessage } from '@/composables/usePageLoader'
 import type { Report, TaskPriority } from '@/types/domain'
 import { DEFAULT_TASK_PRIORITY, TASK_PRIORITIES } from '@/utils/constants'
 import { useUiStore } from '@/stores/ui'
-
 const DEFAULT_CONVERT_PRIORITY = DEFAULT_TASK_PRIORITY
-
 const props = defineProps<{
   open: boolean
   report: Report | null
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'converted': [taskId: string]
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const router = useRouter()
@@ -34,14 +30,12 @@ const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const converting = ref(false)
 const convertPriority = ref<TaskPriority>(DEFAULT_CONVERT_PRIORITY)
-
 const taskPriorityOptions = computed(() =>
   TASK_PRIORITIES.map(priority => ({
     value: priority,
     label: t(`tasks.priorities.${priority}`),
   })),
 )
-
 watch(() => props.open, (open) => {
   if (open) {
     convertPriority.value = DEFAULT_CONVERT_PRIORITY
@@ -50,7 +44,6 @@ watch(() => props.open, (open) => {
     forceClose()
   }
 })
-
 async function submit() {
   if (feedback.status.value === 'success') { forceClose(); return }
   if (!props.report) return
@@ -73,7 +66,6 @@ async function submit() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"

@@ -20,7 +20,6 @@ import { CONTRACT_TYPES, DEFAULT_CONTRACT_TYPE, PAYMENT_FREQUENCIES } from '@/ut
 import { MANAGER_ROLES } from '@/utils/roles'
 import { extractFileExtension } from '@/utils/files'
 import { useUiStore } from '@/stores/ui'
-
 interface ContractFormState {
   vendor_name: string
   vendor_email: string
@@ -34,17 +33,14 @@ interface ContractFormState {
   auto_renewal: boolean
   notice_days: string
 }
-
 const props = defineProps<{
   open: boolean
   contract?: VendorContract | null
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   saved: []
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const feedback = useFormFeedback()
@@ -62,10 +58,8 @@ const deleteContractFeedback = useFormFeedback()
 const showDeleteModal = ref(false)
 const { schedule: scheduleFormClose, forceExpire: forceFormClose } = useAutoClose()
 const { schedule: scheduleDeleteClose, forceExpire: forceDeleteClose } = useAutoClose()
-// Cancel any pending auto-close timer if the parent dismisses the modal early
 watch(() => props.open, (open) => { if (!open) forceFormClose() })
 watch(showDeleteModal, (open) => { if (!open) forceDeleteClose() })
-
 const defaultFormState = (): ContractFormState => ({
   vendor_name: '',
   vendor_email: '',
@@ -79,32 +73,21 @@ const defaultFormState = (): ContractFormState => ({
   auto_renewal: false,
   notice_days: '',
 })
-
 const form = ref<ContractFormState>(defaultFormState())
-
 const isEditing = computed(() => !!props.contract?.id)
 const showDocumentActionModal = computed(() => pendingDocument.value !== null)
-// Pattern B (ADR-009): once a contract leaves `draft`, the 7 structuring
-// fields are gelés (frozen) — amount/start_date/end_date/notice_days/
-// contract_type/payment_frequency/auto_renewal. They render read-only here;
-// the backend also rejects any attempt to change them via PATCH. Use
-// "Créer un avenant" (AmendContractModal) to propose a new version instead.
 const isFrozen = computed(() => !!props.contract && props.contract.status !== 'draft')
-
 const contractTypeOptions = computed(() =>
   [
     ...CONTRACT_TYPES.map(v => ({ value: v, label: t(`contracts.types.${v}`) })),
   ].sort((left, right) => left.label.localeCompare(right.label, 'fr')),
 )
-
 const paymentFrequencyOptions = computed(() => [
   ...PAYMENT_FREQUENCIES.map(v => ({ value: v, label: t(`contracts.frequencies.${v}`) })),
 ])
-
 function normalizeAmountInput(value: string): string {
   return value.trim().replace(',', '.')
 }
-
 function resetForm() {
   form.value = defaultFormState()
   fieldErrors.value = {}
@@ -115,13 +98,11 @@ function resetForm() {
   deleteContractFeedback.reset()
   showDeleteModal.value = false
 }
-
 function hydrateForm(contract?: VendorContract | null) {
   if (!contract) {
     resetForm()
     return
   }
-
   form.value = {
     vendor_name: contract.vendor_name,
     vendor_email: contract.vendor_email ?? '',
@@ -139,7 +120,6 @@ function hydrateForm(contract?: VendorContract | null) {
   selectedDocuments.value = []
   feedback.reset()
 }
-
 watch(
   () => [props.open, props.contract] as const,
   ([open, contract]) => {
@@ -151,27 +131,22 @@ watch(
   },
   { immediate: true },
 )
-
 function closeModal() {
   emit('update:open', false)
 }
-
 function openDeleteModal() {
   if (!props.contract?.id) return
   deleteContractFeedback.reset()
   showDeleteModal.value = true
 }
-
 async function deleteContract() {
   if (deleteContractFeedback.status.value === 'success') {
     forceDeleteClose()
     return
   }
   if (!props.contract?.id) return
-
   deletingContract.value = true
   deleteContractFeedback.reset()
-
   try {
     await contractsApi.delete(props.contract.id)
     deleteContractFeedback.setSuccess(t('contracts.deleteSuccess'))
@@ -186,11 +161,9 @@ async function deleteContract() {
     deletingContract.value = false
   }
 }
-
 async function loadDocuments(contractId: string) {
   loadingDocuments.value = true
   documentActionFeedback.reset()
-
   try {
     const response = await contractsApi.listDocuments(contractId)
     existingDocuments.value = response.data
@@ -200,14 +173,11 @@ async function loadDocuments(contractId: string) {
     loadingDocuments.value = false
   }
 }
-
 async function uploadDocument(contractId: string, file: File) {
   const extension = extractFileExtension(file.name)
   const mimeType = file.type || 'application/octet-stream'
   const uploadUrl = await documentsApi.getUploadUrl(extension, mimeType, file.size)
-
   await documentsApi.uploadToS3(file, uploadUrl.data.url, mimeType)
-
   const document = await documentsApi.confirmUpload({
     key: uploadUrl.data.key,
     bucket: uploadUrl.data.bucket,
@@ -216,13 +186,10 @@ async function uploadDocument(contractId: string, file: File) {
     size_bytes: file.size,
     visible_roles: [...MANAGER_ROLES],
   })
-
   await contractsApi.attachDocument(contractId, document.data.id)
 }
-
 async function attachSelectedDocuments(contractId: string) {
   const failedDocuments: string[] = []
-
   for (const document of selectedDocuments.value) {
     try {
       await uploadDocument(contractId, document)
@@ -230,10 +197,8 @@ async function attachSelectedDocuments(contractId: string) {
       failedDocuments.push(document.name)
     }
   }
-
   return failedDocuments
 }
-
 async function downloadDocument(documentId: string) {
   try {
     const response = await documentsApi.getDownloadUrl(documentId)
@@ -242,31 +207,25 @@ async function downloadDocument(documentId: string) {
     feedback.setError(toErrorMessage(error, t('contracts.documents.downloadError')))
   }
 }
-
 function openDocumentActionModal(document: Document) {
   pendingDocument.value = document
   documentActionFeedback.reset()
 }
-
 function closeDocumentActionModal() {
   if (documentActionLoading.value) return
   pendingDocument.value = null
   documentActionFeedback.reset()
 }
-
 async function detachDocument(deleteDocument: boolean) {
   if (!props.contract?.id || !pendingDocument.value) return
-
   documentActionLoading.value = true
   documentActionFeedback.reset()
-
   try {
     if (deleteDocument) {
       await documentsApi.delete(pendingDocument.value.id)
     } else {
       await contractsApi.detachDocument(props.contract.id, pendingDocument.value.id)
     }
-
     existingDocuments.value = existingDocuments.value.filter(document => document.id !== pendingDocument.value?.id)
     pendingDocument.value = null
   } catch (error: unknown) {
@@ -280,19 +239,15 @@ async function detachDocument(deleteDocument: boolean) {
     documentActionLoading.value = false
   }
 }
-
 function validate(): boolean {
   const errors: Record<string, string> = {}
   const normalizedAmount = normalizeAmountInput(form.value.amount)
-
   if (!form.value.vendor_name.trim()) errors.vendor_name = t('common.required')
   if (!form.value.subject.trim()) errors.subject = t('common.required')
   if (!form.value.start_date) errors.start_date = t('common.required')
-
   if (form.value.end_date && form.value.start_date && form.value.end_date < form.value.start_date) {
     errors.end_date = t('contracts.form.invalidDateRange')
   }
-
   if (normalizedAmount) {
     const parsedAmount = Number.parseFloat(normalizedAmount)
     if (Number.isNaN(parsedAmount) || parsedAmount <= 0) {
@@ -302,25 +257,20 @@ function validate(): boolean {
       errors.payment_frequency = t('contracts.form.frequencyRequired')
     }
   }
-
   if (form.value.auto_renewal) {
     const parsedNoticeDays = Number.parseInt(form.value.notice_days, 10)
     if (!form.value.notice_days.trim() || Number.isNaN(parsedNoticeDays) || parsedNoticeDays <= 0) {
       errors.notice_days = t('contracts.form.noticeRequired')
     }
   }
-
   fieldErrors.value = errors
   return Object.keys(errors).length === 0
 }
-
 async function saveContract() {
   if (feedback.status.value === 'success') { forceFormClose(); return }
   if (!validate()) return
-
   saving.value = true
   feedback.reset()
-
   try {
     const amount = form.value.amount.trim()
       ? Number.parseFloat(normalizeAmountInput(form.value.amount))
@@ -328,7 +278,6 @@ async function saveContract() {
     const noticeDays = form.value.notice_days.trim()
       ? Number.parseInt(form.value.notice_days, 10)
       : undefined
-
     const payload = {
       vendor_name: form.value.vendor_name.trim(),
       vendor_email: form.value.vendor_email.trim() || undefined,
@@ -342,23 +291,19 @@ async function saveContract() {
       auto_renewal: form.value.auto_renewal,
       notice_days: form.value.auto_renewal ? noticeDays : undefined,
     }
-
     const response = props.contract?.id
       ? await contractsApi.update(props.contract.id, payload)
       : await contractsApi.create(payload)
-
     if (selectedDocuments.value.length > 0) {
       uploadingDocuments.value = true
       const failedDocuments = await attachSelectedDocuments(response.data.id)
       uploadingDocuments.value = false
-
       if (failedDocuments.length > 0) {
         feedback.setError(`${t('contracts.documents.uploadError')}: ${failedDocuments.join(', ')}`)
         await loadDocuments(response.data.id)
         return
       }
     }
-
     feedback.setSuccess(t('common.saved'))
     emit('saved')
     scheduleFormClose(() => closeModal())
@@ -370,7 +315,6 @@ async function saveContract() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"
@@ -446,7 +390,6 @@ async function saveContract() {
           :disabled="isFrozen"
         />
       </div>
-
       <div class="contract-form__renewal">
         <CFormCheckbox
           v-model="form.auto_renewal"
@@ -458,7 +401,6 @@ async function saveContract() {
           {{ t('contracts.form.autoRenewalHint') }}
         </p>
       </div>
-
       <div class="contract-form__grid">
         <CFormInput
           v-model="form.notice_days"
@@ -469,7 +411,6 @@ async function saveContract() {
           :disabled="!form.auto_renewal || isFrozen"
         />
       </div>
-
       <div class="contract-form__documents">
         <label class="text-sm font-medium text-on-surface-variant">{{ t('contracts.documents.titleInline') }}</label>
         <CFileDropzone
@@ -477,7 +418,6 @@ async function saveContract() {
           :hint="t('contracts.documents.hint')"
           :remove-label="t('common.delete')"
         />
-
         <div
           v-if="isEditing"
           class="contract-form__existing-documents"
@@ -502,7 +442,6 @@ async function saveContract() {
         </div>
       </div>
     </CForm>
-
     <template #footer>
       <CFormActions
         :status="feedback.status.value"
@@ -534,7 +473,6 @@ async function saveContract() {
       </CFormActions>
     </template>
   </CModal>
-
   <CDocumentLinkActionModal
     :open="showDocumentActionModal"
     :title="t('contracts.documents.detachTitle')"
@@ -547,7 +485,6 @@ async function saveContract() {
     @unlink="detachDocument(false)"
     @unlink-and-delete="detachDocument(true)"
   />
-
   <CModal
     :open="showDeleteModal"
     :title="t('contracts.deleteTitle')"
@@ -580,24 +517,20 @@ async function saveContract() {
     </template>
   </CModal>
 </template>
-
 <style scoped>
 .contract-form {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
 }
-
 .contract-form__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-4);
 }
-
 .contract-form__field--full {
   grid-column: 1 / -1;
 }
-
 .contract-form__renewal {
   display: flex;
   flex-direction: column;
@@ -606,16 +539,13 @@ async function saveContract() {
   border-radius: var(--radius-xl);
   background: var(--color-surface-container-low);
 }
-
 .contract-form__checkbox {
   font-weight: var(--fw-medium);
 }
-
 @media (max-width: 720px) {
   .contract-form__grid {
     grid-template-columns: 1fr;
   }
-
   .contract-form__documents-row {
     flex-direction: column;
     align-items: flex-start;

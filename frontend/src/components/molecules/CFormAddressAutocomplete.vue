@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import { ref, watch, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-
 interface AddressValue {
   address_line1: string
   postal_code: string
   city: string
 }
-
 interface BanFeature {
   properties: {
     id: string
@@ -18,37 +16,26 @@ interface BanFeature {
     city: string
   }
 }
-
 const props = defineProps<{
   modelValue: AddressValue
   disabled?: boolean
   errors?: { address_line1?: boolean; postal_code?: boolean; city?: boolean }
 }>()
-
 const emit = defineEmits<{
   'update:modelValue': [AddressValue]
   'blur:address_line1': []
   'blur:postal_code': []
   'blur:city': []
 }>()
-
 const { t } = useI18n()
-
-// ── Suggestions state ──────────────────────────────────────────────
 const suggestions = ref<BanFeature['properties'][]>([])
 const activeIdx   = ref(-1)
 const searching   = ref(false)
 const open        = ref(false)
-
-// ── DOM refs for dropdown positioning ─────────────────────────────
 const addressInputRef = ref<HTMLInputElement | null>(null)
 const dropdownRef     = ref<HTMLUListElement | null>(null)
 const dropdownStyle   = ref<Record<string, string>>({})
-
-// ── Debounce ───────────────────────────────────────────────────────
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
-
-// ── BAN API search ─────────────────────────────────────────────────
 async function search(q: string) {
   if (q.trim().length < 3) { closeDropdown(); return }
   searching.value = true
@@ -68,20 +55,16 @@ async function search(q: string) {
     searching.value = false
   }
 }
-
-// ── Input handlers ─────────────────────────────────────────────────
 function onAddress1Input(e: Event) {
   const value = (e.target as HTMLInputElement).value
   emit('update:modelValue', { ...props.modelValue, address_line1: value })
   if (debounceTimer) clearTimeout(debounceTimer)
   debounceTimer = setTimeout(() => search(value), 300)
 }
-
 function onAddress1Blur() {
   setTimeout(closeDropdown, 150)
   emit('blur:address_line1')
 }
-
 function selectSuggestion(s: BanFeature['properties']) {
   const line1 = [s.housenumber, s.street].filter(Boolean).join(' ')
   emit('update:modelValue', {
@@ -91,26 +74,20 @@ function selectSuggestion(s: BanFeature['properties']) {
   })
   closeDropdown()
 }
-
 function navigate(dir: 1 | -1) {
   if (!open.value || !suggestions.value.length) return
   activeIdx.value = Math.max(-1, Math.min(suggestions.value.length - 1, activeIdx.value + dir))
 }
-
 function selectActive() {
   if (activeIdx.value >= 0 && suggestions.value[activeIdx.value]) {
     selectSuggestion(suggestions.value[activeIdx.value])
   }
 }
-
 function closeDropdown() {
   open.value = false
   activeIdx.value = -1
 }
-
-// ── Dropdown position (Teleport + fixed per DESIGN.md rule) ───────
 const MARGIN = 8
-
 function recalcDropdown() {
   if (!addressInputRef.value) return
   const rect = addressInputRef.value.getBoundingClientRect()
@@ -125,7 +102,6 @@ function recalcDropdown() {
     zIndex: 'var(--z-overlay)',
   }
 }
-
 function onClickOutside(e: MouseEvent) {
   const target = e.target as Node
   if (
@@ -133,7 +109,6 @@ function onClickOutside(e: MouseEvent) {
     dropdownRef.value?.contains(target) === false
   ) closeDropdown()
 }
-
 watch(open, (v) => {
   if (v) {
     window.addEventListener('mousedown', onClickOutside)
@@ -145,22 +120,18 @@ watch(open, (v) => {
     window.removeEventListener('scroll', recalcDropdown, true)
   }
 })
-
 onUnmounted(() => {
   window.removeEventListener('mousedown', onClickOutside)
   window.removeEventListener('resize', recalcDropdown)
   window.removeEventListener('scroll', recalcDropdown, true)
   if (debounceTimer) clearTimeout(debounceTimer)
 })
-
 function updateField(field: keyof AddressValue, value: string) {
   emit('update:modelValue', { ...props.modelValue, [field]: value })
 }
 </script>
-
 <template>
   <div class="c-addr">
-    <!-- address_line1 — doubles as BAN search trigger -->
     <div class="c-addr__field">
       <label
         for="address_line1"
@@ -208,8 +179,6 @@ function updateField(field: keyof AddressValue, value: string) {
         {{ t('onboarding.fieldRequired') }}
       </p>
     </div>
-
-    <!-- Teleported suggestion dropdown -->
     <Teleport to="body">
       <ul
         v-if="open"
@@ -232,8 +201,6 @@ function updateField(field: keyof AddressValue, value: string) {
         </li>
       </ul>
     </Teleport>
-
-    <!-- postal_code + city — always editable -->
     <div class="c-addr__row">
       <div class="c-addr__field c-addr__field--narrow">
         <label
@@ -302,35 +269,29 @@ function updateField(field: keyof AddressValue, value: string) {
     </div>
   </div>
 </template>
-
 <style scoped>
 .c-addr {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
-
 .c-addr__field {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
 }
-
 .c-addr__label {
   font-family: var(--font-body);
   font-size: var(--text-sm);
   font-weight: var(--fw-medium);
   color: var(--color-on-surface);
 }
-
 .c-addr__required { color: var(--color-error); margin-left: 2px; }
-
 .c-addr__input-wrap {
   position: relative;
   display: flex;
   align-items: center;
 }
-
 .c-addr__input {
   width: 100%;
   height: var(--control-height);
@@ -346,20 +307,15 @@ function updateField(field: keyof AddressValue, value: string) {
     background var(--transition-fast),
     box-shadow var(--transition-fast);
 }
-
 .c-addr__input::placeholder { color: var(--color-on-surface-variant); opacity: 0.7; }
-
 .c-addr__input:focus {
   background: var(--color-surface-container-low);
   box-shadow: var(--shadow-primary-ring);
 }
-
 .c-addr__input--error {
   box-shadow: var(--shadow-error-ring);
 }
-
 .c-addr__input:disabled { opacity: 0.5; cursor: not-allowed; }
-
 .c-addr__spinner {
   position: absolute;
   right: var(--space-3);
@@ -371,23 +327,19 @@ function updateField(field: keyof AddressValue, value: string) {
   pointer-events: none;
 }
 @keyframes c-addr-spin { to { transform: rotate(360deg); } }
-
 .c-addr__error {
   font-family: var(--font-body);
   font-size: var(--text-xs);
   color: var(--color-error);
 }
-
 .c-addr__row {
   display: flex;
   gap: var(--space-3);
   align-items: flex-start;
 }
-
 .c-addr__field--narrow { flex: 0 0 120px; }
 .c-addr__row .c-addr__field:not(.c-addr__field--narrow) { flex: 1; }
 </style>
-
 <style>
 .c-addr-suggestions {
   list-style: none;
@@ -398,7 +350,6 @@ function updateField(field: keyof AddressValue, value: string) {
   box-shadow: var(--shadow-lg);
   overflow: clip;
 }
-
 .c-addr-suggestions__item {
   display: flex;
   align-items: center;
@@ -411,7 +362,6 @@ function updateField(field: keyof AddressValue, value: string) {
   transition: background var(--transition-fast);
   user-select: none;
 }
-
 .c-addr-suggestions__item svg {
   width: 13px;
   height: 13px;
@@ -419,12 +369,10 @@ function updateField(field: keyof AddressValue, value: string) {
   color: var(--color-primary);
   opacity: 0.6;
 }
-
 .c-addr-suggestions__item:hover,
 .c-addr-suggestions__item--active {
   background: var(--color-surface-container-high);
 }
-
 .c-addr-suggestions__item--active { color: var(--color-primary); }
 .c-addr-suggestions__item--active svg { opacity: 1; }
 </style>

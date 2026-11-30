@@ -27,7 +27,6 @@ pub async fn create(
         return Err(AppError::validation_code("errors.claims.note_body_empty"));
     }
 
-    // Verify the claim belongs to this building (404 otherwise).
     let exists: bool =
         sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM claim WHERE id = $1 AND building_id = $2)")
             .bind(claim_id)
@@ -71,7 +70,6 @@ pub async fn list(
     claim_id: Uuid,
     building_id: Uuid,
 ) -> AppResult<Vec<ClaimNoteRow>> {
-    // Verify the claim belongs to this building (404 otherwise).
     let exists: bool =
         sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM claim WHERE id = $1 AND building_id = $2)")
             .bind(claim_id)

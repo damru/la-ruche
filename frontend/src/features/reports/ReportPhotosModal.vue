@@ -8,29 +8,23 @@ import CIconArrowLeft from '@/components/atoms/CIconArrowLeft.svg'
 import CIconArrowRight from '@/components/atoms/CIconArrowRight.svg'
 import { documentsApi, reportsApi } from '@/api'
 import type { Document, Report } from '@/types/domain'
-
 const props = defineProps<{
   open: boolean
   report: Report | null
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
 }>()
-
 const { t } = useI18n()
 const photos = ref<{ doc: Document; url: string }[]>([])
 const photosLoading = ref(false)
 const activeIndex = ref<number | null>(null)
-
 const activePhoto = computed(() =>
   activeIndex.value === null ? null : photos.value[activeIndex.value] ?? null,
 )
-
 const activePhotoPosition = computed(() =>
   activeIndex.value === null ? 0 : activeIndex.value + 1,
 )
-
 watch(() => props.open, async (open) => {
   if (open && props.report) {
     photos.value = []
@@ -45,7 +39,6 @@ watch(() => props.open, async (open) => {
         }),
       )
     } catch {
-      // non-blocking — empty state shown
     } finally {
       photosLoading.value = false
     }
@@ -54,28 +47,22 @@ watch(() => props.open, async (open) => {
     activeIndex.value = null
   }
 })
-
 function openViewer(index: number) {
   activeIndex.value = index
 }
-
 function closeViewer() {
   activeIndex.value = null
 }
-
 function showPrevious() {
   if (activeIndex.value === null || photos.value.length <= 1) return
   activeIndex.value = (activeIndex.value - 1 + photos.value.length) % photos.value.length
 }
-
 function showNext() {
   if (activeIndex.value === null || photos.value.length <= 1) return
   activeIndex.value = (activeIndex.value + 1) % photos.value.length
 }
 </script>
-
 <template>
-  <!-- Gallery modal -->
   <CModal
     :open="open"
     :title="report?.title ?? ''"
@@ -108,8 +95,6 @@ function showNext() {
       {{ t('reports.noPhotos') }}
     </p>
   </CModal>
-
-  <!-- Photo viewer modal (stacks on top of gallery) -->
   <CModal
     :open="activeIndex !== null"
     :title="activePhoto?.doc.original_name ?? report?.title ?? ''"
@@ -149,7 +134,6 @@ function showNext() {
     </div>
   </CModal>
 </template>
-
 <style scoped>
 .report-photo-gallery-modal {
   --report-photo-thumb-size: 120px;
@@ -169,7 +153,6 @@ function showNext() {
 }
 .report-photo-gallery-modal__thumb:hover { opacity: 0.85; }
 .report-photo-gallery-modal__empty { margin: 0; color: var(--color-on-surface-variant); }
-
 .report-photo-viewer {
   --report-photo-viewer-height: min(78vh, 760px);
   display: flex; flex-direction: column;
@@ -187,7 +170,6 @@ function showNext() {
 .report-photo-viewer__caption {
   margin: var(--space-3) 0 0; text-align: center; color: var(--color-on-surface-variant);
 }
-
 @media (max-width: 720px) {
   .report-photo-gallery-modal { justify-content: flex-start; }
 }

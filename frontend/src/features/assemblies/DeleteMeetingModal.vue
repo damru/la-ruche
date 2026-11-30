@@ -8,27 +8,22 @@ import CBtn from '@/components/atoms/CBtn.vue'
 import { meetingsApi } from '@/api'
 import { useFormFeedback } from '@/composables/useFormFeedback'
 import { toErrorMessage } from '@/composables/usePageLoader'
-
 const props = defineProps<{
   open: boolean
   meetingId: string
   meetingLabel: string
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'deleted': []
 }>()
-
 const { t } = useI18n()
 const router = useRouter()
 const feedback = useFormFeedback()
 const deleting = ref(false)
-
 watch(() => props.open, (open) => {
   if (!open) feedback.reset()
 })
-
 async function handleConfirm() {
   deleting.value = true
   feedback.reset()
@@ -44,7 +39,6 @@ async function handleConfirm() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"

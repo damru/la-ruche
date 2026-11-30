@@ -18,11 +18,8 @@ use crate::{
     errors::{AppError, AppResult},
 };
 
-// ── DTOs ──────────────────────────────────────────────────────────
-
 #[derive(Deserialize, Validate, ToSchema)]
 pub struct BootstrapInput {
-    // Manager
     #[validate(email)]
     pub email: String,
     #[validate(length(min = 1, max = 100))]
@@ -32,7 +29,6 @@ pub struct BootstrapInput {
     #[validate(length(min = 8))]
     pub password: String,
 
-    // Building
     #[validate(length(min = 1, max = 200))]
     pub building_name: String,
     #[validate(length(min = 1, max = 200))]
@@ -58,8 +54,6 @@ pub struct BootstrapResponse {
     pub last_name: String,
     pub first_name: String,
 }
-
-// ── Helpers ───────────────────────────────────────────────────────
 
 fn set_cookie(name: &str, value: &str, max_age_secs: u64, secure: bool) -> String {
     let secure_flag = if secure { "; Secure" } else { "" };
@@ -98,8 +92,6 @@ fn build_auth_cookie_headers(
     )?;
     Ok(headers)
 }
-
-// ── Handlers ──────────────────────────────────────────────────────
 
 /// GET /onboarding/status
 ///
@@ -144,7 +136,6 @@ pub async fn bootstrap(
 
     let password_hash = password::hash_password(&input.password, &state.cfg.auth)?;
 
-    // Atomic transaction — includes first-run guard
     let mut tx = state.pool.begin().await?;
 
     let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM user_account")
@@ -192,7 +183,6 @@ pub async fn bootstrap(
     .execute(&mut *tx)
     .await?;
 
-    // General allocation key created automatically (ADR-007 — non-deletable)
     sqlx::query(
         "INSERT INTO allocation_key (building_id, name, description, key_type) \
          VALUES ($1, 'Charges Générales', 'Clé de répartition générale — non supprimable', $2::text::allocation_key_type)",

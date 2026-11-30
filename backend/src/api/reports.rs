@@ -157,8 +157,6 @@ pub async fn delete(
     Ok(StatusCode::NO_CONTENT)
 }
 
-// ── Document (photo) attachment ───────────────────────────────────
-
 /// GET /reports/{id}/documents — list documents attached to a report.
 /// All authenticated roles can list documents.
 pub async fn list_documents(
@@ -166,7 +164,6 @@ pub async fn list_documents(
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
 ) -> AppResult<Json<serde_json::Value>> {
-    // Verify the report belongs to the building
     db::report::get(&state.pool, id, auth.building_id)
         .await?
         .ok_or(AppError::NotFound)?;
@@ -215,8 +212,6 @@ pub async fn detach_document(
     }
     Ok(StatusCode::NO_CONTENT)
 }
-
-// ── Follow-up comments ────────────────────────────────────────────────────────
 
 #[derive(Deserialize)]
 pub struct AddCommentInput {

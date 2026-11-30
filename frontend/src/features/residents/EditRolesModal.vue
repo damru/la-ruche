@@ -12,19 +12,15 @@ import { useAutoClose } from '@/composables/useAutoClose'
 import type { User } from '@/types/domain'
 import { ROLE_MANAGER, ROLES } from '@/utils/roles'
 import { useUiStore } from '@/stores/ui'
-
 type RoleKey = (typeof ROLES)[number]
-
 const props = defineProps<{
   open: boolean
   user: User | null
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'saved': []
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const auth = useAuthStore()
@@ -32,18 +28,15 @@ const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const loading = ref(false)
 const selected = ref<RoleKey[]>([])
-
 const isEditingSelf = computed(() => props.user?.id === auth.user?.user_id)
 const removingOwnManager = computed(
   () => isEditingSelf.value && !selected.value.includes(ROLE_MANAGER),
 )
-
 watch(() => props.open, (open) => {
   if (!open) { forceClose(); return }
   selected.value = (props.user?.roles ?? []) as RoleKey[]
   feedback.reset()
 })
-
 function toggleRole(role: RoleKey) {
   if (selected.value.includes(role)) {
     selected.value = selected.value.filter(r => r !== role)
@@ -51,7 +44,6 @@ function toggleRole(role: RoleKey) {
     selected.value = [...selected.value, role]
   }
 }
-
 async function handleSave() {
   if (!props.user) return
   loading.value = true
@@ -68,7 +60,6 @@ async function handleSave() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"
@@ -121,25 +112,21 @@ async function handleSave() {
     </template>
   </CModal>
 </template>
-
 <style scoped>
 .roles-grid {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
-
 .role-option {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   cursor: pointer;
 }
-
 .role-option input[type="checkbox"] {
   cursor: pointer;
 }
-
 .warning-text {
   color: var(--color-warning-fg);
   margin-top: var(--space-2);

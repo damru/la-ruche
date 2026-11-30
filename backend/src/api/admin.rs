@@ -8,7 +8,6 @@ use crate::{
     errors::{AppError, AppResult},
 };
 
-// Embed the demo SQL at compile time — no runtime file dependency.
 const DEMO_SQL: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/seeds/demo.sql"));
 
 /// Truncates all application tables in dependency order, leaving the schema intact.

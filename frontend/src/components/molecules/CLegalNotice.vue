@@ -3,7 +3,6 @@ type LegalLink = {
   label: string
   href: string
 }
-
 withDefaults(defineProps<{
   id?: string
   links?: LegalLink[]
@@ -12,7 +11,6 @@ withDefaults(defineProps<{
   links: () => [],
 })
 </script>
-
 <template>
   <div
     :id="id"
@@ -46,25 +44,21 @@ withDefaults(defineProps<{
     </ul>
   </div>
 </template>
-
 <style scoped>
 .c-legal-notice {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
-
 .c-legal-notice__links {
   list-style: circle;
   list-style-position: inside;
   color: var(--color-on-surface-variant);
 }
-
 .c-legal-notice__link {
   color: var(--color-primary);
   text-decoration: none;
 }
-
 .c-legal-notice__link:hover,
 .c-legal-notice__link:focus-visible {
   text-decoration: underline;

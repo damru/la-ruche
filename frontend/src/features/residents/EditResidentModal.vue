@@ -12,25 +12,20 @@ import { useFormFeedback } from '@/composables/useFormFeedback'
 import { useAutoClose } from '@/composables/useAutoClose'
 import type { User } from '@/types/domain'
 import { useUiStore } from '@/stores/ui'
-
 const props = defineProps<{
   open: boolean
   user: User | null
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'saved': []
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const loading = ref(false)
-
 const form = reactive({ first_name: '', last_name: '', email: '', phone: '' })
-
 watch(() => props.open, (open) => {
   if (!open) { forceClose(); return }
   form.first_name = props.user?.first_name ?? ''
@@ -39,7 +34,6 @@ watch(() => props.open, (open) => {
   form.phone = props.user?.phone ?? ''
   feedback.reset()
 })
-
 async function handleSubmit() {
   if (!props.user) return
   loading.value = true
@@ -67,7 +61,6 @@ async function handleSubmit() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"
@@ -110,7 +103,6 @@ async function handleSubmit() {
         :disabled="loading"
       />
     </CForm>
-
     <template #footer>
       <CFormActions
         :status="feedback.status.value"

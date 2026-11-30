@@ -10,40 +10,33 @@ use thiserror::Error;
 /// and are converted into a structured JSON HTTP response.
 #[derive(Debug, Error)]
 pub enum AppError {
-    // ── 400 ─────────────────────────────────────────────────────
     #[error("Validation error: {0}")]
     Validation(String),
 
     #[error("Bad request: {0}")]
     BadRequest(String),
 
-    // ── 401 ─────────────────────────────────────────────────────
     #[error("Unauthenticated")]
     Unauthorized,
 
     #[error("Token expired or invalid")]
     TokenInvalid,
 
-    // ── 403 ─────────────────────────────────────────────────────
     #[error("Access forbidden")]
     Forbidden,
 
-    // ── 404 ─────────────────────────────────────────────────────
     #[error("Resource not found")]
     NotFound,
 
     #[error("Resource not found: {0}")]
     NotFoundCode(String),
 
-    // ── 409 ─────────────────────────────────────────────────────
     #[error("Conflict: {0}")]
     Conflict(String),
 
-    // ── 422 ─────────────────────────────────────────────────────
     #[error("Unprocessable entity: {0}")]
     UnprocessableEntity(String),
 
-    // ── 500 ─────────────────────────────────────────────────────
     #[error("Database error")]
     Database(#[from] sqlx::Error),
 
@@ -85,7 +78,6 @@ struct ErrorBody {
 
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
-        // Log 5xx errors
         if matches!(
             self,
             AppError::Database(_) | AppError::Internal(_) | AppError::Storage(_)
@@ -107,7 +99,6 @@ impl IntoResponse for AppError {
                 "unprocessable_entity",
                 msg.clone(),
             ),
-            // 5xx: generic message to client, details in logs
             AppError::Database(_) => (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 "db_error",

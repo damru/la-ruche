@@ -110,7 +110,6 @@ mod tests {
     fn catalog_has_16_events_and_3_mandatory() {
         assert_eq!(NOTIF_EVENTS.len(), 16);
         assert_eq!(NOTIF_EVENTS.iter().filter(|e| e.mandatory).count(), 3);
-        // Mandatory events are always enabled.
         assert!(
             NOTIF_EVENTS
                 .iter()

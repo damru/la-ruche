@@ -57,8 +57,6 @@ pub struct LegalDocumentHeader {
     pub fonds_travaux_derniere_cotisation: Option<Decimal>,
 }
 
-// ── Payloads (typst data boundary: pre-formatted strings only) ─────────────
-
 /// One `label | amount` row of a regulatory table.
 #[derive(Serialize)]
 struct LignePayload {
@@ -81,12 +79,10 @@ struct EtatDatePayload {
     app_name: &'static str,
     /// Edition date, `jj/mm/aaaa` (running footer).
     edited_at: String,
-    // Double header (shared letter frame from base.typ)
     issuer_heading: String,
     issuer_lines: Vec<String>,
     recipient_label: String,
     recipient_lines: Vec<String>,
-    // Letter body (shared letter frame from base.typ)
     objet: String,
     reference: Option<String>,
     salutation: String,
@@ -158,7 +154,6 @@ struct QuestionnairePayload {
     title: String,
     app_name: &'static str,
     edited_at: String,
-    // ── Page 1 : informations des parties ──
     acquereur: Option<String>,
     date_demande: String,
     office_notarial: String,
@@ -175,23 +170,19 @@ struct QuestionnairePayload {
     lots: String,
     mutation_onereuse: Option<bool>,
     date_mutation_envisagee: Option<String>,
-    // ── 1ère partie : sommes dues par le cédant ──
     part1: Vec<LignePayload>,
     part1_emprunts_tiers: Vec<LignePayload>,
     total_part1: String,
-    // ── 2ème partie : sommes dont le syndicat est débiteur ──
     part2: Vec<LignePayload>,
     total_part2: String,
     remb_solution1: Option<bool>,
     remb_solution2: Option<bool>,
     remb_montant: Option<String>,
-    // ── 3ème partie : sommes incombant à l'acquéreur ──
     part3: Vec<LignePayload>,
     /// label = date d'exigibilité, amount = montant (3 lignes, à remplir).
     part3_provisions_budget: Vec<LignePayload>,
     part3_provisions_hors_budget: Vec<LignePayload>,
     total_part3: String,
-    // ── Annexe à la 3ème partie ──
     actualisation_date: String,
     qp_budget: Vec<QuotePartPayload>,
     qp_hors_budget: Vec<QuotePartPayload>,
@@ -201,11 +192,9 @@ struct QuestionnairePayload {
     fonds_travaux_existe: bool,
     fonds_travaux_quote_part: String,
     fonds_travaux_derniere_cotisation: Option<String>,
-    // ── Événements après délivrance ──
     nouvelle_ag: Option<bool>,
     travaux_post: Vec<TravauxRowPayload>,
     commentaires_travaux: Option<String>,
-    // ── Sommes exigibles / certificat art. 20 ──
     date_signature: Option<String>,
     sommes_exigibles: Vec<LignePayload>,
     montant_lots_mutation: String,
@@ -215,7 +204,6 @@ struct QuestionnairePayload {
     copro_a_jour: bool,
     somme_debitrice: String,
     date_certificat: Option<String>,
-    // ── A1 assurances ──
     assur_multirisque: Option<bool>,
     assur_reconstruction: Option<bool>,
     assur_valeur_neuf: Option<bool>,
@@ -227,7 +215,6 @@ struct QuestionnairePayload {
     assur_compagnie: Option<String>,
     assur_do_origine: Option<bool>,
     assur_do_travaux: Option<bool>,
-    // ── A2 règlement de copropriété / A3 AG / A4 syndic ──
     reglement_date: Option<String>,
     reglement_modifie: Option<bool>,
     reglement_sru: Option<bool>,
@@ -235,7 +222,6 @@ struct QuestionnairePayload {
     prochaine_ag: Option<String>,
     syndic_designation_date: Option<String>,
     syndic_pro: Option<bool>,
-    // ── A5 à A12 ──
     aful: Option<bool>,
     aful_detail: Option<String>,
     travaux_commentaires: Option<String>,
@@ -258,7 +244,6 @@ struct QuestionnairePayload {
     surelevation_clause: Option<bool>,
     immatriculation: Option<bool>,
     immatriculation_numero: Option<String>,
-    // ── B dossier technique et environnemental (toutes ancres) ──
     date_construction: Option<String>,
     carnet_entretien: Option<bool>,
     type_igh: Option<bool>,
@@ -291,8 +276,6 @@ struct QuestionnairePayload {
     opah: Option<bool>,
     icpe: Option<String>,
 }
-
-// ── Assembly ───────────────────────────────────────────────────────────────
 
 /// Residence + syndic + lot header lines, shared by both documents.
 fn base_header_lines(header: &LegalDocumentHeader) -> Vec<String> {
@@ -692,7 +675,6 @@ pub fn render_etat_date(
         .map(format_date)
         .unwrap_or_else(|| format_date(chrono::Utc::now().naive_utc().date()));
 
-    // ── Letter body (same frame as the logbook) ──
     let objet = format!("État daté — Lot n° {}", header.unit_number);
     let reference = header.requested_at.map(|d| {
         format!(
@@ -829,7 +811,6 @@ fn append_pdf_annex(pdf: &mut Vec<u8>, annex: &[u8]) -> Result<(), String> {
     let mut base = load(pdf)?;
     let annex_doc = load(annex)?;
 
-    // Copy every annex object into the base document under a fresh ID range.
     let offset = base.max_id + 1;
     let mut id_map: BTreeMap<ObjectId, ObjectId> = BTreeMap::new();
     for (&(num, generation), obj) in &annex_doc.objects {
@@ -839,7 +820,6 @@ fn append_pdf_annex(pdf: &mut Vec<u8>, annex: &[u8]) -> Result<(), String> {
     }
     base.max_id = offset + annex_doc.max_id;
 
-    // Rewrite all references inside the copied objects.
     let copied: Vec<ObjectId> = id_map.values().copied().collect();
     for new_id in copied {
         if let Some(obj) = base.objects.get_mut(&new_id) {
@@ -847,7 +827,6 @@ fn append_pdf_annex(pdf: &mut Vec<u8>, annex: &[u8]) -> Result<(), String> {
         }
     }
 
-    // Append the annex pages to the base page tree.
     let annex_pages: Vec<ObjectId> = annex_doc
         .get_pages()
         .values()
@@ -892,7 +871,6 @@ fn append_pdf_annex(pdf: &mut Vec<u8>, annex: &[u8]) -> Result<(), String> {
         .unwrap_or(0)
         + annex_pages.len() as i64;
     pages_dict.set("Count", Object::Integer(count));
-    // Point each annex page's /Parent at the base page tree.
     for page_id in &annex_pages {
         if let Some(page) = base
             .objects
@@ -1062,8 +1040,6 @@ mod tests {
     fn render_etat_date_appends_questionnaire_annex() {
         let snapshot = crate::domain::etat_date::assemble(inputs(Decimal::new(150000, 2)));
         let h = header();
-        // The merged document must parse and contain the typst-rendered
-        // questionnaire pages in addition to the état daté body alone.
         let body = crate::domain::pdf_template::compile_template(
             "etat_date",
             &EtatDatePayload {

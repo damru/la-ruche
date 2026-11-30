@@ -1,11 +1,5 @@
 <script setup lang="ts">
-// Organism — AuthBrandPanel
-// Shared editorial left panel used by LoginView and OnboardingView.
-// Accepts text via props (i18n keys resolved by the parent).
-
-
 type StepStatus = 'done' | 'active' | 'future'
-
 withDefaults(defineProps<{
   eyebrow: string
   title: string
@@ -15,22 +9,18 @@ withDefaults(defineProps<{
   steps: () => [],
 })
 </script>
-
 <template>
   <div
     class="auth-brand"
     aria-hidden="true"
   >
     <div class="auth-brand__inner">
-      <!-- Logo -->
       <div class="auth-brand__logo">
         <div class="auth-brand__logo-mark">
           <CLogoMark />
         </div>
         <span class="auth-brand__name">La Ruche</span>
       </div>
-
-      <!-- Contenu éditorial -->
       <div class="auth-brand__content">
         <p class="auth-brand__eyebrow">
           {{ eyebrow }}
@@ -42,8 +32,6 @@ withDefaults(defineProps<{
           {{ sub }}
         </p>
       </div>
-
-      <!-- Étapes (optionnel — onboarding only) -->
       <div
         v-if="steps.length"
         class="auth-brand__steps"
@@ -69,10 +57,7 @@ withDefaults(defineProps<{
           <span>{{ step.label }}</span>
         </div>
       </div>
-
       <div class="auth-brand__spacer"></div>
-
-      <!-- Pied de page légal -->
       <div class="auth-brand__footer">
         <p class="auth-brand__legal">
           Logiciel libre — <a
@@ -85,7 +70,6 @@ withDefaults(defineProps<{
     </div>
   </div>
 </template>
-
 <style scoped>
 .auth-brand {
   background: var(--gradient-brand);
@@ -97,21 +81,17 @@ withDefaults(defineProps<{
   height: 100dvh;
   overflow: hidden;
 }
-
 .auth-brand__inner {
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
   height: 100%;
 }
-
-/* ── Logo ─────────────────────────────────────────────────────── */
 .auth-brand__logo {
   display: flex;
   align-items: center;
   gap: var(--space-3);
 }
-
 .auth-brand__logo-mark {
   width: 40px;
   height: 40px;
@@ -122,7 +102,6 @@ withDefaults(defineProps<{
   flex-shrink: 0;
 }
 .auth-brand__logo-mark svg { width: 40px; height: 40px; }
-
 .auth-brand__name {
   font-family: var(--font-display);
   font-size: 20px;
@@ -130,8 +109,6 @@ withDefaults(defineProps<{
   color: oklch(1.000 0.0000 0.00);
   letter-spacing: -0.01em;
 }
-
-/* ── Contenu ──────────────────────────────────────────────────── */
 .auth-brand__eyebrow {
   font-size: 11px;
   font-weight: 600;
@@ -140,7 +117,6 @@ withDefaults(defineProps<{
   color: oklch(1.000 0.0000 0.00 / 0.65);
   margin-bottom: var(--space-2);
 }
-
 .auth-brand__title {
   font-family: var(--font-display);
   font-size: clamp(26px, 2.8vw, 42px);
@@ -150,20 +126,16 @@ withDefaults(defineProps<{
   letter-spacing: -0.03em;
   margin-bottom: var(--space-3);
 }
-
 .auth-brand__sub {
   font-size: var(--text-md);
   color: oklch(1.000 0.0000 0.00 / 0.78);
   line-height: 1.6;
 }
-
-/* ── Steps ──────────────────────────────────────────────────── */
 .auth-brand__steps {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
-
 .auth-brand__step {
   display: flex;
   align-items: center;
@@ -176,7 +148,6 @@ withDefaults(defineProps<{
 .auth-brand__step--active { color: oklch(1.000 0.0000 0.00); }
 .auth-brand__step--done   { color: oklch(1.000 0.0000 0.00 / 0.85); }
 .auth-brand__step--future { opacity: 0.35; }
-
 .auth-brand__step-num {
   width: 26px;
   height: 26px;
@@ -196,13 +167,10 @@ withDefaults(defineProps<{
   color: oklch(0.503 0.2154 287.24);
 }
 .auth-brand__step-num svg { width: 13px; height: 13px; }
-
-/* ── Footer ───────────────────────────────────────────────────── */
 .auth-brand__spacer { flex: 1; }
-.auth-brand__footer { /* bottom pin via spacer */ }
+.auth-brand__footer { }
 .auth-brand__legal { font-size: 11px; color: oklch(1.000 0.0000 0.00 / 0.5); }
 .auth-brand__legal a { color: oklch(1.000 0.0000 0.00 / 0.75); text-decoration: underline; }
-
 @media (max-width: 899px) {
   .auth-brand {
     position: relative;
@@ -211,35 +179,28 @@ withDefaults(defineProps<{
     padding: var(--space-5) var(--space-4) var(--space-4);
     overflow: visible;
   }
-
   .auth-brand__inner {
     gap: var(--space-4);
     height: auto;
   }
-
   .auth-brand__logo {
     gap: var(--space-2);
   }
-
   .auth-brand__logo-mark,
   .auth-brand__logo-mark svg {
     width: 32px;
     height: 32px;
   }
-
   .auth-brand__name {
     font-size: 18px;
   }
-
   .auth-brand__eyebrow {
     margin-bottom: var(--space-1);
   }
-
   .auth-brand__title {
     font-size: clamp(22px, 7vw, 28px);
     margin-bottom: var(--space-2);
   }
-
   .auth-brand__sub {
     font-size: 13px;
     line-height: 1.45;
@@ -248,7 +209,6 @@ withDefaults(defineProps<{
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
-
   .auth-brand__steps,
   .auth-brand__spacer,
   .auth-brand__footer {

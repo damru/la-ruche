@@ -12,8 +12,6 @@
 
 use crate::domain::{AuthUser, Role};
 
-// ── General Meeting (AG) ──────────────────────────────────────────────────────
-
 /// Anyone authenticated may view AG data (list, get, results, attendance).
 pub fn can_view_gm(user: &AuthUser) -> bool {
     !user.roles.is_empty()
@@ -40,8 +38,6 @@ pub fn can_manage_gm(user: &AuthUser) -> bool {
     user.has_role(&Role::Manager)
 }
 
-// ── Consultation ──────────────────────────────────────────────────────────────
-
 /// Anyone authenticated may view consultations (list, get, results).
 pub fn can_view_consultation(user: &AuthUser) -> bool {
     !user.roles.is_empty()
@@ -64,8 +60,6 @@ pub fn can_initiate_consultation(user: &AuthUser) -> bool {
     !user.roles.is_empty()
 }
 
-// ── Budget ────────────────────────────────────────────────────────────────────
-
 /// Co-owners and tenants may view budgets (approved ones only for non-managers).
 pub fn can_view_budget(user: &AuthUser) -> bool {
     !user.roles.is_empty()
@@ -81,8 +75,6 @@ pub fn can_administer_budget(user: &AuthUser) -> bool {
     user.has_role(&Role::Manager)
 }
 
-// ── Task ──────────────────────────────────────────────────────────────────────
-
 /// Co-owners and tenants may view tasks; managers and board members may manage them.
 pub fn can_view_task(user: &AuthUser) -> bool {
     !user.roles.is_empty()
@@ -91,8 +83,6 @@ pub fn can_view_task(user: &AuthUser) -> bool {
 pub fn can_manage_task(user: &AuthUser) -> bool {
     user.has_role(&Role::Manager) || user.has_role(&Role::BoardMember)
 }
-
-// ── Contract ──────────────────────────────────────────────────────────────────
 
 pub fn can_view_contract(user: &AuthUser) -> bool {
     user.has_role(&Role::Manager) || user.has_role(&Role::BoardMember)
@@ -106,8 +96,6 @@ pub fn can_administer_contract(user: &AuthUser) -> bool {
     user.has_role(&Role::Manager)
 }
 
-// ── Document ──────────────────────────────────────────────────────────────────
-
 /// Anyone authenticated may view documents they are allowed to see
 /// (filtered by `visible_to_roles` at the DB layer).
 pub fn can_view_document(user: &AuthUser) -> bool {
@@ -117,8 +105,6 @@ pub fn can_view_document(user: &AuthUser) -> bool {
 pub fn can_manage_document(user: &AuthUser) -> bool {
     user.has_role(&Role::Manager) || user.has_role(&Role::BoardMember)
 }
-
-// ── Logbook ───────────────────────────────────────────────────────────────────
 
 /// Managers, board members and co-owners may view the logbook (list, summary,
 /// get, export). Tenants are excluded — the logbook is a regulatory record
@@ -133,8 +119,6 @@ pub fn can_manage_logbook(user: &AuthUser) -> bool {
     user.has_role(&Role::Manager) || user.has_role(&Role::BoardMember)
 }
 
-// ── Report ────────────────────────────────────────────────────────────────────
-
 pub fn can_view_report(user: &AuthUser) -> bool {
     !user.roles.is_empty()
 }
@@ -142,8 +126,6 @@ pub fn can_view_report(user: &AuthUser) -> bool {
 pub fn can_manage_report(user: &AuthUser) -> bool {
     user.has_role(&Role::Manager) || user.has_role(&Role::BoardMember)
 }
-
-// ── Claim ─────────────────────────────────────────────────────────────────────
 
 pub fn can_view_claim(user: &AuthUser) -> bool {
     !user.roles.is_empty()
@@ -153,8 +135,6 @@ pub fn can_manage_claim(user: &AuthUser) -> bool {
     user.has_role(&Role::Manager) || user.has_role(&Role::BoardMember)
 }
 
-// ── Unit ──────────────────────────────────────────────────────────────────────
-
 pub fn can_view_unit(user: &AuthUser) -> bool {
     !user.roles.is_empty()
 }
@@ -162,8 +142,6 @@ pub fn can_view_unit(user: &AuthUser) -> bool {
 pub fn can_manage_unit(user: &AuthUser) -> bool {
     user.has_role(&Role::Manager)
 }
-
-// ── User ──────────────────────────────────────────────────────────────────────
 
 pub fn can_view_users(user: &AuthUser) -> bool {
     user.has_role(&Role::Manager) || user.has_role(&Role::BoardMember)
@@ -173,8 +151,6 @@ pub fn can_manage_users(user: &AuthUser) -> bool {
     user.has_role(&Role::Manager)
 }
 
-// ── Accounting / Works fund ───────────────────────────────────────────────────
-
 pub fn can_view_accounting(user: &AuthUser) -> bool {
     user.has_role(&Role::Manager) || user.has_role(&Role::BoardMember)
 }
@@ -182,8 +158,6 @@ pub fn can_view_accounting(user: &AuthUser) -> bool {
 pub fn can_manage_accounting(user: &AuthUser) -> bool {
     user.has_role(&Role::Manager)
 }
-
-// ── Calendar ──────────────────────────────────────────────────────────────────
 
 pub fn can_view_calendar(user: &AuthUser) -> bool {
     !user.roles.is_empty()
@@ -193,8 +167,6 @@ pub fn can_manage_calendar(user: &AuthUser) -> bool {
     user.has_role(&Role::Manager) || user.has_role(&Role::BoardMember)
 }
 
-// ── État daté ─────────────────────────────────────────────────────────────────
-
 pub fn can_view_etat_date(user: &AuthUser) -> bool {
     !user.roles.is_empty()
 }
@@ -202,8 +174,6 @@ pub fn can_view_etat_date(user: &AuthUser) -> bool {
 pub fn can_manage_etat_date(user: &AuthUser) -> bool {
     user.has_role(&Role::Manager)
 }
-
-// ── Judicial proceedings ──────────────────────────────────────────────────────
 
 pub fn can_view_judicial(user: &AuthUser) -> bool {
     !user.roles.is_empty()
@@ -213,8 +183,6 @@ pub fn can_manage_judicial(user: &AuthUser) -> bool {
     user.has_role(&Role::Manager)
 }
 
-// ── Governance ────────────────────────────────────────────────────────────────
-
 pub fn can_view_governance(user: &AuthUser) -> bool {
     !user.roles.is_empty()
 }
@@ -223,13 +191,9 @@ pub fn can_manage_governance(user: &AuthUser) -> bool {
     user.has_role(&Role::Manager)
 }
 
-// ── Contractor (vendor-facing) ────────────────────────────────────────────────
-
 pub fn can_manage_contractor(user: &AuthUser) -> bool {
     user.has_role(&Role::Manager) || user.has_role(&Role::BoardMember)
 }
-
-// ── Tests ─────────────────────────────────────────────────────────────────────
 
 #[cfg(test)]
 mod tests {
@@ -243,8 +207,6 @@ mod tests {
             roles: roles.to_vec(),
         }
     }
-
-    // ── GM ──
 
     #[test]
     fn can_vote_gm_only_co_owner() {
@@ -275,8 +237,6 @@ mod tests {
         assert!(!can_manage_gm(&user_with(&[Role::Tenant])));
     }
 
-    // ── Consultation ──
-
     #[test]
     fn can_vote_consultation_co_owner_and_tenant() {
         assert!(can_vote_consultation(&user_with(&[Role::CoOwner])));
@@ -301,8 +261,6 @@ mod tests {
         assert!(!can_manage_consultation(&user_with(&[Role::Tenant])));
     }
 
-    // ── Budget ──
-
     #[test]
     fn can_manage_budget_manager_and_board_member() {
         assert!(can_manage_budget(&user_with(&[Role::Manager])));
@@ -317,16 +275,12 @@ mod tests {
         assert!(!can_administer_budget(&user_with(&[Role::BoardMember])));
     }
 
-    // ── Document ──
-
     #[test]
     fn can_manage_document_manager_and_board_member() {
         assert!(can_manage_document(&user_with(&[Role::Manager])));
         assert!(can_manage_document(&user_with(&[Role::BoardMember])));
         assert!(!can_manage_document(&user_with(&[Role::CoOwner])));
     }
-
-    // ── Logbook ──
 
     #[test]
     fn can_view_logbook_excludes_tenant() {
@@ -338,7 +292,6 @@ mod tests {
 
     #[test]
     fn can_view_logbook_multi_role_tenant_plus_co_owner() {
-        // A user who is both tenant and co-owner can view (co-owner role wins).
         assert!(can_view_logbook(&user_with(&[Role::Tenant, Role::CoOwner])));
     }
 

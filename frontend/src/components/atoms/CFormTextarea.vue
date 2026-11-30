@@ -2,7 +2,6 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useFieldValidation } from '@/composables/useFieldValidation'
-
 const props = withDefaults(defineProps<{
   modelValue?: string
   label?: string
@@ -26,12 +25,10 @@ const props = withDefaults(defineProps<{
   rows: 4,
   id: undefined,
 })
-
 const emit = defineEmits<{
   'update:modelValue': [value: string]
   'blur': [event: FocusEvent]
 }>()
-
 const { t } = useI18n()
 const inputId = props.id ?? `c-textarea-${Math.random().toString(36).slice(2, 7)}`
 const textareaRef = ref<HTMLTextAreaElement | null>(null)
@@ -49,18 +46,15 @@ const { displayError, onFieldBlur, onFieldInput } = useFieldValidation({
     () => props.readonly,
   ],
 })
-
 function handleInput(event: Event) {
   emit('update:modelValue', (event.target as HTMLTextAreaElement).value)
   onFieldInput()
 }
-
 function handleBlur(event: FocusEvent) {
   onFieldBlur()
   emit('blur', event)
 }
 </script>
-
 <template>
   <div class="c-field">
     <label
@@ -74,13 +68,11 @@ function handleBlur(event: FocusEvent) {
         class="c-field__required"
       >*</span>
     </label>
-
     <span
       v-if="readonly"
       :id="inputId"
       class="c-field__readonly"
     >{{ modelValue }}</span>
-
     <textarea
       v-else
       :id="inputId"
@@ -96,7 +88,6 @@ function handleBlur(event: FocusEvent) {
       @input="handleInput"
       @blur="handleBlur"
     ></textarea>
-
     <CFormFieldProxyFeedback
       :readonly="readonly"
       :show-proxy="false"
@@ -108,11 +99,9 @@ function handleBlur(event: FocusEvent) {
     />
   </div>
 </template>
-
 <style scoped>
 .c-field { display: flex; flex-direction: column; gap: var(--space-1); }
 .c-field__required { color: var(--color-error); margin-left: 2px; }
-
 .c-field__textarea {
   padding: var(--space-3) var(--space-4);
   background: var(--color-surface-container);
@@ -135,7 +124,6 @@ function handleBlur(event: FocusEvent) {
 }
 .c-field__textarea--error { box-shadow: var(--shadow-error-ring); }
 .c-field__textarea:disabled { opacity: 0.5; cursor: not-allowed; }
-
 .c-field__readonly {
   display: block;
   padding: var(--space-3) var(--space-4);

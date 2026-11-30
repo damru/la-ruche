@@ -9,28 +9,23 @@ import { useFormFeedback } from '@/composables/useFormFeedback'
 import { useAutoClose } from '@/composables/useAutoClose'
 import type { User } from '@/types/domain'
 import { useUiStore } from '@/stores/ui'
-
 const props = defineProps<{
   open: boolean
   user: User | null
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'revoked': []
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const revokeFeedback = useFormFeedback()
 const revokingInvite = ref(false)
 const { schedule: scheduleRevokeClose, forceExpire: forceRevokeClose } = useAutoClose()
-
 watch(() => props.open, (open) => {
   if (!open) { forceRevokeClose(); return }
   revokeFeedback.reset()
 })
-
 async function confirmRevokeInvite() {
   if (revokeFeedback.status.value === 'success') { forceRevokeClose(); return }
   if (!props.user?.invite_token_id) return
@@ -48,7 +43,6 @@ async function confirmRevokeInvite() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"

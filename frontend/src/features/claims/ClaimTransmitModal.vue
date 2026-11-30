@@ -8,22 +8,18 @@ import { useAutoClose } from '@/composables/useAutoClose'
 import type { Claim } from '@/types/domain'
 import { CLAIM_STATUS_IN_PROGRESS } from '@/utils/constants'
 import { useUiStore } from '@/stores/ui'
-
 const props = defineProps<{
   open: boolean
   claim: Claim | null
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'transmitted': []
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
-
 type ClaimUpdatePayload = {
   title: string
   description?: string | null
@@ -36,11 +32,9 @@ type ClaimUpdatePayload = {
   reimbursement_date?: string | null
   reimbursement_amount?: string | null
 }
-
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10)
 }
-
 function buildClaimUpdatePayload(claim: Claim, overrides: Partial<ClaimUpdatePayload>): ClaimUpdatePayload {
   return {
     title: claim.title,
@@ -56,32 +50,26 @@ function buildClaimUpdatePayload(claim: Claim, overrides: Partial<ClaimUpdatePay
     ...overrides,
   }
 }
-
 const transmittingClaim = ref(false)
 const form = ref({ transmitted_at: todayIso() })
-
 watch(() => props.open, (open) => {
   if (!open) { forceClose(); return }
   if (!props.claim) return
   form.value = { transmitted_at: props.claim.transmitted_at ?? todayIso() }
   feedback.reset()
 })
-
 async function handleSubmit() {
   if (feedback.status.value === 'success') {
     forceClose()
     return
   }
-
   if (!props.claim) return
   if (!form.value.transmitted_at) {
     feedback.setError(t('claims.transmittedAtRequired'))
     return
   }
-
   transmittingClaim.value = true
   feedback.reset()
-
   try {
     await claimsApi.update(
       props.claim.id,
@@ -90,7 +78,6 @@ async function handleSubmit() {
         transmitted_at: form.value.transmitted_at,
       }),
     )
-
     feedback.setSuccess(t('claims.transmitSuccess'))
     emit('transmitted')
     scheduleClose(() => { emit('update:open', false) })
@@ -101,7 +88,6 @@ async function handleSubmit() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"
@@ -121,7 +107,6 @@ async function handleSubmit() {
         :hint="t('claims.fields.transmittedAtHint')"
       />
     </CForm>
-
     <template #footer>
       <CFormActions
         :status="feedback.status.value"

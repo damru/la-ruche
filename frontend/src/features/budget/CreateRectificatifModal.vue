@@ -9,28 +9,23 @@ import { budgetApi } from '@/api'
 import { useFormFeedback } from '@/composables/useFormFeedback'
 import { useAutoClose } from '@/composables/useAutoClose'
 import { toErrorMessage } from '@/composables/usePageLoader'
-
 const props = defineProps<{
   open: boolean
   budgetId: string
   fiscalYear: number
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'created': [id: string]
 }>()
-
 const { t } = useI18n()
 const feedback = useFormFeedback()
 const { forceExpire: forceClose } = useAutoClose()
 const saving = ref(false)
-
 watch(() => props.open, (open) => {
   if (!open) { forceClose(); return }
   feedback.reset()
 })
-
 async function handleSubmit() {
   saving.value = true
   feedback.reset()
@@ -45,7 +40,6 @@ async function handleSubmit() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"

@@ -19,55 +19,42 @@ import type { Contractor, Document, Task, TaskPriority, TaskStatus } from '@/typ
 import { ASSIGNABLE_TASK_STATUSES, DEFAULT_TASK_PRIORITY, TASK_PRIORITIES, TASK_STATUS_IN_PROGRESS, TASK_STATUS_OPEN } from '@/utils/constants'
 import { MANAGER_ROLES } from '@/utils/roles'
 import { useUiStore } from '@/stores/ui'
-
 const props = defineProps<{
   open: boolean
   task: Task | null
   contractors: Contractor[]
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'saved': []
   'delete': [task: Task]
   'document-detached': [taskId: string, documentId: string]
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const saving = ref(false)
 const uploadingDocuments = ref(false)
-
 const TASK_MODAL_ERROR_CLOSE_DELAY_MS = 2200
-
-// ── Assignment mode ──────────────────────────────────────────────
 const assignMode = ref<'none' | 'self' | 'contractor'>('none')
-
-// ── Contractor autocomplete ──────────────────────────────────────
 const contractorSearch = ref('')
 const contractorSuggestions = ref<Contractor[]>([])
 const showSuggestions = ref(false)
 const selectedContractor = ref<Contractor | null>(null)
 const createSuggestedContractor = ref(false)
-
 function createDefaultContractorDraft() {
   return { name: '', email: '', phone: '' }
 }
 const contractorDraft = ref(createDefaultContractorDraft())
-
 function emptyStringToUndefined(value: string) {
   return value.trim() || undefined
 }
-
 function contractorDomainLabel(c: Contractor): string {
   if (!c.domains.length) return ''
   return c.domains.map(d => t(`contractors.domains.${d}`, d)).join(', ')
 }
-
 const MAX_SUGGESTIONS = 10
-
 function populateSuggestions(query: string) {
   const q = query.trim().toLowerCase()
   if (!q) {
@@ -79,24 +66,20 @@ function populateSuggestions(query: string) {
   }
   showSuggestions.value = contractorSuggestions.value.length > 0
 }
-
 const canSuggestContractorCreation = computed(() => (
   assignMode.value === 'contractor'
   && !selectedContractor.value
   && contractorSearch.value.trim().length > 0
   && contractorSuggestions.value.length === 0
 ))
-
 function onContractorInput() {
   selectedContractor.value = null
   createSuggestedContractor.value = false
   populateSuggestions(contractorSearch.value)
 }
-
 function onContractorFocus() {
   populateSuggestions(contractorSearch.value)
 }
-
 function selectContractorSuggestion(c: Contractor) {
   selectedContractor.value = c
   contractorSearch.value = c.name
@@ -104,7 +87,6 @@ function selectContractorSuggestion(c: Contractor) {
   contractorDraft.value = createDefaultContractorDraft()
   showSuggestions.value = false
 }
-
 function suggestContractorCreation() {
   createSuggestedContractor.value = true
   contractorDraft.value = {
@@ -114,11 +96,9 @@ function suggestContractorCreation() {
   }
   showSuggestions.value = false
 }
-
 function hideSuggestions() {
   window.setTimeout(() => { showSuggestions.value = false }, 100)
 }
-
 function clearContractor() {
   selectedContractor.value = null
   contractorSearch.value = ''
@@ -126,11 +106,9 @@ function clearContractor() {
   contractorDraft.value = createDefaultContractorDraft()
   showSuggestions.value = false
 }
-
 watch(assignMode, (newMode) => {
   if (newMode !== 'contractor') clearContractor()
 })
-
 async function resolveContractorSelection() {
   if (assignMode.value !== 'contractor') {
     return { contractorId: null, contractorName: null }
@@ -154,32 +132,24 @@ async function resolveContractorSelection() {
     contractorName: emptyStringToUndefined(contractorSearch.value) ?? null,
   }
 }
-
-// ── Form ─────────────────────────────────────────────────────────
 const defaultForm = () => ({
   title: '',
   description: '',
   priority: DEFAULT_TASK_PRIORITY,
 })
-
 const taskPriorityOptions = computed(() =>
   TASK_PRIORITIES.map(p => ({
     value: p,
     label: t(`tasks.priorities.${p}`),
   })),
 )
-
 const taskForm = ref(defaultForm())
-
-// ── Documents ─────────────────────────────────────────────────────
 const selectedDocuments = ref<File[]>([])
 const loadingFormDocuments = ref(false)
 const existingDocuments = ref<Document[]>([])
 const pendingDocument = ref<Document | null>(null)
 const documentActionFeedback = useFormFeedback()
 const documentActionLoading = ref(false)
-
-
 async function uploadDocument(taskId: string, file: File) {
   const extension = extractFileExtension(file.name)
   const mimeType = file.type || 'application/octet-stream'
@@ -195,7 +165,6 @@ async function uploadDocument(taskId: string, file: File) {
   })
   await tasksApi.attachDocument(taskId, document.data.id)
 }
-
 async function attachSelectedDocuments(taskId: string) {
   const failed: string[] = []
   for (const doc of selectedDocuments.value) {
@@ -207,7 +176,6 @@ async function attachSelectedDocuments(taskId: string) {
   }
   return failed
 }
-
 async function loadFormDocuments(taskId: string) {
   loadingFormDocuments.value = true
   documentActionFeedback.reset()
@@ -220,27 +188,22 @@ async function loadFormDocuments(taskId: string) {
     loadingFormDocuments.value = false
   }
 }
-
 async function downloadDocument(documentId: string) {
   try {
     const response = await documentsApi.getDownloadUrl(documentId)
     window.open(response.data.url, '_blank', 'noopener')
   } catch {
-    // download errors are non-critical in modal context
   }
 }
-
 function openDocumentActionModal(document: Document) {
   pendingDocument.value = document
   documentActionFeedback.reset()
 }
-
 function closeDocumentActionModal() {
   if (documentActionLoading.value) return
   pendingDocument.value = null
   documentActionFeedback.reset()
 }
-
 async function handleDocumentAction(deleteDocument: boolean) {
   if (!props.task || !pendingDocument.value) return
   documentActionLoading.value = true
@@ -266,8 +229,6 @@ async function handleDocumentAction(deleteDocument: boolean) {
     documentActionLoading.value = false
   }
 }
-
-// ── Open / reset ──────────────────────────────────────────────────
 watch(() => props.open, async (open) => {
   if (!open) { forceClose(); return }
   feedback.reset()
@@ -316,8 +277,6 @@ watch(() => props.open, async (open) => {
     assignMode.value = 'none'
   }
 })
-
-// ── Save ──────────────────────────────────────────────────────────
 async function handleSubmit() {
   if (feedback.status.value === 'success') { forceClose(); return }
   if (!taskForm.value.title.trim()) return
@@ -326,7 +285,6 @@ async function handleSubmit() {
   try {
     const { contractorId, contractorName } = await resolveContractorSelection()
     let taskId: string
-
     if (props.task) {
       let statusPatch: TaskStatus | undefined
       if (assignMode.value === 'self') {
@@ -353,12 +311,10 @@ async function handleSubmit() {
       })
       taskId = response.data.id
     }
-
     if (selectedDocuments.value.length > 0) {
       uploadingDocuments.value = true
       const failed = await attachSelectedDocuments(taskId)
       uploadingDocuments.value = false
-
       if (failed.length > 0) {
         feedback.setError(`${t('tasks.documentUploadError')}: ${failed.join(', ')}`)
         if (props.task) {
@@ -373,7 +329,6 @@ async function handleSubmit() {
         return
       }
     }
-
     feedback.setSuccess(t('common.saved'))
     emit('saved')
     scheduleClose(() => { emit('update:open', false) })
@@ -385,7 +340,6 @@ async function handleSubmit() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"
@@ -444,7 +398,6 @@ async function handleSubmit() {
           :hint="task ? t('claims.editDocumentHint') : t('tasks.documentHint')"
           :remove-label="t('common.remove')"
         />
-
         <div
           v-if="task"
           class="task-existing-documents"
@@ -469,7 +422,6 @@ async function handleSubmit() {
           />
         </div>
       </div>
-      <!-- Assignment mode: radio (visible for new tasks, open tasks, and in_progress tasks) -->
       <div
         v-if="!task || (ASSIGNABLE_TASK_STATUSES as readonly string[]).includes(task.status)"
         class="flex flex-col gap-1"
@@ -502,8 +454,6 @@ async function handleSubmit() {
           </label>
         </div>
       </div>
-
-      <!-- Contractor assignment with autocomplete (only when assignMode === 'contractor') -->
       <div
         v-if="assignMode === 'contractor'"
         class="flex flex-col gap-1 contractor-autocomplete"
@@ -592,7 +542,6 @@ async function handleSubmit() {
       </CFormActions>
     </template>
   </CModal>
-
   <CDocumentLinkActionModal
     :open="!!pendingDocument"
     :title="t('tasks.documentsDetachTitle')"
@@ -606,7 +555,6 @@ async function handleSubmit() {
     @unlink-and-delete="handleDocumentAction(true)"
   />
 </template>
-
 <style scoped>
 .assignment-options {
   display: flex;
@@ -614,9 +562,7 @@ async function handleSubmit() {
   gap: var(--space-2);
   padding: var(--space-2) 0;
 }
-
 .contractor-autocomplete { position: relative; }
-
 .autocomplete-list {
   position: absolute;
   top: 100%;
@@ -633,7 +579,6 @@ async function handleSubmit() {
   max-height: 200px;
   overflow-y: auto;
 }
-
 .autocomplete-item {
   display: flex;
   align-items: baseline;
@@ -643,7 +588,6 @@ async function handleSubmit() {
   cursor: pointer;
   font-size: var(--text-sm);
 }
-
 .autocomplete-item:hover { background: var(--color-surface-container); }
 .autocomplete-name { font-weight: var(--fw-medium); }
 .autocomplete-meta { font-size: var(--text-xs); color: var(--color-on-surface-variant); }
@@ -651,7 +595,6 @@ async function handleSubmit() {
   align-items: flex-start;
   flex-direction: column;
 }
-
 .contractor-clear {
   background: none;
   border: none;
@@ -663,12 +606,10 @@ async function handleSubmit() {
   min-height: unset;
   min-width: unset;
 }
-
 .contractor-create-box {
   padding: var(--space-3);
   border: 1px dashed var(--color-outline);
   border-radius: var(--radius-xl);
   background: var(--color-surface-container-lowest);
 }
-
 </style>

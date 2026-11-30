@@ -178,8 +178,9 @@ cargo sqlx prepare                 # regenerate .sqlx/ (needs DATABASE_URL, not 
 
 ## Language
 
-- **Code + comments** → English only. This applies to all literal values (enum values, constants, string literals), variable names, function names, and all comments (inline, doc, module-level). No French in code — not even in comments or string literals.
-- **No epic/story/ticket references in code comments** (no `EP-XXX-SYY`, no story IDs) — those belong in `docs/EPICS.md`, specs, and commit messages only.
+- **Code language** — English identifiers, English doc comments. French only in docs and in user-facing strings resolved through i18n. The rule lives in the `code-language` skill; do not restate it here.
+- **Comments** — a comment documents an item, or does not exist. Complex code is extracted into a named function whose doc comment carries the reason; a `//` describing the next lines is a failed extraction, not a missing explanation.
+- **Enforced by `scripts/lint_sources.py`**, run as the `Lint — source rules` CI job. The rules table is the source of truth for what passes; `scripts/strip_comments.py` removes what the comment rules refuse, `scripts/review_stripped.py` lists the removals that sat above a dense block so the extraction debt is visible.
 - **Docs** (PRD, DESIGN, ARCHITECTURE, ADR, DDR) → French. Code identifiers stay English inside docs.
 - **User-facing strings** (i18n labels, PDF content, error messages shown to users) → French, via i18n keys or dedicated label functions. Never hardcode French display text in code logic.
 

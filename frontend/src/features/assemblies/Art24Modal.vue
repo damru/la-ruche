@@ -7,28 +7,23 @@ import { useAutoClose } from '@/composables/useAutoClose'
 import { toErrorMessage } from '@/composables/usePageLoader'
 import type { Resolution } from '@/types/domain'
 import { VOTE_TYPE_SIMPLE_MAJORITY } from '@/utils/constants'
-
 const props = defineProps<{
   open: boolean
   meetingId: string
   resolution: Resolution | null
   nextNumber: number
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'created': []
 }>()
-
 const { t } = useI18n()
 const art24Feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const savingArt24 = ref(false)
-
 watch(() => props.open, (open) => {
   if (!open) forceClose()
 })
-
 async function confirmArt24Resolution() {
   if (!props.resolution) return
   savingArt24.value = true
@@ -52,7 +47,6 @@ async function confirmArt24Resolution() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"

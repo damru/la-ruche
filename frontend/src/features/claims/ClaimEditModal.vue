@@ -12,26 +12,22 @@ import type { Claim, ClaimType, Document, Unit } from '@/types/domain'
 import { CLAIM_TYPES, CLAIM_TYPE_NATURAL_DISASTER, DEFAULT_CLAIM_TYPE } from '@/utils/constants'
 import { ROLES } from '@/utils/roles'
 import { useUiStore } from '@/stores/ui'
-
 const props = defineProps<{
   open: boolean
   claim: Claim | null
   units: Unit[]
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'updated': []
   'delete-requested': []
   'document-count-changed': [claimId: string, delta: number]
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const feedback = useFormFeedback()
 const documentActionFeedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
-
 type ClaimEditorForm = {
   title: string
   description: string
@@ -40,7 +36,6 @@ type ClaimEditorForm = {
   published_at: string
   unit_id: string
 }
-
 type ClaimUpdatePayload = {
   title: string
   description?: string | null
@@ -53,7 +48,6 @@ type ClaimUpdatePayload = {
   reimbursement_date?: string | null
   reimbursement_amount?: string | null
 }
-
 function defaultForm(): ClaimEditorForm {
   return {
     title: '',
@@ -64,7 +58,6 @@ function defaultForm(): ClaimEditorForm {
     unit_id: '',
   }
 }
-
 function formFromClaim(claim: Claim): ClaimEditorForm {
   return {
     title: claim.title,
@@ -75,7 +68,6 @@ function formFromClaim(claim: Claim): ClaimEditorForm {
     unit_id: claim.unit_id ?? '',
   }
 }
-
 const editingClaim = ref(false)
 const uploadingEditDocuments = ref(false)
 const form = ref<ClaimEditorForm>(defaultForm())
@@ -84,11 +76,9 @@ const loadingEditDocuments = ref(false)
 const selectedEditDocuments = ref<File[]>([])
 const detachingDocumentId = ref<string | null>(null)
 const pendingDocumentAction = ref<Document | null>(null)
-
 const claimTypeOptions = computed(() =>
   CLAIM_TYPES.map(type => ({ value: type, label: t(`claims.types.${type}`) })),
 )
-
 const unitOptions = computed(() => [
   { value: '', label: t('claims.commonAreas') },
   ...props.units.map(unit => ({
@@ -96,7 +86,6 @@ const unitOptions = computed(() => [
     label: t('claims.unitLabel', { number: unit.unit_number }),
   })),
 ])
-
 watch(() => props.open, async (open) => {
   if (!open) { forceClose(); return }
   if (!props.claim) return
@@ -106,12 +95,10 @@ watch(() => props.open, async (open) => {
   feedback.reset()
   await loadEditDocuments(props.claim.id)
 })
-
 function normalizePublishedAt(claimType: ClaimType, publishedAt: string): string | null {
   if (claimType !== CLAIM_TYPE_NATURAL_DISASTER) return null
   return publishedAt || null
 }
-
 function buildClaimUpdatePayload(claim: Claim, overrides: Partial<ClaimUpdatePayload>): ClaimUpdatePayload {
   return {
     title: claim.title,
@@ -127,7 +114,6 @@ function buildClaimUpdatePayload(claim: Claim, overrides: Partial<ClaimUpdatePay
     ...overrides,
   }
 }
-
 async function loadEditDocuments(claimId: string) {
   loadingEditDocuments.value = true
   try {
@@ -139,7 +125,6 @@ async function loadEditDocuments(claimId: string) {
     loadingEditDocuments.value = false
   }
 }
-
 async function downloadClaimDocument(documentId: string) {
   try {
     const response = await documentsApi.getDownloadUrl(documentId)
@@ -148,23 +133,18 @@ async function downloadClaimDocument(documentId: string) {
     feedback.setError(toErrorMessage(err, t('common.error')))
   }
 }
-
 function openDocumentActionModal(document: Document) {
   pendingDocumentAction.value = document
   documentActionFeedback.reset()
 }
-
 function closeDocumentActionModal() {
   if (detachingDocumentId.value) return
   pendingDocumentAction.value = null
   documentActionFeedback.reset()
 }
-
 async function handleDocumentAction(deleteDocument: boolean) {
   if (!props.claim || !pendingDocumentAction.value) return
-
   detachingDocumentId.value = pendingDocumentAction.value.id
-
   try {
     if (deleteDocument) {
       await documentsApi.delete(pendingDocumentAction.value.id)
@@ -182,7 +162,6 @@ async function handleDocumentAction(deleteDocument: boolean) {
     detachingDocumentId.value = null
   }
 }
-
 async function uploadDocument(claimId: string, file: File): Promise<void> {
   const extension = extractFileExtension(file.name)
   const mimeType = file.type || 'application/octet-stream'
@@ -199,7 +178,6 @@ async function uploadDocument(claimId: string, file: File): Promise<void> {
   })
   await claimsApi.attachDocument(claimId, documentResponse.data.id)
 }
-
 async function attachSelectedDocuments(claimId: string, documents: File[]): Promise<string[]> {
   const failed: string[] = []
   for (const document of documents) {
@@ -211,18 +189,14 @@ async function attachSelectedDocuments(claimId: string, documents: File[]): Prom
   }
   return failed
 }
-
 async function handleSubmit() {
   if (feedback.status.value === 'success') {
     forceClose()
     return
   }
-
   if (!props.claim) return
-
   editingClaim.value = true
   feedback.reset()
-
   try {
     await claimsApi.update(
       props.claim.id,
@@ -235,12 +209,10 @@ async function handleSubmit() {
         unit_id: form.value.unit_id || null,
       }),
     )
-
     if (selectedEditDocuments.value.length > 0) {
       uploadingEditDocuments.value = true
       const failed = await attachSelectedDocuments(props.claim.id, selectedEditDocuments.value)
       uploadingEditDocuments.value = false
-
       if (failed.length > 0) {
         feedback.setError(`${t('claims.documentUploadError')}: ${failed.join(', ')}`)
         setTimeout(() => {
@@ -250,7 +222,6 @@ async function handleSubmit() {
         return
       }
     }
-
     feedback.setSuccess(t('claims.updateSuccess'))
     emit('updated')
     scheduleClose(() => { emit('update:open', false) })
@@ -262,7 +233,6 @@ async function handleSubmit() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"
@@ -284,7 +254,6 @@ async function handleSubmit() {
         :label="t('claims.fields.claimType')"
         :options="claimTypeOptions"
       />
-
       <div class="form-row">
         <CFormInput
           v-model="form.declared_at"
@@ -301,7 +270,6 @@ async function handleSubmit() {
           :hint="t('claims.fields.publishedAtHint')"
         />
       </div>
-
       <CFormSelect
         v-model="form.unit_id"
         :label="t('claims.fields.unit')"
@@ -312,7 +280,6 @@ async function handleSubmit() {
         :label="t('common.description')"
         :rows="3"
       />
-
       <div class="flex flex-col gap-1">
         <label class="text-sm font-medium text-on-surface-variant">{{ t('common.attachments') }}</label>
         <CFileDropzone
@@ -320,7 +287,6 @@ async function handleSubmit() {
           :hint="t('claims.editDocumentHint')"
           :remove-label="t('common.remove')"
         />
-
         <div class="claim-documents-section">
           <p class="text-xs text-on-surface-variant claim-documents-section__hint">
             {{ t('tasks.attachedDocuments') }}
@@ -343,7 +309,6 @@ async function handleSubmit() {
         </div>
       </div>
     </CForm>
-
     <template #footer>
       <CFormActions
         :status="feedback.status.value"
@@ -374,7 +339,6 @@ async function handleSubmit() {
       </CFormActions>
     </template>
   </CModal>
-
   <CDocumentLinkActionModal
     :open="!!pendingDocumentAction"
     :title="t('claims.documentsDetachTitle')"
@@ -388,23 +352,19 @@ async function handleSubmit() {
     @unlink-and-delete="handleDocumentAction(true)"
   />
 </template>
-
 <style scoped>
 .form-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
 }
-
 @media (max-width: 720px) {
   .form-row {
     grid-template-columns: 1fr;
   }
-
   .claim-documents-row {
     flex-direction: column;
     align-items: flex-start;
   }
 }
-
 </style>

@@ -44,14 +44,11 @@ import { taskPriorityVariant, taskStatusVariant } from '@/composables/useStatusL
 import { useConfirm } from '@/composables/useConfirm'
 import type {Contractor, Document, Task, TaskListFilters, TaskStatus, User} from '@/types/domain'
 import { ALL_FILTER, TAKE_BACK_TASK_STATUSES, TASK_PRIORITY_HIGH, TASK_PRIORITY_LOW, TASK_PRIORITY_NORMAL, TASK_PRIORITY_URGENT, TASK_STATUS_AWAITING_QUOTE, TASK_STATUS_AWAITING_VALIDATION, TASK_STATUS_AWAITING_VENDOR, TASK_STATUS_CANCELLED, TASK_STATUS_CLOSED, TASK_STATUS_IN_PROGRESS, TASK_STATUS_OPEN, TASK_STATUS_QUOTE_RECEIVED } from '@/utils/constants'
-
 const { t } = useI18n()
 const { canAdministerTask } = usePermissions()
 const { confirm } = useConfirm()
 const { formatDate, formatRelative } = useFormatters()
 const router = useRouter()
-
-// ── State ─────────────────────────────────────────────────────────
 const buildingName = ref('')
 const tasks = ref<Task[]>([])
 const totalTasks = ref(0)
@@ -66,32 +63,20 @@ const loadingMore = ref(false)
 const PAGE_SIZE = 50
 const SEARCH_DEBOUNCE_MS = 300
 const VENDOR_LINK_COPY_FEEDBACK_DELAY_MS = 1800
-
-// ── Modal trigger state ───────────────────────────────────────────
 const showTaskModal = ref(false)
 const editingTask = ref<Task | null>(null)
-
 const closingTask = ref<Task | null>(null)
-
 const showDeleteModal = ref(false)
 const taskToDelete = ref<Task | null>(null)
-
 const cancellingTask = ref<Task | null>(null)
-
 const revokingTask = ref<Task | null>(null)
-
 const reopeningTask = ref<Task | null>(null)
-
-// Map for looking up contractor name by id on task cards
 const contractorsById = computed(() =>
   new Map(allContractors.value.map(c => [c.id, c])),
 )
-
 const usersById = computed(() =>
   new Map(allUsers.value.map(user => [user.id, user])),
 )
-
-// ── Load data ─────────────────────────────────────────────────────
 function currentFilters(offset: number): TaskListFilters {
   const filters: TaskListFilters = { limit: PAGE_SIZE, offset }
   if (statusFilter.value !== ALL_FILTER) filters.status = statusFilter.value
@@ -102,7 +87,6 @@ function currentFilters(offset: number): TaskListFilters {
   if (q) filters.q = q
   return filters
 }
-
 async function fetchTasks(offset: number) {
   const res = await tasksApi.list(currentFilters(offset))
   if (offset === 0) {
@@ -112,9 +96,7 @@ async function fetchTasks(offset: number) {
   }
   totalTasks.value = res.data.total
 }
-
 const counts = ref<Record<string, number>>({})
-
 async function loadData() {
   const [usersRes, building, contractorsRes] = await Promise.all([
     usersApi.list(),
@@ -126,8 +108,6 @@ async function loadData() {
   allContractors.value = contractorsRes.data
   const tasksPage = await fetchTasks(0)
   void tasksPage
-  // Les compteurs ne sont pas critiques : leur échec ne doit pas masquer la
-  // liste (contrat DDR-005 — appel non critique en échec → page fonctionnelle).
   try {
     const countersRes = await tasksApi.statusCounters()
     const counters = new Map(countersRes.data.map(c => [c.status, c.count]))
@@ -145,18 +125,14 @@ async function loadData() {
     counts.value = {}
   }
 }
-
 const { loading, error, reload } = usePageLoader(loadData)
 onMounted(reload)
-
 watch([statusFilter, priorityFilter, assigneeFilter, contractorFilter], () => reload())
-
 let searchTimer: number | undefined
 watch(searchQuery, () => {
   window.clearTimeout(searchTimer)
   searchTimer = window.setTimeout(() => reload(), SEARCH_DEBOUNCE_MS)
 })
-
 async function loadMore() {
   loadingMore.value = true
   try {
@@ -165,8 +141,6 @@ async function loadMore() {
     loadingMore.value = false
   }
 }
-
-// ── Derived ───────────────────────────────────────────────────────
 const hasActiveFilters = computed(() =>
   statusFilter.value !== ALL_FILTER ||
   priorityFilter.value !== ALL_FILTER ||
@@ -174,9 +148,7 @@ const hasActiveFilters = computed(() =>
   contractorFilter.value !== ALL_FILTER ||
   searchQuery.value.trim() !== '',
 )
-
 const hasMore = computed(() => tasks.value.length < totalTasks.value)
-
 const activeCount = computed(() =>
   (counts.value.open ?? 0) +
   (counts.value.in_progress ?? 0) +
@@ -185,7 +157,6 @@ const activeCount = computed(() =>
   (counts.value.awaiting_vendor ?? 0) +
   (counts.value.awaiting_validation ?? 0),
 )
-
 const priorityOptions = computed(() => [
   { value: ALL_FILTER, label: t('common.allFem') + ' ' + t('common.priority').toLowerCase() + 's' },
   { value: TASK_PRIORITY_LOW, label: t(`tasks.priorities.${TASK_PRIORITY_LOW}`) },
@@ -193,7 +164,6 @@ const priorityOptions = computed(() => [
   { value: TASK_PRIORITY_HIGH, label: t(`tasks.priorities.${TASK_PRIORITY_HIGH}`) },
   { value: TASK_PRIORITY_URGENT, label: t(`tasks.priorities.${TASK_PRIORITY_URGENT}`) },
 ])
-
 const assigneeOptions = computed(() => [
   { value: ALL_FILTER, label: t('common.allMasc') },
   ...allUsers.value.map(user => ({
@@ -201,7 +171,6 @@ const assigneeOptions = computed(() => [
     label: `${user.first_name} ${user.last_name}`,
   })),
 ])
-
 const contractorOptions = computed(() => [
   { value: ALL_FILTER, label: t('common.allMasc') + ' ' + t('common.contractor').toLowerCase() + 's' },
   ...allContractors.value.map(contractor => ({
@@ -209,98 +178,74 @@ const contractorOptions = computed(() => [
     label: contractor.name,
   })),
 ])
-
-// ── Helpers ───────────────────────────────────────────────────────
 function isTerminal(status: string): boolean {
   return status === TASK_STATUS_CLOSED || status === TASK_STATUS_CANCELLED
 }
-
 function isInQuotePhase(status: string): boolean {
   return (TAKE_BACK_TASK_STATUSES as readonly string[]).includes(status)
 }
-
 function closeActionLabel(task: Task): string {
   return task.status === TASK_STATUS_AWAITING_VALIDATION
     ? t('tasks.validateTask')
     : t('tasks.closeTask')
 }
-
 function contractorDisplayName(task: Task): string | undefined {
   return contractorsById.value.get(task.contractor_id ?? '')?.name ?? task.contractor_name
 }
-
 function assignedUserName(task: Task): string | null {
   const assignedUser = task.assigned_to ? usersById.value.get(task.assigned_to) : undefined
   if (!assignedUser) return null
   return `${assignedUser.first_name} ${assignedUser.last_name}`
 }
-
 function hasAssignment(task: Task): boolean {
   return Boolean(contractorDisplayName(task) || assignedUserName(task))
 }
-
 function openTaskDetail(taskId: string) {
   void router.push({ name: 'task-detail', params: { id: taskId } })
 }
-
-// ── Modal openers ─────────────────────────────────────────────────
 function openCreateModal() {
   editingTask.value = null
   showTaskModal.value = true
 }
-
 function openEditModal(task: Task) {
   editingTask.value = task
   showTaskModal.value = true
 }
-
 function openCloseModal(task: Task) {
   closingTask.value = task
 }
-
 function openReopenModal(task: Task) {
   reopeningTask.value = task
 }
-
 function openRevokeModal(task: Task) {
   revokingTask.value = task
 }
-
 function openDeleteModal(task: Task) {
   showTaskModal.value = false
   taskToDelete.value = task
   showDeleteModal.value = true
 }
-
 function openCancelModal(task: Task) {
   cancellingTask.value = task
 }
-
-// ── Modal event handlers ──────────────────────────────────────────
 function onTaskSaved() {
   reload()
 }
-
 function onTaskDeleteRequest(task: Task) {
   openDeleteModal(task)
 }
-
 function onTaskDeleted() {
   showDeleteModal.value = false
   reload()
 }
-
 function onDeleteCancelRequested(task: Task) {
   showDeleteModal.value = false
   cancellingTask.value = task
 }
-
 function onTaskCancelled() {
   reload()
 }
-
 const takingBack = ref<string | null>(null)
-
 async function takeBack(task: Task) {
   const ok = await confirm({
     title: t('tasks.takeBackTask'),
@@ -321,41 +266,33 @@ async function takeBack(task: Task) {
     takingBack.value = null
   }
 }
-
 function onTaskClosed() {
   reload()
 }
-
 function onTaskReopened() {
   reload()
 }
-
 function onTokenRevoked() {
   if (revokingTask.value) delete vendorLinks.value[revokingTask.value.id]
   reload()
 }
-
 function onDocumentDetached(taskId: string, documentId: string) {
   updateTaskDocumentCount(taskId, -1)
   if (taskDocumentsTarget.value?.id === taskId) {
     taskDocuments.value = taskDocuments.value.filter(d => d.id !== documentId)
   }
 }
-
 function updateTaskDocumentCount(taskId: string, delta: number) {
   const task = tasks.value.find(currentTask => currentTask.id === taskId)
   if (task) {
     task.document_count = Math.max(0, task.document_count + delta)
   }
 }
-
-// ── Vendor token actions ───────────────────────────────────────────
 const generatingToken = ref<string | null>(null)
 const vendorLinks = ref<Record<string, { url: string; expires_at: string }>>({})
 const pageError = ref('')
 const successMessage = ref('')
 const copiedVendorLinkTaskId = ref<string | null>(null)
-
 async function generateToken(task: Task) {
   generatingToken.value = task.id
   pageError.value = ''
@@ -371,7 +308,6 @@ async function generateToken(task: Task) {
     generatingToken.value = null
   }
 }
-
 async function showVendorLink(task: Task) {
   if (vendorLinks.value[task.id]) return
   pageError.value = ''
@@ -387,7 +323,6 @@ async function showVendorLink(task: Task) {
     pageError.value = toErrorMessage(err)
   }
 }
-
 async function copyVendorLink(taskId: string) {
   const vendorLink = vendorLinks.value[taskId]
   if (!vendorLink) return
@@ -403,12 +338,9 @@ async function copyVendorLink(taskId: string) {
     pageError.value = toErrorMessage(err)
   }
 }
-
-// ── Linked documents modal ─────────────────────────────────────────
 const taskDocumentsTarget = ref<Task | null>(null)
 const taskDocuments = ref<Document[]>([])
 const loadingTaskDocuments = ref(false)
-
 async function openTaskDocuments(task: Task) {
   taskDocumentsTarget.value = task
   taskDocuments.value = []
@@ -423,7 +355,6 @@ async function openTaskDocuments(task: Task) {
     loadingTaskDocuments.value = false
   }
 }
-
 async function downloadTaskDocument(documentId: string) {
   try {
     const response = await documentsApi.getDownloadUrl(documentId)
@@ -432,9 +363,7 @@ async function downloadTaskDocument(documentId: string) {
     pageError.value = toErrorMessage(err)
   }
 }
-
 </script>
-
 <template>
   <div class="view-page">
     <CTopbar>
@@ -457,7 +386,6 @@ async function downloadTaskDocument(documentId: string) {
         />
       </template>
     </CTopbar>
-
     <div class="view-container">
       <CPageError
         v-if="error"
@@ -471,7 +399,6 @@ async function downloadTaskDocument(documentId: string) {
           :title="t('nav.tasks')"
           :meta="t('tasks.header.activeSummary', { count: activeCount })"
         />
-
         <CAlert
           v-if="pageError"
           variant="error"
@@ -486,8 +413,6 @@ async function downloadTaskDocument(documentId: string) {
         >
           {{ successMessage }}
         </CAlert>
-
-        <!-- Filtres -->
         <CTabs
           v-model="statusFilter"
           variant="filter"
@@ -502,7 +427,6 @@ async function downloadTaskDocument(documentId: string) {
             { value: TASK_STATUS_CLOSED, label: t('tasks.filters.closed'), count: counts.closed ?? 0 },
           ]"
         />
-
         <div class="flex flex-wrap items-end gap-3">
           <CFormInput
             v-model="searchQuery"
@@ -530,7 +454,6 @@ async function downloadTaskDocument(documentId: string) {
             :options="contractorOptions"
           />
         </div>
-
         <template v-if="tasks.length === 0">
           <CEmptyState
             :title="hasActiveFilters ? t('tasks.emptyFiltered') : t('tasks.emptyState')"
@@ -566,7 +489,6 @@ async function downloadTaskDocument(documentId: string) {
                   </CBadge>
                 </template>
               </CCardHeader>
-  
               <div class="flex flex-col gap-3">
                 <p
                   v-if="task.description"
@@ -574,7 +496,6 @@ async function downloadTaskDocument(documentId: string) {
                 >
                   {{ task.description }}
                 </p>
-  
                 <div
                   v-if="task.document_count > 0"
                   class="flex flex-wrap gap-x-2 gap-y-1"
@@ -587,7 +508,6 @@ async function downloadTaskDocument(documentId: string) {
                     {{ t('common.documentsCount', task.document_count) }}
                   </button>
                 </div>
-  
                 <CMetaLine>
                   <CMetaItem
                     v-if="hasAssignment(task)"
@@ -615,7 +535,6 @@ async function downloadTaskDocument(documentId: string) {
                     {{ t('tasks.lifecycle.createdRelative', { relative: formatRelative(task.created_at) }) }}
                   </CMetaItem>
                 </CMetaLine>
-  
                 <div
                   v-if="(contractorDisplayName(task) && !task.has_vendor_token && !isTerminal(task.status)) || task.has_vendor_token"
                   class="flex flex-wrap gap-x-2 gap-y-1"
@@ -649,7 +568,6 @@ async function downloadTaskDocument(documentId: string) {
                     @click.stop="openRevokeModal(task)"
                   />
                 </div>
-  
                 <div
                   v-if="vendorLinks[task.id]"
                   class="task-card__vendor-link"
@@ -676,7 +594,6 @@ async function downloadTaskDocument(documentId: string) {
                     @click.stop="copyVendorLink(task.id)"
                   />
                 </div>
-  
                 <CCardActions>
                   <CBtn
                     v-if="!isTerminal(task.status)"
@@ -748,7 +665,6 @@ async function downloadTaskDocument(documentId: string) {
         </template>
       </template>
     </div>
-
     <SaveTaskModal
       :open="showTaskModal"
       :task="editingTask"
@@ -758,28 +674,24 @@ async function downloadTaskDocument(documentId: string) {
       @delete="onTaskDeleteRequest"
       @document-detached="onDocumentDetached"
     />
-
     <RevokeTokenModal
       :open="!!revokingTask"
       :task="revokingTask"
       @update:open="v => !v && (revokingTask = null)"
       @revoked="onTokenRevoked"
     />
-
     <CloseTaskModal
       :open="!!closingTask"
       :task="closingTask"
       @update:open="(v?: boolean) => !v && (closingTask = null)"
       @closed="onTaskClosed"
     />
-
     <ReopenTaskModal
       :open="!!reopeningTask"
       :task="reopeningTask"
       @update:open="v => !v && (reopeningTask = null)"
       @reopened="onTaskReopened"
     />
-
     <DeleteTaskModal
       :open="showDeleteModal"
       :task="taskToDelete"
@@ -787,14 +699,12 @@ async function downloadTaskDocument(documentId: string) {
       @deleted="onTaskDeleted"
       @cancel-requested="onDeleteCancelRequested"
     />
-
     <CancelTaskModal
       :open="!!cancellingTask"
       :task="cancellingTask"
       @update:open="v => !v && (cancellingTask = null)"
       @cancelled="onTaskCancelled"
     />
-
     <CLinkedDocumentsModal
       :open="!!taskDocumentsTarget"
       :title="taskDocumentsTarget?.title ?? ''"
@@ -806,7 +716,6 @@ async function downloadTaskDocument(documentId: string) {
     />
   </div>
 </template>
-
 <style scoped>
 .task-card__meta-link {
   color: inherit;

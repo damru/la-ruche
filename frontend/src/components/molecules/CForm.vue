@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { FeedbackStatus } from '@/composables/useFormFeedback'
 import CFormActions from '@/components/molecules/CFormActions.vue'
-
 withDefaults(defineProps<{
   status?: FeedbackStatus
   message?: string
@@ -11,10 +10,8 @@ withDefaults(defineProps<{
   status: 'idle',
   cols: 1,
 })
-
 const emit = defineEmits<{ submit: [] }>()
 </script>
-
 <template>
   <form
     class="flex flex-col gap-4"

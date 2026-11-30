@@ -70,7 +70,6 @@ pub async fn create_request(
     requester_name: &str,
     created_by: Uuid,
 ) -> AppResult<EtatDateRequestRow> {
-    // Ensure the unit belongs to this building before creating the request.
     let unit_exists: bool =
         sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM unit WHERE id = $1 AND building_id = $2)")
             .bind(unit_id)
@@ -185,7 +184,6 @@ pub async fn load_inputs(
     unit_id: Uuid,
     building_id: Uuid,
 ) -> AppResult<EtatDateInputs> {
-    // Sommes dues par le cédant : charges émises et non soldées (hors fonds travaux).
     let arrears: Decimal = sqlx::query_scalar(
         r#"SELECT COALESCE(SUM(lcu.amount), 0)::numeric
            FROM levy_call_unit lcu
@@ -204,7 +202,6 @@ pub async fn load_inputs(
     .fetch_one(pool)
     .await?;
 
-    // Sommes dont le syndicat est débiteur : avoirs (montants négatifs) émis pour ce lot.
     let avances_syndicat: Decimal = sqlx::query_scalar(
         r#"SELECT COALESCE(SUM(-lcu.amount), 0)::numeric
            FROM levy_call_unit lcu
@@ -221,8 +218,6 @@ pub async fn load_inputs(
     .fetch_one(pool)
     .await?;
 
-    // Quote-part fonds travaux du lot : part du lot dans le fonds disponible
-    // de l'exercice en cours, au prorata de la clé générale (LEGAL.md §4.4).
     let fonds_travaux_quote_part: Decimal = sqlx::query_scalar(
         r#"SELECT COALESCE(
                (SELECT wf.available_amount * uak.share_value / NULLIF(b.shares_total, 0)
@@ -243,7 +238,6 @@ pub async fn load_inputs(
     .fetch_one(pool)
     .await?;
 
-    // Annexe : quote-part du lot sur les 2 derniers exercices ayant émis des appels.
     let exercice_rows = sqlx::query_as::<_, ExerciceRow>(
         r#"SELECT
                b.fiscal_year,
@@ -273,7 +267,6 @@ pub async fn load_inputs(
         })
         .collect();
 
-    // Procédures en cours (registre EP-002-S10) — alimente obligatoirement l'état daté.
     let procedure_rows = sqlx::query_as::<_, ProcedureRow>(
         r#"SELECT subject, proceeding_type::text AS proceeding_type, opened_at, jurisdiction
            FROM judicial_proceeding
@@ -317,8 +310,6 @@ pub async fn load_pre_etat_date_extras(
     pool: &PgPool,
     building_id: Uuid,
 ) -> AppResult<PreEtatDateExtras> {
-    // État global des impayés du syndicat : toutes les charges émises et non
-    // soldées, tous lots confondus (hors fonds travaux).
     let impayes_globaux_syndicat: Decimal = sqlx::query_scalar(
         r#"SELECT COALESCE(SUM(lcu.amount), 0)::numeric
            FROM levy_call_unit lcu
@@ -335,8 +326,6 @@ pub async fn load_pre_etat_date_extras(
     .fetch_one(pool)
     .await?;
 
-    // Dernière cotisation au fonds travaux : montant du dernier appel émis
-    // comportant une part fonds travaux.
     let fonds_travaux_derniere_cotisation: Decimal = sqlx::query_scalar(
         r#"SELECT COALESCE(
                (SELECT lc.works_fund_amount

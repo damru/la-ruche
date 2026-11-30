@@ -1,8 +1,3 @@
-// ── domain/ics.rs — Export ICS du calendrier (EP-014-S04) ─────────────────
-//
-// Minimal RFC 5545 serializer: VCALENDAR wrapping one VEVENT per
-// CalendarEvent (+ VALARM for deadlines). Pure, no I/O.
-
 use chrono::Utc;
 
 use crate::domain::calendar::CalendarEvent;
@@ -21,7 +16,6 @@ fn fold_line(line: &str) -> String {
     while start < bytes.len() {
         let limit = if first { 75 } else { 74 };
         let mut end = (start + limit).min(bytes.len());
-        // Don't split a UTF-8 char in the middle.
         while end < bytes.len() && !line.is_char_boundary(end) {
             end -= 1;
         }
@@ -183,7 +177,6 @@ mod tests {
         let mut event = base_event();
         event.title = "A".repeat(120);
         let ics = to_ics(&[event], "-//La Ruche//FR", "https://app.example");
-        // Folded continuation lines are prefixed by CRLF + space.
         assert!(ics.contains("\r\n "));
         for line in ics.split("\r\n") {
             assert!(line.len() <= 75, "line too long: {line:?}");

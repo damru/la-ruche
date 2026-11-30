@@ -18,8 +18,6 @@ use crate::{
     errors::{AppError, AppResult},
 };
 
-// ── DTOs ──────────────────────────────────────────────────────────
-
 #[derive(Serialize, ToSchema)]
 pub struct OwnerSummary {
     pub id: Uuid,
@@ -116,8 +114,6 @@ fn require_manager(auth: &AuthUser) -> AppResult<()> {
     }
 }
 
-// ── Handlers ──────────────────────────────────────────────────────
-
 /// GET /units
 pub async fn list(
     State(state): State<Arc<AppState>>,
@@ -163,7 +159,6 @@ pub async fn create(
         .validate()
         .map_err(|_| AppError::validation_code("errors.units.invalid_payload"))?;
 
-    // Pre-check: is the number already taken by an archived unit?
     if db::unit::is_archived(&state.pool, auth.building_id, &input.unit_number).await? {
         return Err(AppError::conflict_code("errors.units.unit_number_archived"));
     }
@@ -253,7 +248,6 @@ pub async fn owners(
     auth: AuthUser,
     Path(id): Path<Uuid>,
 ) -> AppResult<Json<Vec<db::unit::OwnerRecord>>> {
-    // Managers and board members only (AC-GP-007-B)
     if !auth
         .roles
         .iter()
@@ -261,7 +255,6 @@ pub async fn owners(
     {
         return Err(AppError::Forbidden);
     }
-    // Verify unit belongs to this building
     db::unit::get(&state.pool, id, auth.building_id)
         .await?
         .ok_or(AppError::NotFound)?;
@@ -288,12 +281,10 @@ pub async fn transfer(
     let today = chrono::Utc::now().naive_utc().date();
     owners::validate_transfer_date(input.start_date, today).map_err(AppError::validation_code)?;
 
-    // Verify unit belongs to this building
     db::unit::get(&state.pool, id, auth.building_id)
         .await?
         .ok_or(AppError::NotFound)?;
 
-    // Verify new owner exists and belongs to this building
     let exists: bool = sqlx::query_scalar(
         "SELECT EXISTS(SELECT 1 FROM user_building WHERE user_id = $1 AND building_id = $2)",
     )
@@ -308,7 +299,6 @@ pub async fn transfer(
         ));
     }
 
-    // Find the current owner before transfer (to revoke access if they have no other units)
     let old_owner_id: Option<Uuid> = sqlx::query_scalar(
         "SELECT user_id FROM unit_owner WHERE unit_id = $1 AND end_date IS NULL",
     )
@@ -325,7 +315,6 @@ pub async fn transfer(
     )
     .await?;
 
-    // Revoke building access for old owner if they have no remaining active units (AC-GP-003-B)
     if let Some(old_id) = old_owner_id
         && old_id != input.user_id
     {
@@ -357,12 +346,10 @@ pub async fn charges(
     auth: AuthUser,
     Path(id): Path<Uuid>,
 ) -> AppResult<Json<serde_json::Value>> {
-    // Verify the unit belongs to the caller's building
     let unit = db::unit::get(&state.pool, id, auth.building_id)
         .await?
         .ok_or(AppError::NotFound)?;
 
-    // Co-owners (without manager/board_member) may only view their own unit's charges
     let is_privileged = auth
         .roles
         .iter()

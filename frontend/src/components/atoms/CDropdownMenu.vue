@@ -8,7 +8,6 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from 'radix-vue'
-
 export interface DropdownItem {
   label: string
   icon?: Component
@@ -17,17 +16,14 @@ export interface DropdownItem {
   disabled?: boolean
   separator?: boolean
 }
-
 const props = withDefaults(defineProps<{
   items: DropdownItem[]
   align?: 'start' | 'end' | 'center'
 }>(), {
   align: 'end',
 })
-
 defineOptions({ inheritAttrs: false })
 </script>
-
 <template>
   <DropdownMenuRoot>
     <DropdownMenuTrigger
@@ -36,7 +32,6 @@ defineOptions({ inheritAttrs: false })
     >
       <slot name="trigger"></slot>
     </DropdownMenuTrigger>
-
     <DropdownMenuPortal>
       <DropdownMenuContent
         :align="props.align"

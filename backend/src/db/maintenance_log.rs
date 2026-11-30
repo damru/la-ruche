@@ -246,7 +246,6 @@ pub async fn create_correction(
     contract_id: Option<Uuid>,
     category: &str,
 ) -> AppResult<MaintenanceLogRow> {
-    // Verify original exists and belongs to this building.
     let original = get(pool, original_id, building_id)
         .await?
         .ok_or(crate::errors::AppError::NotFound)?;

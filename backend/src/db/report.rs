@@ -135,9 +135,6 @@ pub async fn create(
     author_id: Uuid,
     input: CreateReportInput,
 ) -> AppResult<ReportRow> {
-    // Step 1: insert, emit the journal event and commit in one transaction, so
-    // the report never exists without its lifecycle row; the enriched read
-    // below happens after the commit.
     let mut tx = pool.begin().await?;
     let row = sqlx::query(
         "INSERT INTO report (building_id, author_id, title, description, unit_id, is_anonymous) \
@@ -167,8 +164,6 @@ pub async fn create(
     .await?;
     tx.commit().await?;
 
-    // Step 2: fetch the enriched row (JOINs user_account + document_count subquery)
-    // reusing the same query used by the GET endpoint.
     let row = get(pool, id, building_id)
         .await?
         .ok_or_else(|| AppError::Internal(anyhow::anyhow!("created report not found")))?;
@@ -253,7 +248,6 @@ pub async fn convert_to_task(
 ) -> AppResult<Uuid> {
     let mut tx = pool.begin().await?;
 
-    // Step 1: check report exists and hasn't been converted yet.
     let existing: Option<Option<Uuid>> =
         sqlx::query_scalar("SELECT task_id FROM report WHERE id = $1 AND building_id = $2")
             .bind(report_id)
@@ -271,7 +265,6 @@ pub async fn convert_to_task(
         Some(None) => {}
     }
 
-    // Step 2: load the source report payload inside the transaction.
     let report_row =
         sqlx::query("SELECT title, description FROM report WHERE id = $1 AND building_id = $2")
             .bind(report_id)
@@ -281,7 +274,6 @@ pub async fn convert_to_task(
     let title: String = report_row.try_get("title")?;
     let description: Option<String> = report_row.try_get("description")?;
 
-    // Step 3: create the task with the selected priority.
     let row = sqlx::query(
         r#"INSERT INTO task (building_id, title, description, priority, created_by)
            VALUES ($1, $2, $3, $4::text::task_priority, $5)
@@ -296,7 +288,6 @@ pub async fn convert_to_task(
     .await?;
     let task_id: Uuid = row.try_get("id")?;
 
-    // Step 4: link the task back to the report and mark the report in progress.
     sqlx::query(
         "UPDATE report SET task_id = $3, status = $4::text::report_status, updated_at = NOW() \
          WHERE id = $1 AND building_id = $2",
@@ -308,7 +299,6 @@ pub async fn convert_to_task(
     .execute(&mut *tx)
     .await?;
 
-    // Lifecycle events join the same transaction as the conversion.
     journal::emit(
         &mut *tx,
         &journal::Event::activity(
@@ -388,8 +378,6 @@ pub async fn close_linked_to_task(
     Ok(())
 }
 
-// ── Update / Delete ───────────────────────────────────────────────
-
 #[derive(Debug, serde::Deserialize)]
 pub struct UpdateReportInput {
     pub title: String,
@@ -436,7 +424,6 @@ pub async fn delete(pool: &PgPool, id: Uuid, building_id: Uuid) -> AppResult<()>
     .fetch_all(&mut *tx)
     .await?;
 
-    // report_document rows are removed automatically via ON DELETE CASCADE (migration 0010).
     let result = sqlx::query("DELETE FROM report WHERE id = $1 AND building_id = $2")
         .bind(id)
         .bind(building_id)
@@ -451,8 +438,6 @@ pub async fn delete(pool: &PgPool, id: Uuid, building_id: Uuid) -> AppResult<()>
     tx.commit().await?;
     Ok(())
 }
-
-// ── Document attachment ───────────────────────────────────────────
 
 /// List documents attached to a report (id, original_name, mime_type, size_bytes, created_at).
 pub async fn list_documents(
@@ -531,8 +516,6 @@ pub async fn detach_document(
 
     Ok(result.rows_affected() > 0)
 }
-
-// ── Follow-up comments ────────────────────────────────────────────────────────
 
 /// Comment row enriched with author name (JOIN user_account).
 /// Append-only: never updated nor deleted (cascade on report delete only).

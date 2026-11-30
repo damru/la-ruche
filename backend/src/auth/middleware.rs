@@ -28,9 +28,6 @@ impl FromRequestParts<Arc<AppState>> for AuthUser {
 }
 
 fn extract_token(parts: &Parts) -> Option<String> {
-    // 1. Cookie httpOnly (prioritaire) — iterate all Cookie headers because
-    //    HTTP allows multiple Cookie headers and some clients (e.g. axum-test)
-    //    send each cookie as a separate header instead of combining them.
     for cookie_header in parts.headers.get_all(header::COOKIE) {
         if let Ok(cookies) = cookie_header.to_str() {
             for cookie in cookies.split(';') {
@@ -42,7 +39,6 @@ fn extract_token(parts: &Parts) -> Option<String> {
         }
     }
 
-    // 2. Fallback Authorization: Bearer (clients API)
     if let Some(auth_header) = parts.headers.get(header::AUTHORIZATION) {
         let val = auth_header.to_str().ok()?;
         if let Some(token) = val.strip_prefix("Bearer ") {
@@ -75,8 +71,6 @@ impl<S: Send + Sync> FromRequestParts<S> for VendorToken {
     type Rejection = AppError;
 
     async fn from_request_parts(_parts: &mut Parts, _state: &S) -> Result<Self, Self::Rejection> {
-        // The token is in the path param — retrieved in the handler directly
-        // This extractor only checks for custom header presence if needed in the future
-        Err(AppError::Unauthorized) // placeholder
+        Err(AppError::Unauthorized)
     }
 }

@@ -1,7 +1,4 @@
-// ── Domain types — exact mirror of Rust/PostgreSQL schema ─────────
-// Any change here must stay consistent with the backend.
 
-// ── Enums ─────────────────────────────────────────────────────────
 
 export type Role = 'manager' | 'board_member' | 'co_owner' | 'tenant'
 
@@ -23,8 +20,6 @@ export type ClaimType = 'current' | 'natural_disaster' | 'theft'
 export type ClaimStatus = 'draft' | 'open' | 'in_progress' | 'closed'
 export type ReportStatus = 'open' | 'in_progress' | 'closed'
 
-// Mirrors the closed vocabulary of backend `db::activity_log::actions::*`;
-// both sides must move together.
 export type ActivityAction =
   | 'created'
   | 'status_changed'
@@ -36,6 +31,11 @@ export type ActivityAction =
   | 'document_uploaded'
   | 'vendor_submission_received'
   | 'closed'
+  | 'updated'
+  | 'deleted'
+  | 'comment_added'
+  | 'document_detached'
+  | 'link_revoked'
 
 export interface TimelineEvent {
   id: string
@@ -66,7 +66,6 @@ export type ReminderStatus = 'pending' | 'sent' | 'acknowledged'
 export type PaymentFrequency = 'monthly' | 'quarterly' | 'biannual' | 'annual'
 export type UnitType = 'apartment' | 'cellar' | 'parking' | 'commercial_unit' | 'other'
 
-// ── Entities ──────────────────────────────────────────────────────
 
 export interface Building {
   id: string
@@ -248,7 +247,7 @@ export interface Budget {
   fiscal_year: number
   status: BudgetStatus
   approval_meeting_id?: string
-  /** Set on a rectificatif: the budget it amends (Pattern B, ADR-009). */
+
   parent_budget_id?: string
   created_at: string
   total_forecast?: number
@@ -272,13 +271,13 @@ export interface BudgetLine {
   account_code?: string
   account_code_label?: string
   account_code_category?: string
-  /** Always present: the date this version took effect. */
+
   valid_from: string
-  /** Set once the version is closed by a rectificatif; inclusive bound. */
+
   valid_to?: string
-  /** NULL on a root budget's lines, 1..N on a rectificatif's. */
+
   rectificatif_version?: number
-  /** Optimistic-locking token — must be echoed back on update. */
+
   version: number
 }
 
@@ -361,7 +360,7 @@ export interface Task {
   contractor_name?: string
   assigned_to?: string
   created_by: string
-  /** True when a vendor token is active — the raw token UUID is never returned by list/get. */
+
   has_vendor_token?: boolean
   token_expires_at?: string
   closed_at?: string
@@ -369,9 +368,9 @@ export interface Task {
   created_at: string
   updated_at: string
   document_count: number
-  /** True when at least one maintenance_log entry references this task. */
+
   is_in_logbook?: boolean
-  /** True when at least one vendor submission references this task. */
+
   has_vendor_submission?: boolean
 }
 
@@ -496,11 +495,11 @@ export interface Consultation {
   created_at: string
   updated_at: string
   choices: ConsultationChoice[]
-  /** IDs of the choices the current user has already selected (empty = not voted yet). */
+
   my_choice_ids: string[]
-  /** Total number of distinct voters. */
+
   total_responses: number
-  /** ISO timestamp of the last recorded reminder, null when never reminded. */
+
   last_reminder_at?: string | null
 }
 
@@ -508,11 +507,10 @@ export interface ConsultationChoice {
   id: string
   label: string
   order_index: number
-  /** Number of voters who selected this choice (from list endpoint). */
+
   votes: number
 }
 
-// ── Auth ──────────────────────────────────────────────────────────
 
 export interface AuthUser {
   user_id: string
@@ -524,7 +522,6 @@ export interface AuthUser {
   phone?: string
 }
 
-// ── Generic API responses ─────────────────────────────────────────
 
 export interface ApiError {
   error: string
@@ -541,7 +538,6 @@ export interface DownloadUrlResponse {
   url: string
 }
 
-// ── Onboarding ───────────────────────────────────────────────────
 
 export interface OnboardingStatus {
   needs_onboarding: boolean
@@ -551,7 +547,6 @@ export interface RuntimeStatus {
   demo_mode: boolean
 }
 
-// ── Notification preferences ──────────────────────────────────────────────────
 
 export interface NotificationPreferenceEvent {
   key: string
@@ -603,7 +598,6 @@ export interface BuildingStats {
   works_fund_pct: number | null
 }
 
-// ── Registry ─────────────────────────────────────────────────────
 
 export interface RegistryKey {
   id: string
@@ -643,7 +637,6 @@ export interface ConsultationResults {
   }[]
 }
 
-/// Task visible to an external vendor (token-based, no auth).
 export interface VendorTask {
   id: string
   title: string
@@ -657,21 +650,18 @@ export interface VendorTask {
   manager_phone?: string
 }
 
-/// Contractor from the building's referential.
 export interface Contractor {
   id: string
   building_id: string
   name: string
   email?: string
   phone?: string
-  /// Professional domains (multi-value).
   domains: string[]
   notes?: string
   created_at: string
   updated_at: string
 }
 
-/// Document metadata sent in a vendor submission.
 export interface VendorDocument {
   key: string
   original_name: string
@@ -713,7 +703,6 @@ export interface UnitChargesResponse {
   pending_transfer: boolean
 }
 
-// ── Judicial proceedings register (EP-002-S10) ───────────────────
 
 export type JudicialProceedingType = 'debt_recovery' | 'works_dispute' | 'liability' | 'other'
 export type JudicialProceedingStatus = 'ongoing' | 'suspended' | 'closed'
@@ -736,7 +725,6 @@ export interface JudicialProceeding {
   updated_at: string
 }
 
-// ── EDD coherence check (EP-001-S09) ──────────────────────────────
 
 export interface EddReference {
   id: string
@@ -763,7 +751,6 @@ export interface EddCheckResponse {
   discrepancies: EddDiscrepancy[]
 }
 
-// ── Governance register (EP-002-S11) ─────────────────────────────
 
 export type GovernanceRole = 'syndic' | 'council_president' | 'council_member'
 
@@ -781,7 +768,6 @@ export interface GovernanceMandate {
   updated_at: string
 }
 
-// ── Calendar (EP-014-S01) ──────────────────────────────────────────
 
 export type CalendarSource = 'meeting' | 'contract' | 'task' | 'claim' | 'maintenance' | 'manual'
 
@@ -789,13 +775,12 @@ export interface CalendarEvent {
   id: string
   source: CalendarSource
   title: string
-  date: string           // YYYY-MM-DD
-  time: string | null    // HH:MM:SS, populated for TIMESTAMPTZ-backed sources
-  link: string           // SPA path to the source entity
+  date: string
+  time: string | null
+  link: string
   is_deadline: boolean
 }
 
-// ── État daté (EP-002-S06, LEGAL.md §7.1) ─────────────────────────
 
 export type EtatDateStatus = 'requested' | 'generated' | 'sent' | 'cancelled'
 
@@ -841,8 +826,6 @@ export interface EtatDateRequest {
   created_at: string
 }
 
-// ── Pré-état daté (EP-002-S07, LEGAL.md §7.2, art. L721-2 CCH) ────
-// Generated on demand, no workflow/snapshot — reproducible at any time.
 
 export interface PreEtatDate {
   charges_courantes_n1: number | null
@@ -858,7 +841,6 @@ export interface PreEtatDate {
   emprunts_collectifs: string
 }
 
-// ── Calendar manual events (EP-014-S03) ─────────────────────────────
 
 export type CalendarEventCategory = 'reunion' | 'visite' | 'permanence' | 'autre'
 
@@ -867,8 +849,8 @@ export interface ManualCalendarEvent {
   building_id: string
   title: string
   description?: string | null
-  event_date: string             // YYYY-MM-DD
-  event_time?: string | null     // HH:MM:SS
+  event_date: string
+  event_time?: string | null
   category?: CalendarEventCategory | null
   created_by: string
   created_at: string

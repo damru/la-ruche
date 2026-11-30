@@ -13,39 +13,32 @@ import { useAutoClose } from '@/composables/useAutoClose'
 import { toErrorMessage } from '@/composables/usePageLoader'
 import type { Unit } from '@/types/domain'
 import { useUiStore } from '@/stores/ui'
-
 const props = defineProps<{
   open: boolean
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'saved': []
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const saving = ref(false)
 const units = ref<Unit[]>([])
-
 const defaultForm = () => ({
   unit_id: '',
   requested_at: new Date().toISOString().slice(0, 10),
   requester_name: '',
 })
 const form = ref(defaultForm())
-
 const unitOptions = computed(() =>
   units.value.map(u => ({ value: u.id, label: u.unit_number })),
 )
-
 onMounted(async () => {
   const res = await unitsApi.list()
   units.value = res.data
 })
-
 watch(() => props.open, (open) => {
   if (!open) {
     forceClose()
@@ -55,7 +48,6 @@ watch(() => props.open, (open) => {
   feedback.reset()
   form.value = defaultForm()
 })
-
 async function save() {
   if (feedback.status.value === 'success') { forceClose(); return }
   if (!form.value.unit_id) {
@@ -83,7 +75,6 @@ async function save() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"

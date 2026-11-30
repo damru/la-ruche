@@ -8,49 +8,38 @@ import CPageError from '@/components/organisms/CPageError.vue'
 import CEmptyState from '@/components/atoms/CEmptyState.vue'
 import { allocationKeysApi, unitsApi } from '@/api'
 import type { AllocationKey, AuditEntry, Unit } from '@/types/domain'
-
 const props = defineProps<{
   open: boolean
   keyToShow: AllocationKey | null
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
 }>()
-
 const { t } = useI18n()
 const loading = ref(false)
 const error = ref('')
 const entries = ref<AuditEntry[]>([])
 const units = ref<Unit[]>([])
-
-// The api stores probative operations in upper case; the label catalogue stays
-// in the component's own naming, so the boundary is crossed in one place.
 const ACTION_KEYS: Record<string, string> = {
   CREATE: 'create',
   UPDATE: 'update',
   DELETE: 'delete',
   SHARE_SET: 'shareSet',
 }
-
 function actionKey(operation: string) {
   return ACTION_KEYS[operation] ?? 'unknown'
 }
-
 function actionLabel(operation: string) {
   return t(`settings.keys.historyActions.${actionKey(operation)}`)
 }
-
 function justificationOf(entry: AuditEntry) {
   return (entry.new_values?.justification as string | undefined)
     ?? (entry.old_values?.justification as string | undefined)
     ?? '—'
 }
-
 function unitLabel(unitId: string) {
   return units.value.find(u => u.id === unitId)?.unit_number ?? unitId
 }
-
 function detailsOf(entry: AuditEntry): string {
   const newValues = entry.new_values ?? {}
   const oldValues = entry.old_values ?? {}
@@ -75,7 +64,6 @@ function detailsOf(entry: AuditEntry): string {
   const name = (newValues.name as string | undefined) ?? (oldValues.name as string | undefined)
   return name ?? '—'
 }
-
 watch(() => props.open, async (open) => {
   if (!open || !props.keyToShow) return
   loading.value = true
@@ -95,7 +83,6 @@ watch(() => props.open, async (open) => {
   }
 })
 </script>
-
 <template>
   <CModal
     :open="open"
@@ -138,7 +125,6 @@ watch(() => props.open, async (open) => {
         </li>
       </ul>
     </template>
-
     <template #footer>
       <CBtn
         variant="ghost"
@@ -148,7 +134,6 @@ watch(() => props.open, async (open) => {
     </template>
   </CModal>
 </template>
-
 <style scoped>
 .history-list { display: flex; flex-direction: column; gap: var(--space-3); }
 .history-entry { border-bottom: 1px solid var(--color-border); padding-bottom: var(--space-2); }
