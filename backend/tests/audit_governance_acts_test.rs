@@ -38,6 +38,25 @@ async fn seed_unit(pool: &sqlx::PgPool, building_id: Uuid, number: &str) -> Uuid
     )
     .await
     .expect("unit");
+    let key_id = Uuid::new_v4();
+    sqlx::query(
+        "INSERT INTO allocation_key (id, building_id, name, key_type)
+         VALUES ($1, $2, 'Charges générales', 'general'::allocation_key_type)",
+    )
+    .bind(key_id)
+    .bind(building_id)
+    .execute(pool)
+    .await
+    .expect("allocation_key");
+    sqlx::query(
+        "INSERT INTO unit_allocation_key (unit_id, key_id, share_value)
+         VALUES ($1, $2, 1000)",
+    )
+    .bind(unit.id)
+    .bind(key_id)
+    .execute(pool)
+    .await
+    .expect("unit_allocation_key");
     unit.id
 }
 
