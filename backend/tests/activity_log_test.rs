@@ -837,15 +837,30 @@ async fn comment_appears_in_report_timeline() {
         .expect("comment id")
         .to_string();
 
-    let timeline = server
+    // The comment body is readable by manager and board only, so its existence
+    // must not reach a co-owner's timeline: same rule as the comment itself.
+    let tenant_timeline = server
         .get(&format!("/api/v1/reports/{report_id}/timeline"))
         .add_header("Authorization", &tenant)
         .await;
-    assert_eq!(timeline.status_code(), StatusCode::OK);
-    let events = timeline.json::<Vec<Value>>();
+    assert_eq!(tenant_timeline.status_code(), StatusCode::OK);
+    assert!(
+        tenant_timeline
+            .json::<Vec<Value>>()
+            .iter()
+            .all(|e| e["action"] != json!("comment_added")),
+        "a co-owner must not see the comment event"
+    );
+
+    let manager_timeline = server
+        .get(&format!("/api/v1/reports/{report_id}/timeline"))
+        .add_header("Authorization", &manager)
+        .await;
+    assert_eq!(manager_timeline.status_code(), StatusCode::OK);
+    let events = manager_timeline.json::<Vec<Value>>();
     let comment_ev = events
         .iter()
         .find(|e| e["action"] == json!("comment_added"))
-        .expect("comment_added visible in the timeline");
+        .expect("comment_added visible to the manager");
     assert_eq!(comment_ev["payload"]["comment_id"], json!(comment_id));
 }
