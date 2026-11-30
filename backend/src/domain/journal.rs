@@ -73,6 +73,11 @@ pub enum Action {
     DocumentUploaded,
     VendorSubmissionReceived,
     Closed,
+    Updated,
+    Deleted,
+    CommentAdded,
+    DocumentDetached,
+    LinkRevoked,
 }
 
 impl Action {
@@ -92,6 +97,11 @@ impl Action {
             Action::DocumentUploaded => "document_uploaded",
             Action::VendorSubmissionReceived => "vendor_submission_received",
             Action::Closed => "closed",
+            Action::Updated => "updated",
+            Action::Deleted => "deleted",
+            Action::CommentAdded => "comment_added",
+            Action::DocumentDetached => "document_detached",
+            Action::LinkRevoked => "link_revoked",
         }
     }
 
@@ -115,7 +125,17 @@ impl Action {
     /// Actions whose existence leaks personal or contractual detail: only
     /// manager / board_member may read them in a timeline.
     pub fn is_sensitive(self) -> bool {
-        matches!(self, Action::AssigneeChanged | Action::VendorLinkGenerated)
+        matches!(
+            self,
+            Action::AssigneeChanged | Action::VendorLinkGenerated | Action::CommentAdded
+        )
+    }
+
+    /// Edits carry no readable content for a resident: the detail lives in the
+    /// full journal, not in the frise they scroll. Manager and board still see
+    /// them, which is why this shares the restricted-role rule with `is_sensitive`.
+    pub fn is_staff_only(self) -> bool {
+        matches!(self, Action::Updated)
     }
 
     /// Reverse of [`Action::as_str`], for the read paths that receive the
@@ -142,6 +162,11 @@ impl Action {
         Action::DocumentUploaded,
         Action::VendorSubmissionReceived,
         Action::Closed,
+        Action::Updated,
+        Action::Deleted,
+        Action::CommentAdded,
+        Action::DocumentDetached,
+        Action::LinkRevoked,
     ];
 }
 
@@ -287,6 +312,13 @@ pub fn route(entity_type: EntityType, action: Action) -> &'static [Sink] {
         (E::Report, A::StatusChanged) => &[Activity],
         (E::Report, A::PhotoAdded) => &[Activity],
         (E::Report, A::ConvertedToTask) => &[Activity],
+        (E::Report, A::Updated) => &[Activity],
+        (E::Report, A::Deleted) => &[Activity],
+        (E::Report, A::CommentAdded) => &[Activity],
+        (E::Report, A::DocumentDetached) => &[Activity],
+        (E::Task, A::Deleted) => &[Activity],
+        (E::Task, A::LinkRevoked) => &[Activity],
+        (E::Task, A::Updated) => &[Activity],
         _ => &[],
     }
 }
@@ -449,6 +481,9 @@ mod tests {
                 "document_uploaded",
                 "vendor_submission_received",
                 "closed",
+                "updated",
+                "deleted",
+                "link_revoked",
             ]
         );
         assert_eq!(
@@ -458,6 +493,10 @@ mod tests {
                 "status_changed",
                 "photo_added",
                 "converted_to_task",
+                "updated",
+                "deleted",
+                "comment_added",
+                "document_detached",
             ]
         );
     }

@@ -390,7 +390,21 @@ pub async fn update(
     id: Uuid,
     building_id: Uuid,
     input: UpdateReportInput,
+    actor_id: Option<Uuid>,
 ) -> AppResult<()> {
+    let mut tx = pool.begin().await?;
+    let old: Option<(String, Option<String>, Option<Uuid>)> = sqlx::query_as(
+        "SELECT title, description, unit_id FROM report WHERE id = $1 AND building_id = $2 FOR UPDATE",
+    )
+    .bind(id)
+    .bind(building_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+    let (old_title, old_description, old_unit_id) = match old {
+        None => return Err(AppError::NotFound),
+        Some(values) => values,
+    };
+
     let result = sqlx::query(
         "UPDATE report SET title = $3, description = $4, unit_id = $5, updated_at = NOW() \
          WHERE id = $1 AND building_id = $2",
@@ -400,16 +414,52 @@ pub async fn update(
     .bind(&input.title)
     .bind(&input.description)
     .bind(input.unit_id)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
 
     if result.rows_affected() == 0 {
         return Err(AppError::NotFound);
     }
+
+    let mut changed = serde_json::Map::new();
+    if old_title != input.title {
+        changed.insert("old_title".into(), serde_json::json!(old_title));
+        changed.insert("new_title".into(), serde_json::json!(input.title));
+    }
+    // The description text never enters the append-only frise: the timeline only
+    // needs to say it changed, and a free-text body would outlive any erasure.
+    if old_description != input.description {
+        changed.insert("description_changed".into(), serde_json::json!(true));
+    }
+    if old_unit_id != input.unit_id {
+        changed.insert("old_unit_id".into(), serde_json::json!(old_unit_id));
+        changed.insert("new_unit_id".into(), serde_json::json!(input.unit_id));
+    }
+    if !changed.is_empty() {
+        journal::emit(
+            &mut *tx,
+            &journal::Event::activity(
+                "db::report",
+                building_id,
+                actor_id,
+                journal::EntityType::Report,
+                id,
+                journal::Action::Updated,
+                Some(serde_json::Value::Object(changed)),
+            ),
+        )
+        .await?;
+    }
+    tx.commit().await?;
     Ok(())
 }
 
-pub async fn delete(pool: &PgPool, id: Uuid, building_id: Uuid) -> AppResult<()> {
+pub async fn delete(
+    pool: &PgPool,
+    id: Uuid,
+    building_id: Uuid,
+    actor_id: Option<Uuid>,
+) -> AppResult<()> {
     let mut tx = pool.begin().await?;
     let linked_document_ids = sqlx::query_scalar::<_, Uuid>(
         r#"
@@ -433,6 +483,20 @@ pub async fn delete(pool: &PgPool, id: Uuid, building_id: Uuid) -> AppResult<()>
     if result.rows_affected() == 0 {
         return Err(AppError::NotFound);
     }
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::activity(
+            "db::report",
+            building_id,
+            actor_id,
+            journal::EntityType::Report,
+            id,
+            journal::Action::Deleted,
+            Some(serde_json::json!({ "deleted": true })),
+        ),
+    )
+    .await?;
 
     crate::db::document::delete_orphaned_tx(&mut tx, &linked_document_ids, building_id).await?;
     tx.commit().await?;
@@ -499,7 +563,9 @@ pub async fn detach_document(
     report_id: Uuid,
     document_id: Uuid,
     building_id: Uuid,
+    actor_id: Option<Uuid>,
 ) -> AppResult<bool> {
+    let mut tx = pool.begin().await?;
     let result = sqlx::query(
         r#"DELETE FROM report_document rd
            USING report r
@@ -511,10 +577,27 @@ pub async fn detach_document(
     .bind(report_id)
     .bind(document_id)
     .bind(building_id)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
 
-    Ok(result.rows_affected() > 0)
+    let detached = result.rows_affected() > 0;
+    if detached {
+        journal::emit(
+            &mut *tx,
+            &journal::Event::activity(
+                "db::report",
+                building_id,
+                actor_id,
+                journal::EntityType::Report,
+                report_id,
+                journal::Action::DocumentDetached,
+                Some(serde_json::json!({ "document_id": document_id })),
+            ),
+        )
+        .await?;
+    }
+    tx.commit().await?;
+    Ok(detached)
 }
 
 /// Comment row enriched with author name (JOIN user_account).
@@ -539,12 +622,13 @@ pub async fn add_comment(
     author_id: Uuid,
     body: &str,
 ) -> AppResult<ReportCommentRow> {
+    let mut tx = pool.begin().await?;
     let exists: bool = sqlx::query_scalar(
         "SELECT EXISTS(SELECT 1 FROM report WHERE id = $1 AND building_id = $2)",
     )
     .bind(report_id)
     .bind(building_id)
-    .fetch_one(pool)
+    .fetch_one(&mut *tx)
     .await?;
     if !exists {
         return Err(AppError::NotFound);
@@ -558,8 +642,27 @@ pub async fn add_comment(
     .bind(report_id)
     .bind(author_id)
     .bind(body.trim())
-    .fetch_one(pool)
+    .fetch_one(&mut *tx)
     .await?;
+    let comment_id: Uuid = row.try_get("id")?;
+
+    // Only the comment id reaches the payload: the actor is already the event
+    // author, and repeating an id that survives anonymisation would let the
+    // timeline re-identify a reporter whose name was erased.
+    journal::emit(
+        &mut *tx,
+        &journal::Event::activity(
+            "db::report",
+            building_id,
+            Some(author_id),
+            journal::EntityType::Report,
+            report_id,
+            journal::Action::CommentAdded,
+            Some(serde_json::json!({ "comment_id": comment_id })),
+        ),
+    )
+    .await?;
+    tx.commit().await?;
 
     let author_row = sqlx::query("SELECT first_name, last_name FROM user_account WHERE id = $1")
         .bind(author_id)
@@ -569,9 +672,9 @@ pub async fn add_comment(
     let author_last_name: String = author_row.try_get("last_name")?;
 
     Ok(ReportCommentRow {
-        id: row.try_get("id")?,
-        report_id: row.try_get("report_id")?,
-        author_id: row.try_get("author_id")?,
+        id: comment_id,
+        report_id,
+        author_id,
         author_first_name,
         author_last_name,
         body: row.try_get("body")?,

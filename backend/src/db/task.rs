@@ -533,7 +533,12 @@ pub async fn get_vendor_token(
 /// Deletes a task; documents that become orphaned are soft-deleted.
 /// Hard delete is refused when a vendor submission or a maintenance-log entry
 /// references the task (both are evidentiary records, ADR-009).
-pub async fn delete(pool: &PgPool, id: Uuid, building_id: Uuid) -> AppResult<()> {
+pub async fn delete(
+    pool: &PgPool,
+    id: Uuid,
+    building_id: Uuid,
+    actor_id: Option<Uuid>,
+) -> AppResult<()> {
     let mut tx = pool.begin().await?;
 
     let has_submissions = sqlx::query_scalar::<_, bool>(
@@ -579,6 +584,20 @@ pub async fn delete(pool: &PgPool, id: Uuid, building_id: Uuid) -> AppResult<()>
     if result.rows_affected() == 0 {
         return Err(crate::errors::AppError::NotFound);
     }
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::activity(
+            "db::task",
+            building_id,
+            actor_id,
+            journal::EntityType::Task,
+            id,
+            journal::Action::Deleted,
+            Some(serde_json::json!({ "deleted": true })),
+        ),
+    )
+    .await?;
 
     crate::db::document::delete_orphaned_tx(&mut tx, &linked_document_ids, building_id).await?;
     tx.commit().await?;
@@ -852,6 +871,33 @@ pub async fn update_fields(
         )
         .await?;
     }
+    let mut edited: serde_json::Map<String, serde_json::Value> = serde_json::Map::new();
+    if current.title != new_title {
+        edited.insert("old_title".into(), serde_json::json!(current.title));
+        edited.insert("new_title".into(), serde_json::json!(new_title));
+    }
+    if current.description != new_description {
+        edited.insert("description_changed".into(), serde_json::json!(true));
+    }
+    if current.priority != new_priority {
+        edited.insert("old_priority".into(), serde_json::json!(current.priority));
+        edited.insert("new_priority".into(), serde_json::json!(new_priority));
+    }
+    if current_status == new_status && !edited.is_empty() {
+        journal::emit(
+            &mut *tx,
+            &journal::Event::activity(
+                "db::task",
+                building_id,
+                Some(actor_user_id),
+                journal::EntityType::Task,
+                id,
+                journal::Action::Updated,
+                Some(serde_json::Value::Object(edited)),
+            ),
+        )
+        .await?;
+    }
     if current.assigned_to != new_assigned_to {
         emit_assignee_changed(
             &mut tx,
@@ -962,8 +1008,29 @@ pub async fn take_back(
 }
 
 /// Returns 404 if the task doesn't exist.
-pub async fn revoke_token(pool: &PgPool, id: Uuid, building_id: Uuid) -> AppResult<()> {
-    let result = sqlx::query(
+pub async fn revoke_token(
+    pool: &PgPool,
+    id: Uuid,
+    building_id: Uuid,
+    actor_id: Option<Uuid>,
+) -> AppResult<()> {
+    let mut tx = pool.begin().await?;
+    let vendor_token: Option<Option<Uuid>> = sqlx::query_scalar(
+        "SELECT vendor_token FROM task WHERE id = $1 AND building_id = $2 FOR UPDATE",
+    )
+    .bind(id)
+    .bind(building_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+    let Some(vendor_token) = vendor_token else {
+        return Err(crate::errors::AppError::NotFound);
+    };
+    if vendor_token.is_none() {
+        tx.commit().await?;
+        return Ok(());
+    }
+
+    sqlx::query(
         "UPDATE task
          SET vendor_token = NULL,
              token_expires_at = NULL,
@@ -975,11 +1042,24 @@ pub async fn revoke_token(pool: &PgPool, id: Uuid, building_id: Uuid) -> AppResu
     .bind(building_id)
     .bind(status::AWAITING_VENDOR)
     .bind(status::OPEN)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
-    if result.rows_affected() == 0 {
-        return Err(crate::errors::AppError::NotFound);
-    }
+    // The action is what the resident reads ("vendor link revoked"), never the
+    // technical token that was cleared.
+    journal::emit(
+        &mut *tx,
+        &journal::Event::activity(
+            "db::task",
+            building_id,
+            actor_id,
+            journal::EntityType::Task,
+            id,
+            journal::Action::LinkRevoked,
+            None,
+        ),
+    )
+    .await?;
+    tx.commit().await?;
     Ok(())
 }
 

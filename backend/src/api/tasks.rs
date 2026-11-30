@@ -102,10 +102,19 @@ pub async fn timeline(
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
 ) -> AppResult<Json<serde_json::Value>> {
-    db::task::get(&state.pool, id, auth.building_id)
-        .await?
-        .ok_or(AppError::NotFound)?;
+    // A deleted task or report still has a timeline: the read path must not
+    // depend on the entity existing, otherwise the deletion it records is the
+    // one event nobody can display.
     let report = db::report::find_by_task_id(&state.pool, id, auth.building_id).await?;
+    if db::task::get(&state.pool, id, auth.building_id)
+        .await?
+        .is_none()
+        && db::activity_log::list_for_entity(&state.pool, auth.building_id, "task", id)
+            .await?
+            .is_empty()
+    {
+        return Err(AppError::NotFound);
+    }
     let events = db::activity_log::list_for_chain(
         &state.pool,
         auth.building_id,
@@ -292,7 +301,7 @@ pub async fn delete_task(
         &crate::domain::immutability::Entity::Task,
         &task.status,
     )?;
-    db::task::delete(&state.pool, id, auth.building_id).await?;
+    db::task::delete(&state.pool, id, auth.building_id, Some(auth.user_id)).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -393,6 +402,6 @@ pub async fn revoke_token(
     Path(id): Path<Uuid>,
 ) -> AppResult<StatusCode> {
     auth.require_role(&Role::Manager)?;
-    db::task::revoke_token(&state.pool, id, auth.building_id).await?;
+    db::task::revoke_token(&state.pool, id, auth.building_id, Some(auth.user_id)).await?;
     Ok(StatusCode::NO_CONTENT)
 }

@@ -567,3 +567,300 @@ async fn sensitive_actions_are_filtered_for_residents() {
     assert_eq!(manager_events.len(), resident_events.len() + 2);
     assert_eq!(board_events, manager_events);
 }
+
+#[tokio::test]
+async fn report_update_emits_updated_with_changed_fields_only() {
+    let (ctx, pool) = common::rbac_setup().await;
+    let server = common::test_server().await;
+    let manager = format!("Bearer {}", ctx.manager_jwt);
+    let tenant = format!("Bearer {}", ctx.tenant_jwt);
+
+    let report_id = create_report(&server, &tenant, "Titre initial").await;
+
+    let resp = server
+        .put(&format!("/api/v1/reports/{report_id}"))
+        .add_header("Authorization", &manager)
+        .json(&json!({ "title": "Titre modifié" }))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::NO_CONTENT);
+
+    let ev = events_for(&pool, "report", &report_id).await;
+    assert_eq!(ev.len(), 2);
+    assert_eq!(ev[1]["action"], json!("updated"));
+    assert_eq!(ev[1]["payload"]["old_title"], json!("Titre initial"));
+    assert_eq!(ev[1]["payload"]["new_title"], json!("Titre modifié"));
+    // Only the changed field reaches the payload: description and unit were
+    // untouched, so they must be absent — never `null` stubs.
+    assert!(ev[1]["payload"].get("old_description").is_none());
+    assert!(ev[1]["payload"].get("new_description").is_none());
+    assert!(ev[1]["payload"].get("old_unit_id").is_none());
+    assert!(ev[1]["payload"].get("new_unit_id").is_none());
+    assert!(ev[1]["actor_id"].is_string(), "updater is the actor");
+}
+
+#[tokio::test]
+async fn report_update_with_unchanged_fields_emits_nothing() {
+    let (ctx, pool) = common::rbac_setup().await;
+    let server = common::test_server().await;
+    let manager = format!("Bearer {}", ctx.manager_jwt);
+    let tenant = format!("Bearer {}", ctx.tenant_jwt);
+
+    let report_id = create_report(&server, &tenant, "Titre stable").await;
+
+    // Identical payload: no field actually changed, so no `updated` event.
+    let resp = server
+        .put(&format!("/api/v1/reports/{report_id}"))
+        .add_header("Authorization", &manager)
+        .json(&json!({ "title": "Titre stable" }))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::NO_CONTENT);
+
+    let ev = events_for(&pool, "report", &report_id).await;
+    assert_eq!(ev.len(), 1, "no-op update must not emit");
+    assert_eq!(ev[0]["action"], json!("created"));
+}
+
+#[tokio::test]
+async fn report_delete_emits_deleted_readable_after_entity_gone() {
+    let (ctx, pool) = common::rbac_setup().await;
+    let server = common::test_server().await;
+    let manager = format!("Bearer {}", ctx.manager_jwt);
+    let tenant = format!("Bearer {}", ctx.tenant_jwt);
+
+    let report_id = create_report(&server, &tenant, "À supprimer").await;
+
+    let resp = server
+        .delete(&format!("/api/v1/reports/{report_id}"))
+        .add_header("Authorization", &manager)
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::NO_CONTENT);
+
+    let gone = server
+        .get(&format!("/api/v1/reports/{report_id}"))
+        .add_header("Authorization", &manager)
+        .await;
+    assert_eq!(gone.status_code(), StatusCode::NOT_FOUND);
+
+    // The deletion event survives the entity's disappearance (no join needed).
+    let ev = events_for(&pool, "report", &report_id).await;
+    assert_eq!(ev.len(), 2);
+    assert_eq!(ev[1]["action"], json!("deleted"));
+    assert_eq!(ev[1]["payload"], json!({ "deleted": true }));
+    assert!(ev[1]["actor_id"].is_string());
+
+    // And it stays readable through the API, not only through SQL.
+    let timeline = server
+        .get(&format!("/api/v1/reports/{report_id}/timeline"))
+        .add_header("Authorization", &manager)
+        .await;
+    assert_eq!(timeline.status_code(), StatusCode::OK);
+    let events = timeline.json::<Value>();
+    let actions: Vec<String> = events
+        .as_array()
+        .expect("timeline array")
+        .iter()
+        .map(|e| e["action"].as_str().unwrap_or_default().to_string())
+        .collect();
+    assert!(actions.contains(&"deleted".to_string()));
+}
+
+#[tokio::test]
+async fn report_comment_emits_comment_added_without_body_or_name() {
+    let (ctx, pool) = common::rbac_setup().await;
+    let server = common::test_server().await;
+    let manager = format!("Bearer {}", ctx.manager_jwt);
+    let tenant = format!("Bearer {}", ctx.tenant_jwt);
+
+    let report_id = create_report(&server, &tenant, "Commentaire").await;
+    let body = "MARQUEUR_UNIQUE_CORPS_7841";
+
+    let resp = server
+        .post(&format!("/api/v1/reports/{report_id}/comments"))
+        .add_header("Authorization", &manager)
+        .json(&json!({ "body": body }))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::CREATED);
+    let comment_id = resp.json::<Value>()["id"]
+        .as_str()
+        .expect("comment id")
+        .to_string();
+
+    let ev = events_for(&pool, "report", &report_id).await;
+    assert_eq!(ev.len(), 2);
+    assert_eq!(ev[1]["action"], json!("comment_added"));
+    assert_eq!(ev[1]["payload"]["comment_id"], json!(comment_id));
+    // The actor is already the event author; a second copy of the id would
+    // survive an anonymisation of the account it points to.
+    assert!(ev[1]["payload"].get("author_id").is_none());
+    assert_eq!(ev[1]["payload"].as_object().unwrap().len(), 1);
+    let raw = serde_json::to_string(&ev[1]["payload"]).unwrap();
+    assert!(
+        !raw.contains(body),
+        "comment body must not leak into the payload"
+    );
+    assert!(
+        !raw.contains("Rbac"),
+        "a person's name must not leak into the payload"
+    );
+}
+
+#[tokio::test]
+async fn report_document_detach_emits_document_detached() {
+    let (ctx, pool) = common::rbac_setup().await;
+    let server = common::test_server().await;
+    let manager = format!("Bearer {}", ctx.manager_jwt);
+    let tenant = format!("Bearer {}", ctx.tenant_jwt);
+
+    let report_id = create_report(&server, &tenant, "Pièce jointe").await;
+
+    let document_id: uuid::Uuid = sqlx::query_scalar(
+        r#"INSERT INTO document (building_id, uploaded_by, original_name, storage_path,
+           bucket, mime_type, size_bytes, visible_to_roles, category)
+           VALUES ($1, $2, 'photo.jpg', 'staging/photo.jpg', 'bucket', 'image/jpeg', 100,
+                   ARRAY['manager']::user_role[], 'libre')
+           RETURNING id"#,
+    )
+    .bind(ctx.building_id)
+    .bind(ctx.manager_id)
+    .fetch_one(&pool)
+    .await
+    .expect("insert document");
+    sqlx::query("INSERT INTO report_document (report_id, document_id) VALUES ($1::uuid, $2)")
+        .bind(&report_id)
+        .bind(document_id)
+        .execute(&pool)
+        .await
+        .expect("link document");
+
+    let resp = server
+        .delete(&format!(
+            "/api/v1/reports/{report_id}/documents/{document_id}"
+        ))
+        .add_header("Authorization", &manager)
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::NO_CONTENT);
+
+    let ev = events_for(&pool, "report", &report_id).await;
+    assert_eq!(ev.len(), 2);
+    assert_eq!(ev[1]["action"], json!("document_detached"));
+    assert_eq!(ev[1]["payload"]["document_id"], json!(document_id));
+    assert!(ev[1]["actor_id"].is_string());
+}
+
+#[tokio::test]
+async fn task_delete_emits_deleted() {
+    let (ctx, pool) = common::rbac_setup().await;
+    let server = common::test_server().await;
+    let manager = format!("Bearer {}", ctx.manager_jwt);
+
+    let task_id = create_task(&server, &manager, "Tâche à supprimer").await;
+    assert_eq!(events_for(&pool, "task", &task_id).await.len(), 1);
+
+    let resp = server
+        .delete(&format!("/api/v1/tasks/{task_id}"))
+        .add_header("Authorization", &manager)
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::NO_CONTENT);
+
+    let ev = events_for(&pool, "task", &task_id).await;
+    assert_eq!(ev.len(), 2);
+    assert_eq!(ev[1]["action"], json!("deleted"));
+    assert_eq!(ev[1]["payload"], json!({ "deleted": true }));
+    assert!(ev[1]["actor_id"].is_string());
+}
+
+#[tokio::test]
+async fn task_revoke_token_emits_link_revoked_only_when_token_existed() {
+    let (ctx, pool) = common::rbac_setup().await;
+    let server = common::test_server().await;
+    let manager = format!("Bearer {}", ctx.manager_jwt);
+
+    // With a token: revoking clears it and emits exactly one link_revoked.
+    let with_token = create_task(&server, &manager, "Avec lien").await;
+    let token_gen = server
+        .post(&format!("/api/v1/tasks/{with_token}/vendor-token"))
+        .add_header("Authorization", &manager)
+        .await;
+    assert!(token_gen.status_code().is_success());
+
+    let resp = server
+        .delete(&format!("/api/v1/tasks/{with_token}/vendor-token"))
+        .add_header("Authorization", &manager)
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::NO_CONTENT);
+
+    let ev = events_for(&pool, "task", &with_token).await;
+    let revocations = ev
+        .iter()
+        .filter(|e| e["action"] == json!("link_revoked"))
+        .count();
+    assert_eq!(revocations, 1);
+    let revoked = ev
+        .iter()
+        .find(|e| e["action"] == json!("link_revoked"))
+        .expect("link_revoked");
+    assert!(
+        revoked["payload"].is_null(),
+        "no technical token detail in payload"
+    );
+
+    // Without a token: revoking is a no-op and must not emit a phantom event.
+    let blank = create_task(&server, &manager, "Sans lien").await;
+    let resp = server
+        .delete(&format!("/api/v1/tasks/{blank}/vendor-token"))
+        .add_header("Authorization", &manager)
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::NO_CONTENT);
+
+    let ev = events_for(&pool, "task", &blank).await;
+    assert_eq!(ev.len(), 1, "no phantom link_revoked for a tokenless task");
+    assert_eq!(ev[0]["action"], json!("created"));
+}
+
+#[tokio::test]
+async fn comment_appears_in_report_timeline() {
+    let (ctx, _pool) = common::rbac_setup().await;
+    let server = common::test_server().await;
+    let manager = format!("Bearer {}", ctx.manager_jwt);
+    let tenant = format!("Bearer {}", ctx.tenant_jwt);
+
+    let report_id = create_report(&server, &tenant, "Commentaire timeline").await;
+
+    let resp = server
+        .post(&format!("/api/v1/reports/{report_id}/comments"))
+        .add_header("Authorization", &manager)
+        .json(&json!({ "body": "Réponse prochaine" }))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::CREATED);
+    let comment_id = resp.json::<Value>()["id"]
+        .as_str()
+        .expect("comment id")
+        .to_string();
+
+    // The comment body is readable by manager and board only, so its existence
+    // must not reach a co-owner's timeline: same rule as the comment itself.
+    let tenant_timeline = server
+        .get(&format!("/api/v1/reports/{report_id}/timeline"))
+        .add_header("Authorization", &tenant)
+        .await;
+    assert_eq!(tenant_timeline.status_code(), StatusCode::OK);
+    assert!(
+        tenant_timeline
+            .json::<Vec<Value>>()
+            .iter()
+            .all(|e| e["action"] != json!("comment_added")),
+        "a co-owner must not see the comment event"
+    );
+
+    let manager_timeline = server
+        .get(&format!("/api/v1/reports/{report_id}/timeline"))
+        .add_header("Authorization", &manager)
+        .await;
+    assert_eq!(manager_timeline.status_code(), StatusCode::OK);
+    let events = manager_timeline.json::<Vec<Value>>();
+    let comment_ev = events
+        .iter()
+        .find(|e| e["action"] == json!("comment_added"))
+        .expect("comment_added visible to the manager");
+    assert_eq!(comment_ev["payload"]["comment_id"], json!(comment_id));
+}

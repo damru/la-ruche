@@ -48,15 +48,28 @@ pub async fn timeline(
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
 ) -> AppResult<Json<serde_json::Value>> {
-    let row = db::report::get(&state.pool, id, auth.building_id)
-        .await?
-        .ok_or(AppError::NotFound)?;
+    // A deleted report keeps its timeline; the row only carries the masking
+    // parameters, so its absence must not lock the history it produced.
+    let row = db::report::get(&state.pool, id, auth.building_id).await?;
+    let task_id = match &row {
+        Some(row) => row.task_id,
+        None => {
+            if db::activity_log::list_for_entity(&state.pool, auth.building_id, "report", id)
+                .await?
+                .is_empty()
+            {
+                return Err(AppError::NotFound);
+            }
+            None
+        }
+    };
     let events =
-        db::activity_log::list_for_chain(&state.pool, auth.building_id, Some(id), row.task_id)
-            .await?;
+        db::activity_log::list_for_chain(&state.pool, auth.building_id, Some(id), task_id).await?;
     let mut value = json_value(events)?.0;
     activity_visibility::filter_events(&mut value, &auth.roles);
-    report_privacy::mask_timeline(&mut value, row.author_id, row.is_anonymous, auth.user_id);
+    if let Some(row) = row {
+        report_privacy::mask_timeline(&mut value, row.author_id, row.is_anonymous, auth.user_id);
+    }
     Ok(Json(value))
 }
 
@@ -142,7 +155,7 @@ pub async fn update(
         return Err(AppError::validation_code("errors.reports.title_required"));
     }
     input.title = trimmed;
-    db::report::update(&state.pool, id, auth.building_id, input).await?;
+    db::report::update(&state.pool, id, auth.building_id, input, Some(auth.user_id)).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -153,7 +166,7 @@ pub async fn delete(
     Path(id): Path<Uuid>,
 ) -> AppResult<StatusCode> {
     auth.require_any_role(&[Role::Manager, Role::BoardMember])?;
-    db::report::delete(&state.pool, id, auth.building_id).await?;
+    db::report::delete(&state.pool, id, auth.building_id, Some(auth.user_id)).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -206,7 +219,14 @@ pub async fn detach_document(
     Path((id, doc_id)): Path<(Uuid, Uuid)>,
 ) -> AppResult<StatusCode> {
     auth.require_any_role(&[Role::Manager, Role::BoardMember])?;
-    let detached = db::report::detach_document(&state.pool, id, doc_id, auth.building_id).await?;
+    let detached = db::report::detach_document(
+        &state.pool,
+        id,
+        doc_id,
+        auth.building_id,
+        Some(auth.user_id),
+    )
+    .await?;
     if !detached {
         return Err(AppError::NotFound);
     }

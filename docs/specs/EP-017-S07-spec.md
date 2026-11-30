@@ -2,7 +2,7 @@
 
 **Story :** Compléter la frise — émettre un événement `activity_log` pour les mutations secondaires de signalement et de tâche qui n'en produisent aucun aujourd'hui.
 
-**État :** NON IMPLÉMENTÉ
+**État :** IMPLÉMENTÉ (backend + frontend)
 **Épic :** EP-017 — Journal d'activité & Suivi de cycle de vie
 **Réf. :** [PRD - Journal d'activité.md](../product/PRD%20-%20Journal%20d%27activit%C3%A9.md) | ADR-013
 **Stories liées :** EP-017-S02 (onze événements livrés), EP-017-S03 (endpoints timeline), EP-017-S06 (visibilité par rôle)
