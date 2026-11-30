@@ -88,6 +88,30 @@ async fn call_meeting(pool: &sqlx::PgPool, meeting_id: Uuid, building_id: Uuid, 
     .expect("call");
 }
 
+async fn seed_manager(pool: &sqlx::PgPool) -> (Uuid, Uuid, String) {
+    let cfg = common::test_config().await;
+    let building_id = Uuid::new_v4();
+    sqlx::query(
+        "INSERT INTO building (id, name, address_line1, postal_code, city, shares_total) \
+         VALUES ($1, 'AuditActsBuilding', '1 rue Audit', '75001', 'Paris', 1000)",
+    )
+    .bind(building_id)
+    .execute(pool)
+    .await
+    .expect("building");
+    let manager_id =
+        common::rbac_insert_user(pool, &cfg, building_id, laruche::domain::Role::Manager).await;
+    let manager_jwt = laruche::auth::jwt::generate_access_token(
+        manager_id,
+        building_id,
+        vec![laruche::domain::Role::Manager],
+        &cfg.auth.jwt_secret,
+        cfg.auth.access_token_ttl_secs,
+    )
+    .expect("jwt");
+    (building_id, manager_id, manager_jwt)
+}
+
 async fn seed_meeting(pool: &sqlx::PgPool, building_id: Uuid, actor: Uuid) -> Uuid {
     let meeting = laruche::db::assembly::create(
         pool,
@@ -173,20 +197,20 @@ async fn save_attendance(
 
 #[tokio::test]
 async fn calling_a_meeting_journals_the_notice_date_it_writes() {
-    let (ctx, pool) = common::rbac_setup().await;
-    let server = common::test_server().await;
-    let meeting_id = seed_meeting(&pool, ctx.building_id, ctx.manager_id).await;
-    attach_notice_document(&pool, meeting_id, ctx.building_id, ctx.manager_id).await;
+    let (server, pool) = common::isolated_test_server_with_pool().await;
+    let (building_id, manager_id, manager_jwt) = seed_manager(&pool).await;
+    let meeting_id = seed_meeting(&pool, building_id, manager_id).await;
+    attach_notice_document(&pool, meeting_id, building_id, manager_id).await;
 
     let response = server
         .post(&format!("/api/v1/meetings/{meeting_id}/call"))
-        .add_header("Authorization", &format!("Bearer {}", ctx.manager_jwt))
+        .add_header("Authorization", &format!("Bearer {manager_jwt}"))
         .json(&json!({
             "channel": "lrar",
             "sent_at": "2020-01-01T09:00:00Z",
         }))
         .await;
-    assert_eq!(response.status_code(), StatusCode::OK);
+    assert_eq!(response.status_code(), StatusCode::NO_CONTENT);
 
     let rows = audit_rows(&pool, meeting_id).await;
     let (operation, old, new) = rows
