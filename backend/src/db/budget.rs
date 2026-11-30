@@ -1097,6 +1097,23 @@ pub async fn delete_line(
 
 /// Generates one levy_call header, per-unit/per-budget-line entries in levy_call_unit,
 /// and aggregate totals in levy_call_line. Returns the count of distinct units levied.
+/// The works-fund share of a levy has no budget line of its own: it is carried
+/// by a `levy_call_unit` row with a NULL `budget_line_id`, which is what keeps it
+/// out of the per-line totals while still being billed to the unit.
+fn works_fund_rows(l: &LevyInsert) -> Vec<(Uuid, Option<Uuid>, Uuid, Decimal, i32, i32)> {
+    if l.works_fund_amount <= Decimal::ZERO {
+        return Vec::new();
+    }
+    vec![(
+        l.unit_id,
+        None,
+        l.key_id,
+        l.works_fund_amount,
+        l.shares_snapshot as i32,
+        l.shares_total_snapshot as i32,
+    )]
+}
+
 pub async fn generate_levies(
     pool: &PgPool,
     budget_id: Uuid,
@@ -1139,16 +1156,7 @@ pub async fn generate_levies(
             *line_totals.entry(line_alloc.budget_line_id).or_default() += line_alloc.amount;
         }
 
-        if l.works_fund_amount > Decimal::ZERO {
-            unit_rows.push((
-                l.unit_id,
-                None,
-                l.key_id,
-                l.works_fund_amount,
-                l.shares_snapshot as i32,
-                l.shares_total_snapshot as i32,
-            ));
-        }
+        unit_rows.extend(works_fund_rows(l));
     }
 
     for chunk in unit_rows.chunks(1000) {
