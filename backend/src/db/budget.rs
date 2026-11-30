@@ -542,6 +542,18 @@ pub async fn close(
     Ok(true)
 }
 
+/// A budget can only be amended once it has been voted in general assembly: a
+/// draft is edited directly, and a closed budget is history. Anything else is
+/// refused before a rectificatif is created.
+fn ensure_budget_can_be_amended(status: &str) -> crate::errors::AppResult<()> {
+    if status != budget_status::APPROVED {
+        return Err(crate::errors::AppError::unprocessable_entity_code(
+            "errors.budget.rectificatif_requires_approved",
+        ));
+    }
+    Ok(())
+}
+
 /// Creates a rectificatif (amendment) budget for an existing approved budget.
 ///
 /// Pattern B (ADR-009): a new `draft` budget is created with `parent_budget_id`
@@ -579,11 +591,7 @@ pub async fn create_rectificatif(
         None => return Err(crate::errors::AppError::NotFound),
     };
 
-    if original.status != budget_status::APPROVED {
-        return Err(crate::errors::AppError::unprocessable_entity_code(
-            "errors.budget.rectificatif_requires_approved",
-        ));
-    }
+    ensure_budget_can_be_amended(&original.status)?;
 
     let next_rectificatif_version: i32 = sqlx::query_scalar!(
         r#"SELECT COALESCE(MAX(rectificatif_version), 0) + 1 as "next!"
