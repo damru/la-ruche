@@ -923,8 +923,10 @@ pub async fn sign_minutes(
                 "scrutineers_signed": before_scrutineers,
             })),
             Some(serde_json::json!({
-                "president_signed_at": president_at,
-                "secretary_signed_at": secretary_at,
+                // COALESCE keeps an existing signature when the flag is false: the
+                // row must describe what is stored, not what was requested.
+                "president_signed_at": president_at.or(before_president),
+                "secretary_signed_at": secretary_at.or(before_secretary),
                 "scrutineers_signed": scrutineers_json,
             })),
         ),
@@ -1524,6 +1526,40 @@ pub async fn save_attendance(
 
     lock_meeting_for_session(&mut tx, meeting_id, building_id).await?;
 
+    let before_rows: Vec<(Uuid, String, Option<String>)> = sqlx::query_as(
+        "SELECT unit_id, mode::text, representative_name FROM general_meeting_attendance \
+         WHERE meeting_id = $1 ORDER BY unit_id",
+    )
+    .bind(meeting_id)
+    .fetch_all(&mut *tx)
+    .await?;
+
+    let before_values = serde_json::json!(
+        before_rows
+            .iter()
+            .map(|(unit_id, mode, representative_name)| {
+                serde_json::json!({
+                    "unit_id": unit_id,
+                    "mode": mode,
+                    "representative_name": representative_name,
+                })
+            })
+            .collect::<Vec<_>>()
+    );
+
+    let entries_by_unit: std::collections::HashMap<Uuid, (String, Option<String>)> = entries
+        .iter()
+        .map(|entry| {
+            (
+                entry.unit_id,
+                (
+                    meeting_attendance_mode_to_db(&entry.mode).to_string(),
+                    entry.representative_name.clone(),
+                ),
+            )
+        })
+        .collect();
+
     for entry in entries {
         let updated = sqlx::query(
             r#"
@@ -1850,6 +1886,13 @@ pub async fn reorder_resolutions(
             "errors.resolutions.reorder_mismatch",
         ));
     }
+
+    let old_order: Vec<Uuid> = sqlx::query_scalar::<_, Uuid>(
+        "SELECT id FROM resolution WHERE meeting_id = $1 ORDER BY number",
+    )
+    .bind(meeting_id)
+    .fetch_all(&mut *tx)
+    .await?;
 
     sqlx::query!(
         "UPDATE resolution SET number = -number WHERE meeting_id = $1",
