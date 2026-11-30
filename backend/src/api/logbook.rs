@@ -1,4 +1,3 @@
-// ── api/logbook.rs — Logbook (maintenance log) ─────────────────
 use axum::{
     Json,
     extract::{Path, State},
@@ -366,7 +365,6 @@ pub async fn export_pdf(auth: AuthUser, State(state): State<Arc<AppState>>) -> A
     let postal_city = format!("{} {}", building.postal_code, building.city);
     let address = format!("{street_address}, {postal_city}");
 
-    // Syndic contact: current manager user (email/phone) if any.
     let users = db::user::list(&state.pool, auth.building_id).await?;
     let today = Utc::now().date_naive();
     let syndic_contact = users
@@ -395,10 +393,6 @@ pub async fn export_pdf(auth: AuthUser, State(state): State<Arc<AppState>>) -> A
         })
         .next();
 
-    // Document recipient: the user who requested the generation
-    // — name, then the relevant building
-    // (name, street address, postal city). The recipient's role is not
-    // relevant on a regulatory document.
     let requester = db::user::find_by_id(&state.pool, auth.user_id)
         .await?
         .ok_or(AppError::NotFound)?;
@@ -451,7 +445,6 @@ pub async fn export_pdf(auth: AuthUser, State(state): State<Arc<AppState>>) -> A
             cost: row.cost,
         })
         .collect::<Vec<_>>();
-    // Ascending chronology for the printed document (the API list is DESC).
     entry_lines.sort_by_key(|entry| entry.intervention_date);
 
     let building_name_for_doc = building.name.clone();

@@ -1,4 +1,3 @@
-// ── api/contractor.rs ─────────────────────────────────────────────
 use axum::{
     Json,
     extract::{Path, State},
@@ -87,7 +86,6 @@ pub async fn upload_url(
     Path(token): Path<Uuid>,
     Json(input): Json<StagingUploadUrlInput>,
 ) -> AppResult<Json<StagingUploadUrlResponse>> {
-    // Validate token before issuing a presigned URL
     let _ = db::task::get_by_token(&state.pool, token)
         .await?
         .ok_or(AppError::NotFound)?;
@@ -141,16 +139,12 @@ pub async fn submit(
         .await?
         .ok_or(AppError::NotFound)?;
 
-    // Use a DB transaction so that partial failures don't leave inconsistent state
     let mut tx = state.pool.begin().await?;
 
-    // Create submission record (also emits the lifecycle event, actor = NULL:
-    // the vendor flow is a public token, no authenticated session)
     let submission_id =
         db::task::create_submission(&mut tx, task.building_id, task.id, input.comment.clone())
             .await?;
 
-    // Move each file from staging to the building's final bucket and create document records
     for doc_meta in &input.documents {
         let ext = doc_meta.key.rsplit('.').next().unwrap_or("bin");
 
@@ -159,9 +153,6 @@ pub async fn submit(
             .move_from_staging(&doc_meta.key, task.building_id, ext)
             .await?;
 
-        // Vendor submissions have no authenticated user.
-        // task.created_by (the manager who opened the task) is used as the
-        // uploaded_by proxy to satisfy the FK constraint and maintain an audit trail.
         let doc = db::document::create_tx(
             &mut tx,
             task.building_id,
@@ -184,7 +175,6 @@ pub async fn submit(
         .await?;
     }
 
-    // Store the vendor's pre-validation and invalidate the token.
     sqlx::query(
         "UPDATE task
          SET status = $4::text::task_status,

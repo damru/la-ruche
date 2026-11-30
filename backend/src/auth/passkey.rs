@@ -25,10 +25,3 @@ pub fn build_webauthn(cfg: &AppSettings) -> AppResult<Webauthn> {
         .map_err(|e| AppError::Internal(anyhow::anyhow!("WebAuthn build: {}", e)))
 }
 
-// ── Persistence types ────────────────────────────────────────
-// The WebAuthn ceremony state (in-progress challenge) must be
-// persisted between start and finish. We use a signed httpOnly
-// cookie on the client side (serialised as JSON) — no server session.
-//
-// The final credential (PasskeyAuthentication) is stored as JSONB
-// in user.passkey_credential.

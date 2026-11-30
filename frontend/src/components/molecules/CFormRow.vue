@@ -1,7 +1,6 @@
 <script setup lang="ts">
 defineProps<{ cols?: 1 | 2 }>()
 </script>
-
 <template>
   <div
     class="flex flex-col gap-4"

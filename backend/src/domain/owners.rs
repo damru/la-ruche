@@ -115,7 +115,6 @@ mod tests {
         ));
     }
 
-    // ── US-GP-008: validate_resident_creation ────────────────────
 
     #[test]
     fn resident_creation_valid_names() {
@@ -148,24 +147,13 @@ mod tests {
 
     #[test]
     fn resident_creation_no_email_is_a_domain_noop() {
-        // Email absence is an Option at the API layer; domain validates names only.
-        // This test documents that validate_resident_creation is indifferent to email.
         assert!(validate_resident_creation("Jean", "Martin").is_ok());
     }
 
     #[test]
     fn tantieme_invariant_unit_allocation_key_independent_of_owner() {
-        // S08: tantièmes are stored in unit_allocation_key (unit_id + key_id → share_value).
-        // The transfer flow touches unit_owner, NOT unit_allocation_key.
-        // This test documents the invariant: a transfer does not change share values.
-        // The actual DB enforcement is the schema separation: unit_owner and
-        // unit_allocation_key are independent tables sharing only unit_id.
-        // There is no FK or cascade from unit_owner to unit_allocation_key.
-        // → Ownership transfer preserves tantièmes by design (art. 6 loi 1965).
-        // Simulate: unit has shares 250/1000 on key "Charges Générales"
         let share_value_before = 250i32;
-        // After a transfer (new owner assigned), share_value must remain 250
-        let share_value_after = share_value_before; // no mutation in transfer_ownership
+        let share_value_after = share_value_before;
         assert_eq!(share_value_before, share_value_after);
     }
 }

@@ -13,28 +13,23 @@ import { toErrorMessage } from '@/composables/usePageLoader'
 import type { Report, ReportStatus } from '@/types/domain'
 import { REPORT_STATUSES, REPORT_STATUS_IN_PROGRESS } from '@/utils/constants'
 import { useUiStore } from '@/stores/ui'
-
 const props = defineProps<{
   open: boolean
   report: Report | null
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'updated': []
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const updating = ref(false)
 const statusForm = ref<ReportStatus>(REPORT_STATUS_IN_PROGRESS)
-
 const reportStatusOptions = computed(() =>
   REPORT_STATUSES.map(s => ({ value: s, label: t(`reports.statuses.${s}`) })),
 )
-
 watch(() => props.open, (open) => {
   if (open && props.report) {
     const s = props.report.status
@@ -44,7 +39,6 @@ watch(() => props.open, (open) => {
     forceClose()
   }
 })
-
 async function submit() {
   if (feedback.status.value === 'success') { forceClose(); return }
   if (!props.report) return
@@ -62,7 +56,6 @@ async function submit() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"

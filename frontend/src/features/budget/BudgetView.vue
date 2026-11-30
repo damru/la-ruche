@@ -49,7 +49,6 @@ import type { Column } from '@/components/molecules/CDataTable.vue'
 import CPageHeader from '@/components/molecules/CPageHeader.vue'
 import CTopbarBreadcrumb from '@/components/molecules/CTopbarBreadcrumb.vue'
 import CDataText from '@/components/atoms/CDataText.vue'
-
 interface ConsolidatedLevyRow {
   id: string
   owner_name: string
@@ -64,29 +63,20 @@ interface ConsolidatedLevyRow {
   levy_ids: string[]
   payable_unit_ids: string[]
 }
-
 type ConsolidatedLevyAccumulator = ConsolidatedLevyRow & {
   statuses: LevyStatus[]
   paid_dates: string[]
   unit_number_set: Set<string>
 }
-
 function asConsolidatedLevyRow(row: Record<string, unknown>): ConsolidatedLevyRow {
   return row as unknown as ConsolidatedLevyRow
 }
-
 const { t } = useI18n()
 const { formatCurrency, formatDate } = useFormatters()
 const perms = usePermissions()
-
 const canManage = perms.canAdministerBudget
 const canViewLevies = perms.canManageBudget
 const canEditSelectedBudget = computed(() => canManage.value && selectedBudget.value?.status !== BUDGET_STATUS_CLOSED)
-// Pattern B (ADR-009): once voted in AG the budget is a legal act. Its lines are
-// frozen and amended through a rectificatif, never edited in place. Exercise-level
-// actions (clôture, fonds travaux, appels de fonds) stay available — they act on
-// an approved budget by design, which is why they keep using
-// `canEditSelectedBudget`.
 const canEditBudgetLines = computed(() => canManage.value && selectedBudget.value?.status === BUDGET_STATUS_DRAFT)
 const canApproveBudget = computed(() => canManage.value && selectedBudget.value?.status === BUDGET_STATUS_DRAFT)
 const canCreateRectificatif = computed(() => canManage.value && selectedBudget.value?.status === BUDGET_STATUS_APPROVED)
@@ -106,23 +96,15 @@ const PIE_CHART_COLORS = [
   'var(--color-secondary-container)',
   'var(--color-success-container)',
 ]
-
-// ── State ─────────────────────────────────────────────────────────
-
 const buildingName = ref('')
 const buildingStats = ref<BuildingStats | null>(null)
 const budgets = ref<Budget[]>([])
 const selectedBudgetId = ref<string | null>(null)
 const accountingCodes = ref<AccountingCode[]>([])
-
 const selectedBudgetTab = computed({
   get: () => selectedBudgetId.value ?? '',
   set: (v: string) => { selectedBudgetId.value = v || null },
 })
-
-// A rectificatif shares its fiscal year with the budget it amends, so the year
-// alone would produce duplicate tab labels. Number them by their rank within the
-// year (Pattern B, ADR-009).
 const budgetYearTabs = computed<Tab[]>(() => {
   const rankByYear = new Map<number, number>()
   return budgets.value.map((b) => {
@@ -142,27 +124,21 @@ const levies = ref<LevyCall[]>([])
 const worksFund = ref<WorksFund | null>(null)
 const allocationKeys = ref<AllocationKey[]>([])
 const unbalancedAllocationKeys = ref<string[]>([])
-// ── Derived ───────────────────────────────────────────────────────
-
 const selectedBudget = computed(() =>
   budgets.value.find(b => b.id === selectedBudgetId.value) ?? null
 )
-
 function aggregateLevyStatus(statuses: LevyStatus[]): LevyStatus {
   if (statuses.includes(LEVY_STATUS_OVERDUE)) return LEVY_STATUS_OVERDUE
   if (statuses.every(status => status === LEVY_STATUS_PAID)) return LEVY_STATUS_PAID
   return LEVY_STATUS_ISSUED
 }
-
 const consolidatedLevies = computed<ConsolidatedLevyRow[]>(() => {
   const groups = new Map<string, ConsolidatedLevyAccumulator>()
-
   for (const levy of levies.value) {
     const ownerName = levy.owner_name?.trim() || `${t('common.lot')} ${levy.unit_number ?? '—'}`
     const ownerKey = levy.owner_id ?? `unit:${levy.unit_id}`
     const groupKey = [ownerKey, levy.call_label, levy.due_date, levy.issued_at].join('|')
     const existing = groups.get(groupKey)
-
     if (existing) {
       existing.amount += Number(levy.amount ?? 0)
       existing.statuses.push(levy.status)
@@ -178,7 +154,6 @@ const consolidatedLevies = computed<ConsolidatedLevyRow[]>(() => {
       }
       continue
     }
-
     const accumulator: ConsolidatedLevyAccumulator = {
       id: groupKey,
       owner_name: ownerName,
@@ -198,7 +173,6 @@ const consolidatedLevies = computed<ConsolidatedLevyRow[]>(() => {
     }
     groups.set(groupKey, accumulator)
   }
-
   return Array.from(groups.values())
     .map(group => ({
       id: group.id,
@@ -222,19 +196,15 @@ const consolidatedLevies = computed<ConsolidatedLevyRow[]>(() => {
       || a.call_label.localeCompare(b.call_label),
     )
 })
-
 const overdueLevies = computed(() => consolidatedLevies.value.filter(levy => levy.status === LEVY_STATUS_OVERDUE))
 const overdueTotal = computed(() => overdueLevies.value.reduce((sum, levy) => sum + levy.amount, 0))
 const levyTableRows = computed<Record<string, unknown>[]>(() => consolidatedLevies.value as unknown as Record<string, unknown>[])
-
 const keyOptions = computed(() =>
   allocationKeys.value.map(k => ({ value: k.id, label: k.name }))
 )
-
 const accountingCodeOptions = computed(() =>
   accountingCodes.value.map(c => ({ value: c.code, label: `${c.code} — ${c.label}` }))
 )
-
 const totalsPerCategory = computed(() => {
   const map = new Map<string, { category: string; total: number }>()
   for (const line of budgetLines.value) {
@@ -251,14 +221,12 @@ const totalsPerCategory = computed(() => {
   }
   return Array.from(map.values()).sort((a, b) => a.category.localeCompare(b.category))
 })
-
 const selectedTotalForecast = computed(() =>
   Number(selectedBudget.value?.total_forecast ?? 0)
 )
 const selectedTotalActual = computed(() =>
   Number(selectedBudget.value?.total_actual ?? 0)
 )
-
 const levyCallCount = computed(() => consolidatedLevies.value.length)
 const leviedUnitsCount = computed(() =>
   new Set(levies.value.map(levy => levy.unit_id)).size
@@ -270,7 +238,6 @@ const totalLeviedAmount = computed(() =>
   consolidatedLevies.value.reduce((sum, levy) => sum + levy.amount, 0)
 )
 const alreadyCalledChargeAmount = computed(() =>
-  // Keep a defensive fallback for pre-migration payloads in local/demo environments.
   levies.value.reduce((sum, levy) => sum + Number(levy.charge_amount ?? levy.amount ?? 0), 0)
 )
 const alreadyCalledWorksFundAmount = computed(() =>
@@ -323,7 +290,6 @@ const canGenerateLevies = computed(() =>
   && !hasUnbalancedAllocationKeys.value
   && worksFundRateCompliant.value
 )
-
 const levyTableColumns = computed<Column<Record<string, unknown>>[]>(() => {
   const columns: Column<Record<string, unknown>>[] = [
     { key: 'owner_name', label: t('coOwner') },
@@ -332,22 +298,18 @@ const levyTableColumns = computed<Column<Record<string, unknown>>[]>(() => {
     { key: 'call_label', label: t('common.label') },
     { key: 'status', label: t('status') },
   ]
-
   if (canMarkLeviesPaid.value) {
     columns.push({ key: 'actions', label: '', align: 'right' })
   }
-
   return columns
 })
 const budgetBreakdownItems = computed(() => {
   const total = budgetLines.value.reduce((sum, line) => sum + Number(line.budgeted_amount ?? 0), 0)
-
   return budgetLines.value
     .filter(line => Number(line.budgeted_amount ?? 0) > 0)
     .map((line, index) => {
       const amount = Number(line.budgeted_amount ?? 0)
       const sharePct = total > 0 ? (amount / total) * 100 : 0
-
       return {
         id: line.id,
         label: line.label,
@@ -357,7 +319,6 @@ const budgetBreakdownItems = computed(() => {
       }
     })
 })
-
 const totalsPerKey = computed(() => {
   const map = new Map<string, { keyName: string; total: number }>()
   for (const line of budgetLines.value) {
@@ -371,7 +332,6 @@ const totalsPerKey = computed(() => {
   }
   return Array.from(map.values()).sort((a, b) => a.keyName.localeCompare(b.keyName))
 })
-
 const legalCardLinksLevies = computed(() => [
   {
     label: t('budget.legalCard.article35LinkLabel'),
@@ -382,16 +342,12 @@ const legalCardLinksLevies = computed(() => [
     href: t('budget.legalCard.article37LinkHref'),
   },
 ])
-
 const legalCardLinksWorksFund = computed(() => [
   {
     label: t('budget.legalCard.article14_2_1LinkLabel'),
     href: t('budget.legalCard.article14_2_1LinkHref'),
   },
 ])
-
-// ── Loaders ───────────────────────────────────────────────────────
-
 async function loadMeta() {
   const [statsRes, keysRes, codesRes] = await Promise.all([
     buildingApi.stats(),
@@ -402,7 +358,6 @@ async function loadMeta() {
   buildingName.value = statsRes.data.name
   allocationKeys.value = keysRes.data
   accountingCodes.value = codesRes.data
-
   try {
     const balances = await Promise.all(
       keysRes.data.map(async (key) => {
@@ -415,7 +370,6 @@ async function loadMeta() {
     unbalancedAllocationKeys.value = []
   }
 }
-
 async function loadBudgets() {
   const res = await budgetApi.list()
   budgets.value = res.data
@@ -423,7 +377,6 @@ async function loadBudgets() {
     selectedBudgetId.value = res.data[0].id
   }
 }
-
 async function loadBudgetData(budgetId: string) {
   const leviesRequest = canViewLevies.value
     ? budgetApi.listLevies(budgetId).catch((error: unknown) => {
@@ -433,7 +386,6 @@ async function loadBudgetData(budgetId: string) {
         throw error
       })
     : Promise.resolve({ data: [] as LevyCall[] })
-
   const [budgetRes, linesRes, leviesRes] = await Promise.all([
     budgetApi.get(budgetId),
     budgetApi.listLines(budgetId),
@@ -462,8 +414,6 @@ async function loadBudgetData(budgetId: string) {
         ? t('budget.defaultLevyLabel')
         : levy.call_label,
   }))
-
-  // Load works fund for selected year
   if (selectedBudget.value) {
     try {
       const wfRes = await budgetApi.getWorksFund(selectedBudget.value.fiscal_year)
@@ -480,7 +430,6 @@ async function loadBudgetData(budgetId: string) {
     }
   }
 }
-
 const { loading, error, reload } = usePageLoader(async () => {
   await loadMeta()
   await loadBudgets()
@@ -488,56 +437,31 @@ const { loading, error, reload } = usePageLoader(async () => {
     await loadBudgetData(selectedBudgetId.value)
   }
 })
-
 onMounted(reload)
-
 watch(selectedBudgetId, async (id) => {
   if (!id || loading.value) return
   await loadBudgetData(id)
 })
-
-// ── Create budget modal ─────────────────────────────────────
-
 const showCreateBudgetModal = ref(false)
-
 function openCreateBudgetModal() {
   showCreateBudgetModal.value = true
 }
-
 async function handleBudgetCreated(id: string) {
   await loadBudgets()
   selectedBudgetId.value = id
 }
-
-// ── Create line modal ───────────────────────────────────────
-
 const showCreateLineModal = ref(false)
-
-// ── Delete line ─────────────────────────────────────────────
-
 const lineToDelete = ref<BudgetLine | null>(null)
-
-// ── Generate levies modal ───────────────────────────────────
-
 const showGenerateModal = ref(false)
 const showBreakdownModal = ref(false)
-
-// ── Works fund settings modal ────────────────────────────────────
-
 const showWorksFundModal = ref(false)
-
 function openWorksFundModal() {
   showWorksFundModal.value = true
 }
-
 async function handleWorksFundSaved() {
   if (selectedBudgetId.value) await loadBudgetData(selectedBudgetId.value)
 }
-
-// ── Mark paid ───────────────────────────────────────────────
-
 const markingPaidId = ref<string | null>(null)
-
 async function markPaid(levy: ConsolidatedLevyRow) {
   if (markingPaidId.value || levy.payable_unit_ids.length === 0) return
   markingPaidId.value = levy.id
@@ -547,67 +471,47 @@ async function markPaid(levy: ConsolidatedLevyRow) {
     )
     if (selectedBudgetId.value) await loadBudgetData(selectedBudgetId.value)
   } catch {
-    // silently handle — row stays as-is
   } finally {
     markingPaidId.value = null
   }
 }
-
-// ── Approve / rectificatif modals (Pattern B, ADR-009) ─────────────
-
 const showApproveModal = ref(false)
 const showRectificatifModal = ref(false)
-
 async function handleBudgetApproved() {
-  // The amended budget flips to `closed` in the same transaction, so the whole
-  // list is refetched rather than just the selected budget.
   await loadBudgets()
   if (selectedBudgetId.value) await loadBudgetData(selectedBudgetId.value)
 }
-
 async function handleRectificatifCreated(id: string) {
   await loadBudgets()
   selectedBudgetId.value = id
 }
-
-// ── Close exercise modal ───────────────────────────────────────────
-
 const showCloseExerciseModal = ref(false)
-
 function openCloseExerciseModal() {
   showCloseExerciseModal.value = true
 }
-
 async function handleExerciseClosed() {
   if (selectedBudgetId.value) await loadBudgetData(selectedBudgetId.value)
 }
-
-// ── Helpers ───────────────────────────────────────────────────────
-
 function linePct(line: BudgetLine): number {
   if (!line.actual_amount || !line.budgeted_amount) return 0
   return Math.min(100, Math.round((line.actual_amount / line.budgeted_amount) * 100))
 }
-
 function lineVariant(line: BudgetLine): 'primary' | 'warning' | 'success' {
   const pct = linePct(line)
   if (pct >= 100) return 'success'
   if (pct >= 85) return 'warning'
   return 'primary'
 }
-
 function levyStatusBadgeVariant(s: LevyStatus): 'valid' | 'pending' | 'err' | 'disabled' {
   if (s === LEVY_STATUS_PAID) return 'valid'
   if (s === LEVY_STATUS_ISSUED) return 'pending'
   if (s === LEVY_STATUS_OVERDUE) return 'err'
   return 'disabled'
 }
-
 function formatSharePercentage(value: number): string {
   return sharePercentageFormatter.format(value)
 }
 </script>
-
 <template>
   <div class="view-page">
     <CTopbar>
@@ -649,7 +553,6 @@ function formatSharePercentage(value: number): string {
         />
       </template>
     </CTopbar>
-
     <div class="view-container">
       <CPageLoader v-if="loading" />
       <CPageError
@@ -657,7 +560,6 @@ function formatSharePercentage(value: number): string {
         :message="error"
         @retry="reload"
       />
-
       <template
         v-else-if="budgets.length === 0"
       >
@@ -681,7 +583,6 @@ function formatSharePercentage(value: number): string {
           </template>
         </CEmptyState>
       </template>
-
       <template v-else>
         <CPageHeader
           :title="selectedBudget ? t('budget.fiscalYear', { year: selectedBudget.fiscal_year }) : t('nav.budget')"
@@ -711,7 +612,6 @@ function formatSharePercentage(value: number): string {
             </CMetaItem>
           </CMetaLine>
         </CPageHeader>
-
         <div class="flex items-center gap-2">
           <CTabs
             v-model="selectedBudgetTab"
@@ -728,7 +628,6 @@ function formatSharePercentage(value: number): string {
             @click="openCreateBudgetModal"
           />
         </div>
-
         <template v-if="canEditSelectedBudget">
           <div class="flex flex-col gap-2">
             <CAlert
@@ -767,7 +666,6 @@ function formatSharePercentage(value: number): string {
             </CAlert>
           </div>
         </template>
-
         <div class="grid grid-cols-2 gap-3 xs:grid-cols-2 xs:gap-4 xl:grid-cols-4">
           <CKpiCard
             :label="t('budget.budgetForecastLabel')"
@@ -778,7 +676,6 @@ function formatSharePercentage(value: number): string {
               <CIconCurrency aria-hidden="true" />
             </template>
           </CKpiCard>
-
           <CKpiCard
             :label="t('budget.realizedToDate')"
             :value="formatCurrency(selectedTotalActual)"
@@ -791,7 +688,6 @@ function formatSharePercentage(value: number): string {
               <CIconCheck aria-hidden="true" />
             </template>
           </CKpiCard>
-
           <CKpiCard
             v-if="canViewLevies"
             :label="t('budget.overdueCallsLabel')"
@@ -811,7 +707,6 @@ function formatSharePercentage(value: number): string {
               />
             </template>
           </CKpiCard>
-
           <CKpiCard
             v-if="canViewLevies"
             :label="t('budget.worksFundCalled')"
@@ -824,7 +719,6 @@ function formatSharePercentage(value: number): string {
             </template>
           </CKpiCard>
         </div>
-
         <CCard>
           <CSectionHeader>
             <CHeading type="card">
@@ -850,11 +744,9 @@ function formatSharePercentage(value: number): string {
               />
             </template>
           </CSectionHeader>
-
           <p>
             {{ t('budget.worksFundLegal') }}
           </p>
-
           <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
             <div class="wf-metric">
               <span class="text-xs">{{ t('budget.worksFundTarget') }}</span>
@@ -888,7 +780,6 @@ function formatSharePercentage(value: number): string {
               </CDataText>
             </div>
           </div>
-
           <div>
             <CProgressBar
               :value="worksFundProgressPct"
@@ -906,7 +797,6 @@ function formatSharePercentage(value: number): string {
             </div>
           </div>
         </CCard>
-
         <div
           v-if="canViewLevies && overdueLevies.length > 0"
           class="flex flex-col gap-4"
@@ -995,14 +885,12 @@ function formatSharePercentage(value: number): string {
               />
             </template>
           </CSectionHeader>
-
           <div
             v-if="budgetLines.length === 0"
             class="py-8 text-center text-md text-on-surface-variant"
           >
             <p>{{ t('common.noData') }}</p>
           </div>
-
           <template v-else>
             <div
               v-if="totalsPerKey.length > 0"
@@ -1031,7 +919,6 @@ function formatSharePercentage(value: number): string {
               </div>
             </div>
           </template>
-
           <CFlexGroup v-if="budgetLines.length > 0">
             <div
               v-for="line in budgetLines"
@@ -1090,7 +977,6 @@ function formatSharePercentage(value: number): string {
             </CDataText>
           </div>
         </CCard>
-      
         <CCard
           v-if="canViewLevies"
           gap="md"
@@ -1120,16 +1006,12 @@ function formatSharePercentage(value: number): string {
               />
             </template>
           </CSectionHeader>
-
-      
-
           <div
             v-if="consolidatedLevies.length === 0"
             class="py-8 text-center text-md text-on-surface-variant"
           >
             <p>{{ t('common.noData') }}</p>
           </div>
-
           <CDataTable
             v-else
             class="-mx-5 border-b border-outline-variant"
@@ -1193,7 +1075,6 @@ function formatSharePercentage(value: number): string {
             </CDataText>
           </div>
         </CCard>
-
         <CLegalCard>
           <CFlexGroup direction="column">
             <CLegalNotice :links="legalCardLinksLevies">
@@ -1212,13 +1093,11 @@ function formatSharePercentage(value: number): string {
         </CLegalCard>
       </template>
     </div>
-
     <CreateBudgetModal
       :open="showCreateBudgetModal"
       @update:open="showCreateBudgetModal = $event"
       @created="handleBudgetCreated"
     />
-
     <CreateLineModal
       :open="showCreateLineModal"
       :budget-id="selectedBudgetId ?? ''"
@@ -1227,7 +1106,6 @@ function formatSharePercentage(value: number): string {
       @update:open="showCreateLineModal = $event"
       @created="loadBudgetData(selectedBudgetId!)"
     />
-
     <DeleteLineModal
       :open="!!lineToDelete"
       :budget-id="selectedBudgetId ?? ''"
@@ -1235,7 +1113,6 @@ function formatSharePercentage(value: number): string {
       @update:open="v => { if (!v) lineToDelete = null }"
       @deleted="loadBudgetData(selectedBudgetId!)"
     />
-
     <GenerateLeviesModal
       :open="showGenerateModal"
       :budget-id="selectedBudgetId!"
@@ -1247,13 +1124,11 @@ function formatSharePercentage(value: number): string {
       @update:open="showGenerateModal = $event"
       @generated="loadBudgetData(selectedBudgetId!)"
     />
-
     <BreakdownModal
       :open="showBreakdownModal"
       :items="budgetBreakdownItems"
       @update:open="showBreakdownModal = $event"
     />
-
     <WorksFundModal
       :open="showWorksFundModal"
       :fiscal-year="selectedBudget?.fiscal_year ?? 0"
@@ -1262,7 +1137,6 @@ function formatSharePercentage(value: number): string {
       @update:open="showWorksFundModal = $event"
       @saved="handleWorksFundSaved"
     />
-
     <CloseExerciseModal
       :open="showCloseExerciseModal"
       :budget-id="selectedBudgetId ?? ''"
@@ -1270,7 +1144,6 @@ function formatSharePercentage(value: number): string {
       @update:open="showCloseExerciseModal = $event"
       @closed="handleExerciseClosed"
     />
-
     <ApproveBudgetModal
       :open="showApproveModal"
       :budget-id="selectedBudgetId ?? ''"
@@ -1279,7 +1152,6 @@ function formatSharePercentage(value: number): string {
       @update:open="showApproveModal = $event"
       @approved="handleBudgetApproved"
     />
-
     <CreateRectificatifModal
       :open="showRectificatifModal"
       :budget-id="selectedBudgetId ?? ''"
@@ -1289,7 +1161,6 @@ function formatSharePercentage(value: number): string {
     />
   </div>
 </template>
-
 <style scoped>
 .wf-metric {
   display: flex;

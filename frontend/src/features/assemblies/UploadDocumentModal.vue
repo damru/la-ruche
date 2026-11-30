@@ -13,42 +13,34 @@ import { useAutoClose } from '@/composables/useAutoClose'
 import { toErrorMessage } from '@/composables/usePageLoader'
 import { MEETING_DOCUMENT_KIND_NOTICE, MEETING_UPLOADABLE_DOCUMENT_KINDS } from '@/utils/constants'
 import { DEFAULT_DOCUMENT_VISIBLE_ROLES } from '@/utils/roles'
-
 const props = defineProps<{
   open: boolean
   meetingId: string
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'created': []
 }>()
-
 const { t } = useI18n()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const saving = ref(false)
 const form = ref(defaultForm())
-
 type UploadableKind = (typeof MEETING_UPLOADABLE_DOCUMENT_KINDS)[number]
-
 function defaultForm() {
   return {
     kind: MEETING_DOCUMENT_KIND_NOTICE as UploadableKind,
     file: null as File | null,
   }
 }
-
 const documentKindOptions = computed(() =>
   MEETING_UPLOADABLE_DOCUMENT_KINDS.map(k => ({ value: k, label: t(`meetings.documents.${k}`) })),
 )
-
 watch(() => props.open, (open) => {
   if (!open) { forceClose(); return }
   form.value = defaultForm()
   feedback.reset()
 })
-
 async function handleSubmit() {
   if (!form.value.file) return
   saving.value = true
@@ -82,7 +74,6 @@ async function handleSubmit() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"
@@ -111,7 +102,6 @@ async function handleSubmit() {
         {{ form.file.name }}
       </p>
     </CForm>
-
     <template #footer>
       <CFormActions
         :status="feedback.status.value"

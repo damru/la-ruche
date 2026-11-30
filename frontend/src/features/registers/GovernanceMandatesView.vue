@@ -19,16 +19,12 @@ import { governanceApi } from '@/api'
 import { useBuildingStore } from '@/stores/building'
 import type { GovernanceMandate } from '@/types/domain'
 import { GOVERNANCE_ROLE_COUNCIL_PRESIDENT, GOVERNANCE_ROLE_SYNDIC } from '@/utils/constants'
-
 const { t } = useI18n()
 const { formatDate } = useFormatters()
 const { canManageGovernance } = usePermissions()
-
 const buildingName = ref('')
 const mandates = ref<GovernanceMandate[]>([])
-
 const canEdit = canManageGovernance
-
 async function loadData() {
   const [building, listRes] = await Promise.all([
     useBuildingStore().fetch(),
@@ -37,14 +33,11 @@ async function loadData() {
   buildingName.value = building.name
   mandates.value = listRes.data
 }
-
 const { loading, error, reload } = usePageLoader(loadData)
 onMounted(reload)
-
 const activeCount = computed(
   () => mandates.value.filter(m => m.end_date === null).length,
 )
-
 const columns = computed(() => [
   { key: 'holder_name', label: t('registers.governance.holder') },
   { key: 'role', label: t('registers.governance.role') },
@@ -52,35 +45,28 @@ const columns = computed(() => [
   { key: 'period', label: t('registers.governance.endDate') },
   ...(canEdit.value ? [{ key: 'actions', label: '', numeric: true }] : []),
 ])
-
 function roleVariant(role: string): 'valid' | 'accent' | 'default' {
   if (role === GOVERNANCE_ROLE_SYNDIC) return 'valid'
   if (role === GOVERNANCE_ROLE_COUNCIL_PRESIDENT) return 'accent'
   return 'default'
 }
-
 const showModal = ref(false)
 const editing = ref<GovernanceMandate | null>(null)
-
 function openCreate() {
   editing.value = null
   showModal.value = true
 }
-
 function openEdit(m: GovernanceMandate) {
   editing.value = m
   showModal.value = true
 }
-
 const showDeleteModal = ref(false)
 const deletingMandate = ref<GovernanceMandate | null>(null)
-
 function openDelete(m: GovernanceMandate) {
   deletingMandate.value = m
   showDeleteModal.value = true
 }
 </script>
-
 <template>
   <div class="view-page">
     <CTopbar>
@@ -104,7 +90,6 @@ function openDelete(m: GovernanceMandate) {
         />
       </template>
     </CTopbar>
-
     <div class="view-container">
       <CPageError
         v-if="error"
@@ -118,7 +103,6 @@ function openDelete(m: GovernanceMandate) {
           :title="t('registers.governance.title')"
           :meta="t('registers.governance.summary', { count: mandates.length, active: activeCount })"
         />
-
         <CEmptyState
           v-if="mandates.length === 0"
           :title="t('registers.governance.empty')"
@@ -140,7 +124,6 @@ function openDelete(m: GovernanceMandate) {
             />
           </template>
         </CEmptyState>
-
         <CCard
           v-else
           class="p-0!"
@@ -195,13 +178,11 @@ function openDelete(m: GovernanceMandate) {
         </CCard>
       </template>
     </div>
-
     <GovernanceMandateFormModal
       v-model:open="showModal"
       :mandate="editing"
       @saved="reload"
     />
-
     <CDeleteConfirmModal
       v-model:open="showDeleteModal"
       :title="t('registers.governance.deleteTitle')"

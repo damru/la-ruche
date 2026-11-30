@@ -46,8 +46,6 @@ pub async fn process_events(state: &Arc<AppState>) -> anyhow::Result<()> {
     info!(count = events.len(), "Processing document events");
 
     for ev in &events {
-        // MVP consumer: structured log only.
-        // Real notification delivery (email, in-app) will come with the notifications epic.
         info!(
             event_id = %ev.id,
             building_id = %ev.building_id,

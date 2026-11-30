@@ -20,20 +20,15 @@ import { useBuildingStore } from '@/stores/building'
 import { usePageLoader } from '@/composables/usePageLoader'
 import { useFormFeedback } from '@/composables/useFormFeedback'
 import type { Building } from '@/types/domain'
-
 const { t } = useI18n()
-
 const form = ref<Partial<Building>>({})
 const feedback = useFormFeedback()
 const saving = ref(false)
-
 watch(form, () => feedback.reset(), { deep: true })
-
 async function loadBuilding() {
   const res = await buildingApi.get()
   form.value = res.data
 }
-
 async function saveBuilding() {
   feedback.reset()
   saving.value = true
@@ -47,11 +42,9 @@ async function saveBuilding() {
     saving.value = false
   }
 }
-
 const { loading, error, reload } = usePageLoader(loadBuilding)
 onMounted(reload)
 </script>
-
 <template>
   <div class="view-page">
     <CTopbar>
@@ -65,7 +58,6 @@ onMounted(reload)
         />
       </template>
     </CTopbar>
-
     <div class="view-container">
       <CPageError
         v-if="error"
@@ -85,7 +77,6 @@ onMounted(reload)
             {{ t('settings.building.subtitle') }}
           </p>
         </CPageHeader>
-
         <CCard>
           <CHeading
             type="card"
@@ -93,10 +84,10 @@ onMounted(reload)
           >
             {{ t('settings.building.title') }}
           </CHeading>
-          <CForm 
+          <CForm
             :status="feedback.status.value"
             :message="feedback.message.value"
-            :cols="2" 
+            :cols="2"
             @submit="saveBuilding"
           >
             <CFormInput
@@ -144,7 +135,6 @@ onMounted(reload)
             </template>
           </CForm>
         </CCard>
-
         <CLegalCard>
           <CHeading
             type="card"

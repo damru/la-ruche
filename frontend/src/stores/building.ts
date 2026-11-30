@@ -23,12 +23,12 @@ export const useBuildingStore = defineStore('building', () => {
     return inflight
   }
 
-  /** Replace the cached building after an edit. */
+
   function set(value: Building): void {
     building.value = value
   }
 
-  /** Clear the cache (e.g. on logout). */
+
   function reset(): void {
     building.value = null
     inflight = null

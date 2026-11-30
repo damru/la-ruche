@@ -580,7 +580,6 @@ pub async fn archive_user(
     .execute(pool)
     .await?;
 
-    // Also revoke all active non-refresh tokens for this user
     sqlx::query(
         r#"UPDATE user_token SET used_at = NOW()
            WHERE user_id = $1 AND used_at IS NULL AND token_type != $2"#,
@@ -644,7 +643,6 @@ pub async fn anonymize_user(
 ) -> crate::errors::AppResult<()> {
     let mut tx = pool.begin().await?;
 
-    // Replace PII in user_account
     sqlx::query(
         r#"UPDATE user_account
            SET email = $2, last_name = $2, first_name = $2, phone = NULL,
@@ -657,13 +655,11 @@ pub async fn anonymize_user(
     .execute(&mut *tx)
     .await?;
 
-    // Revoke all tokens
     sqlx::query("UPDATE user_token SET used_at = NOW() WHERE user_id = $1 AND used_at IS NULL")
         .bind(user_id)
         .execute(&mut *tx)
         .await?;
 
-    // Close all unit_owner records and mark anonymized
     sqlx::query(
         r#"UPDATE unit_owner
            SET anonymized_at = NOW(), anonymized_name = $2, user_id = NULL
@@ -674,7 +670,6 @@ pub async fn anonymize_user(
     .execute(&mut *tx)
     .await?;
 
-    // Revoke building access
     sqlx::query(
         r#"UPDATE user_building SET end_date = CURRENT_DATE, updated_at = NOW()
            WHERE user_id = $1 AND end_date IS NULL"#,

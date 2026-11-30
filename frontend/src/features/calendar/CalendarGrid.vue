@@ -1,44 +1,30 @@
 <script setup lang="ts">
-// CalendarGrid — shared month/week grid (EP-014-S01, AC-CAL-001-A/B).
-// Renders 6 weeks (monthly) or 1 week (weekly). Each event is a colored
-// badge by source; clicking navigates to `event.link`. Beyond 3 events in a
-// monthly cell, a "+N" link routes to the agenda mode for that day.
-
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import CBadge from '@/components/atoms/CBadge.vue'
 import type { CalendarEvent } from '@/types/domain'
 import { SOURCE_BADGE_VARIANT } from './sources'
-
 const MAX_EVENTS_PER_CELL = 3
-
 const props = defineProps<{
   mode: 'month' | 'week'
-  /** Any date within the period to render (month or week). */
   anchor: Date
   events: CalendarEvent[]
 }>()
-
 const emit = defineEmits<{
   (e: 'show-day', date: string): void
 }>()
-
 const router = useRouter()
 const { t } = useI18n()
-
-
 function toDateKey(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
-
 function startOfWeek(date: Date): Date {
   const d = new Date(date.getFullYear(), date.getMonth(), date.getDate())
-  const day = (d.getDay() + 6) % 7 // Monday = 0
+  const day = (d.getDay() + 6) % 7
   d.setDate(d.getDate() - day)
   return d
 }
-
 const days = computed<Date[]>(() => {
   if (props.mode === 'week') {
     const start = startOfWeek(props.anchor)
@@ -48,8 +34,6 @@ const days = computed<Date[]>(() => {
       return d
     })
   }
-
-  // Monthly: 6 full weeks (42 days) starting on the Monday of the first week.
   const monthStart = new Date(props.anchor.getFullYear(), props.anchor.getMonth(), 1)
   const gridStart = startOfWeek(monthStart)
   return Array.from({ length: 42 }, (_, i) => {
@@ -58,7 +42,6 @@ const days = computed<Date[]>(() => {
     return d
   })
 })
-
 const eventsByDay = computed<Map<string, CalendarEvent[]>>(() => {
   const map = new Map<string, CalendarEvent[]>()
   for (const event of props.events) {
@@ -68,28 +51,22 @@ const eventsByDay = computed<Map<string, CalendarEvent[]>>(() => {
   }
   return map
 })
-
 function eventsFor(date: Date): CalendarEvent[] {
   return eventsByDay.value.get(toDateKey(date)) ?? []
 }
-
 function isCurrentMonth(date: Date): boolean {
   return date.getMonth() === props.anchor.getMonth()
 }
-
 function isToday(date: Date): boolean {
   const today = new Date()
   return date.toDateString() === today.toDateString()
 }
-
 function onEventClick(event: CalendarEvent) {
   router.push(event.link)
 }
-
 function onShowMore(date: Date) {
   emit('show-day', toDateKey(date))
 }
-
 const weekdayLabels = computed(() => [
   t('calendar.weekdays.mon'),
   t('calendar.weekdays.tue'),
@@ -100,7 +77,6 @@ const weekdayLabels = computed(() => [
   t('calendar.weekdays.sun'),
 ])
 </script>
-
 <template>
   <div class="flex flex-col gap-2">
     <div class="grid grid-cols-7 gap-1">

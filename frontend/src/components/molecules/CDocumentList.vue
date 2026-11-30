@@ -6,7 +6,6 @@ import CIconFile from '@/components/atoms/CIconFile.svg'
 import CIconTrash from '@/components/atoms/CIconTrash.svg'
 import { useFormatters } from '@/composables/useFormatters'
 import type { Document } from '@/types/domain'
-
 withDefaults(defineProps<{
   documents: Document[]
   loadingDocId?: string | null
@@ -15,16 +14,13 @@ withDefaults(defineProps<{
   loadingDocId: null,
   removeTitle: undefined,
 })
-
 const emit = defineEmits<{
   remove: [doc: Document]
   download: [doc: Document]
 }>()
-
 const { t } = useI18n()
 const { formatDate, formatFileSize } = useFormatters()
 </script>
-
 <template>
   <ul class="flex flex-col gap-2 m-0 p-0 list-none">
     <li

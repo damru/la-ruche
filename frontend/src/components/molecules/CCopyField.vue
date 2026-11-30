@@ -3,7 +3,6 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CBtn from '@/components/atoms/CBtn.vue'
 import CIconCopy from '@/components/atoms/CIconCopy.svg'
-
 const props = withDefaults(defineProps<{
   value: string
   label?: string
@@ -16,10 +15,8 @@ const props = withDefaults(defineProps<{
   copyTitle: '',
   copiedTitle: '',
 })
-
 const { t } = useI18n()
 const copied = ref(false)
-
 async function copy() {
   if (!props.value) return
   await navigator.clipboard.writeText(props.value)
@@ -27,7 +24,6 @@ async function copy() {
   setTimeout(() => { copied.value = false }, 2000)
 }
 </script>
-
 <template>
   <div class="c-copy-field">
     <p
@@ -59,7 +55,6 @@ async function copy() {
     </p>
   </div>
 </template>
-
 <style scoped>
 .c-copy-field {
   display: flex;

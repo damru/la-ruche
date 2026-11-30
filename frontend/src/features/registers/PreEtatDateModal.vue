@@ -9,28 +9,23 @@ import { useBuildingStore } from '@/stores/building'
 import { etatDateApi } from '@/api'
 import { toErrorMessage } from '@/composables/usePageLoader'
 import type { PreEtatDate } from '@/types/domain'
-
 const props = defineProps<{
   open: boolean
   unitId: string
   unitNumber: string
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
 }>()
-
 const { t } = useI18n()
 const { formatCurrency, formatDate } = useFormatters()
 const buildingName = ref('')
-
 const data = ref<PreEtatDate | null>(null)
 const loading = ref(false)
 const error = ref('')
 const editionDate = ref('')
 const downloading = ref(false)
 const downloadError = ref('')
-
 watch(
   () => props.open,
   async open => {
@@ -53,16 +48,12 @@ watch(
     }
   },
 )
-
 function amount(value: number | null): string {
   return value === null ? t('registers.preEtatDate.notAvailable') : formatCurrency(value)
 }
-
 function print() {
   window.print()
 }
-
-// Downloads the pré-état daté rendered server-side as a PDF (ADR-011).
 async function downloadPdf() {
   downloading.value = true
   downloadError.value = ''
@@ -84,7 +75,6 @@ async function downloadPdf() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"
@@ -114,7 +104,6 @@ async function downloadPdf() {
           {{ t('registers.preEtatDate.editedAt') }} {{ formatDate(editionDate) }}
         </p>
       </header>
-
       <section>
         <h3 class="title-md font-semibold mb-2">
           {{ t('registers.preEtatDate.charges') }}
@@ -138,7 +127,6 @@ async function downloadPdf() {
           </li>
         </ul>
       </section>
-
       <section>
         <h3 class="title-md font-semibold mb-2">
           {{ t('registers.preEtatDate.sommesDues') }}
@@ -158,7 +146,6 @@ async function downloadPdf() {
           </li>
         </ul>
       </section>
-
       <section>
         <h3 class="title-md font-semibold mb-2">
           {{ t('budget.worksFund') }}
@@ -174,7 +161,6 @@ async function downloadPdf() {
           </li>
         </ul>
       </section>
-
       <section>
         <h3 class="title-md font-semibold mb-2">
           {{ t('registers.preEtatDate.procedures') }}
@@ -183,7 +169,6 @@ async function downloadPdf() {
           {{ data.procedures_en_cours === 0 ? t('registers.etatDate.none') : data.procedures_en_cours }}
         </p>
       </section>
-
       <section>
         <h3 class="title-md font-semibold mb-2">
           {{ t('registers.etatDate.emprunts') }}
@@ -221,7 +206,6 @@ async function downloadPdf() {
     </template>
   </CModal>
 </template>
-
 <style scoped>
 @media print {
   .pre-etat-date-print {

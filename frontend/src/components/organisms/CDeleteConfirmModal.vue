@@ -1,8 +1,4 @@
 <script setup lang="ts">
-// Organism — CDeleteConfirmModal
-// Generic destructive-action confirmation modal following DDR-006:
-// success feedback + 3 s auto-close + error message from backend code.
-
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CModal from '@/components/molecules/CModal.vue'
@@ -12,7 +8,6 @@ import { useFormFeedback } from '@/composables/useFormFeedback'
 import { useAutoClose } from '@/composables/useAutoClose'
 import { toErrorMessage } from '@/composables/usePageLoader'
 import { useUiStore } from '@/stores/ui'
-
 const props = defineProps<{
   open: boolean
   title: string
@@ -20,23 +15,19 @@ const props = defineProps<{
   successMessage: string
   onDelete: () => Promise<void>
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'deleted': []
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const deleting = ref(false)
-
 watch(() => props.open, (open) => {
   if (!open) { forceClose(); feedback.reset(); return }
   feedback.reset()
 })
-
 async function handleDelete() {
   if (feedback.status.value === 'success') { forceClose(); return }
   deleting.value = true
@@ -53,7 +44,6 @@ async function handleDelete() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"

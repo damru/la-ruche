@@ -1,4 +1,3 @@
-// ── db/contractor.rs ─────────────────────────────────────────────────────────
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::{PgPool, Row};

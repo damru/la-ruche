@@ -13,52 +13,41 @@ import { useFormFeedback } from '@/composables/useFormFeedback'
 import { useAutoClose } from '@/composables/useAutoClose'
 import { extractFileExtension } from '@/utils/files'
 import { useUiStore } from '@/stores/ui'
-
 const props = defineProps<{
   open: boolean
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'uploaded': []
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const { formatFileSize } = useFormatters()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
-
 const uploading = ref(false)
 const selectedFile = ref<File | null>(null)
 const selectedRoles = ref<string[]>([...DEFAULT_DOCUMENT_VISIBLE_ROLES])
-
 watch(() => props.open, (open) => {
   if (!open) { forceClose(); return }
   selectedFile.value = null
   feedback.reset()
   selectedRoles.value = [...DEFAULT_DOCUMENT_VISIBLE_ROLES]
 })
-
 function onDropzoneFiles(files: File[]) {
   selectedFile.value = files[0] ?? null
 }
-
 async function uploadFile() {
   if (feedback.status.value === 'success') { forceClose(); return }
   if (!selectedFile.value) return
   uploading.value = true
   feedback.reset()
-
   try {
     const file = selectedFile.value
     const ext = extractFileExtension(file.name)
-
     const urlRes = await documentsApi.getUploadUrl(ext, file.type, file.size)
     const { url, key, bucket } = urlRes.data
-
     await documentsApi.uploadToS3(file, url)
-
     await documentsApi.confirmUpload({
       key,
       bucket,
@@ -67,7 +56,6 @@ async function uploadFile() {
       size_bytes: file.size,
       visible_roles: selectedRoles.value,
     })
-
     feedback.setSuccess(t('common.saved'))
     emit('uploaded')
     scheduleClose(() => { emit('update:open', false) })
@@ -78,7 +66,6 @@ async function uploadFile() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"
@@ -98,7 +85,6 @@ async function uploadFile() {
       >
         {{ selectedFile.name }} ({{ formatFileSize(selectedFile.size) }})
       </p>
-
       <div class="flex flex-col gap-2">
         <label class="text-sm font-medium text-on-surface-variant">{{ t('documents.visiblePar') }}</label>
         <div class="flex flex-wrap gap-3">
@@ -112,7 +98,6 @@ async function uploadFile() {
         </div>
       </div>
     </div>
-
     <template #footer>
       <CFormActions
         :status="feedback.status.value"

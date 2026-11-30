@@ -13,40 +13,31 @@ import { useFormFeedback } from '@/composables/useFormFeedback'
 import { useAutoClose } from '@/composables/useAutoClose'
 import type { Unit } from '@/types/domain'
 import { ROLE_CO_OWNER, ROLE_TENANT, ROLES } from '@/utils/roles'
-
 const props = defineProps<{
   open: boolean
   units: Unit[]
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'invited': []
 }>()
-
 const { t } = useI18n()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const loading = ref(false)
 const inviteLink = ref('')
-
 const form = reactive({ email: '', role: ROLE_CO_OWNER, unit_id: '' })
-
 const INVITE_ROLES = ROLES
-
 const roleOptions = computed(() =>
   INVITE_ROLES.map(r => ({ value: r, label: t(`roles.${r}`) }))
 )
-
 const activeUnits = computed(() =>
   props.units.filter(u => u.active).map(u => ({ value: u.id, label: u.unit_number }))
 )
-
 const isTenant = computed(() => form.role === ROLE_TENANT)
 const isValid = computed(() =>
   !!form.email.trim() && !!form.role && (!isTenant.value || !!form.unit_id)
 )
-
 watch(() => props.open, (open) => {
   if (!open) { forceClose(); return }
   form.email = ''
@@ -55,11 +46,9 @@ watch(() => props.open, (open) => {
   inviteLink.value = ''
   feedback.reset()
 })
-
 watch(() => form.role, (role) => {
   if (role !== ROLE_TENANT) form.unit_id = ''
 })
-
 async function handleSubmit() {
   if (!isValid.value) return
   loading.value = true
@@ -81,7 +70,6 @@ async function handleSubmit() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"
@@ -118,8 +106,6 @@ async function handleSubmit() {
         required
         :disabled="loading || !!inviteLink"
       />
-
-      <!-- Generated invite link -->
       <CCopyField
         v-if="inviteLink"
         :value="inviteLink"
@@ -129,7 +115,6 @@ async function handleSubmit() {
         :copied-title="t('residents.inviteCopied')"
       />
     </CForm>
-
     <template #footer>
       <CFormActions
         :status="feedback.status.value"
@@ -153,4 +138,3 @@ async function handleSubmit() {
     </template>
   </CModal>
 </template>
-

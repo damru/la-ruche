@@ -7,7 +7,6 @@ import CEmptyState from '@/components/atoms/CEmptyState.vue'
 import CPageLoader from '@/components/molecules/CPageLoader.vue'
 import CIconRefresh from '@/components/atoms/CIconRefresh.svg'
 import type { TimelineEvent } from '@/types/domain'
-
 withDefaults(defineProps<{
   events: TimelineEvent[]
   loading: boolean
@@ -16,12 +15,9 @@ withDefaults(defineProps<{
   currentTaskId?: string
   currentReportId?: string
 }>(), { linkTasks: true, currentTaskId: undefined, currentReportId: undefined })
-
 defineEmits<{ retry: [] }>()
-
 const { t } = useI18n()
 </script>
-
 <template>
   <CPageLoader v-if="loading" />
   <CCard

@@ -7,40 +7,31 @@ import { useFormFeedback } from '@/composables/useFormFeedback'
 import { useAutoClose } from '@/composables/useAutoClose'
 import type { Claim } from '@/types/domain'
 import { useUiStore } from '@/stores/ui'
-
 const props = defineProps<{
   open: boolean
   claim: Claim | null
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'deleted': []
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
-
 const deletingClaim = ref(false)
-
 watch(() => props.open, (open) => {
   if (!open) { forceClose(); return }
   feedback.reset()
 })
-
 async function handleDelete() {
   if (feedback.status.value === 'success') {
     forceClose()
     return
   }
-
   if (!props.claim) return
-
   deletingClaim.value = true
   feedback.reset()
-
   try {
     await claimsApi.delete(props.claim.id)
     feedback.setSuccess(t('claims.deleteSuccess'))
@@ -53,7 +44,6 @@ async function handleDelete() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"
@@ -64,7 +54,6 @@ async function handleDelete() {
     <p class="body-sm">
       {{ t('claims.confirmDeleteMessage', { title: claim?.title ?? '' }) }}
     </p>
-
     <template #footer>
       <CFormActions
         :status="feedback.status.value"

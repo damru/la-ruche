@@ -15,24 +15,20 @@ import { useFormFeedback } from '@/composables/useFormFeedback'
 import { useAutoClose } from '@/composables/useAutoClose'
 import type { AllocationKey } from '@/types/domain'
 import { useUiStore } from '@/stores/ui'
-
 const props = defineProps<{
   open: boolean
   keyToEdit: AllocationKey | null
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'saved': [key: AllocationKey, balanceDelta: number | null]
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const loading = ref(false)
 const saving = ref(false)
-
 const form = ref<{
   name: string
   description: string
@@ -40,22 +36,18 @@ const form = ref<{
   shares: { unit_id: string; unit_number: string; share_value: number }[]
   sharesTotal: number
 }>({ name: '', description: '', justification: '', shares: [], sharesTotal: 0 })
-
 function sortSharesByUnit(shares: { unit_id: string; unit_number: string; share_value: number }[]) {
   return [...shares].sort((a, b) =>
     a.unit_number.localeCompare(b.unit_number, undefined, { numeric: true }),
   )
 }
-
 const sharesSum = computed(() =>
   form.value.shares.reduce((acc, s) => acc + (s.share_value || 0), 0),
 )
-
 const isSumMismatch = computed(() => {
   const total = form.value.sharesTotal
   return total > 0 && sharesSum.value !== total
 })
-
 watch(() => props.open, async (open) => {
   if (!open) {
     forceClose()
@@ -79,10 +71,9 @@ watch(() => props.open, async (open) => {
           .map(u => ({ unit_id: u.id, unit_number: u.unit_number, share_value: 0 })),
       )
     }
-  } catch { /* non-blocking — shares section will show empty state */ }
+  } catch { }
   finally { loading.value = false }
 })
-
 async function save() {
   if (feedback.status.value === 'success') { forceClose(); return }
   if (!form.value.name.trim()) {
@@ -94,7 +85,6 @@ async function save() {
   try {
     let savedKey: AllocationKey
     let keyId: string
-
     if (props.keyToEdit) {
       const res = await allocationKeysApi.update(props.keyToEdit.id, {
         name: form.value.name,
@@ -112,20 +102,17 @@ async function save() {
       savedKey = res.data
       keyId = res.data.id
     }
-
     if (form.value.shares.length > 0) {
       await allocationKeysApi.setShares(keyId, form.value.shares.map(s => ({
         unit_id: s.unit_id,
         share_value: Number(s.share_value),
       })), form.value.justification || undefined)
     }
-
     let balanceDelta: number | null = null
     try {
       const bal = await allocationKeysApi.balance(keyId)
       balanceDelta = bal.data.delta
-    } catch { /* non-blocking */ }
-
+    } catch { }
     feedback.setSuccess(t('common.saved'))
     emit('saved', savedKey, balanceDelta)
     scheduleClose(() => { emit('update:open', false) })
@@ -136,7 +123,6 @@ async function save() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"
@@ -171,12 +157,10 @@ async function save() {
           class="flex flex-col gap-1 col-span-full"
         />
       </div>
-
       <div class="shares-section">
         <h3 class="text-md font-semibold mb-3">
           {{ t('units.shares') }}
         </h3>
-
         <div
           v-if="loading"
           class="shares-loading"
@@ -227,7 +211,6 @@ async function save() {
         </template>
       </div>
     </CForm>
-
     <template #footer>
       <CFormActions
         :status="feedback.status.value"
@@ -252,7 +235,6 @@ async function save() {
     </template>
   </CModal>
 </template>
-
 <style scoped>
 .shares-section { padding-top: var(--space-4); }
 .shares-loading { display: flex; align-items: center; gap: var(--space-2); color: var(--color-on-surface-variant); font-size: var(--text-sm); }

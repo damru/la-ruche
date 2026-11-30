@@ -80,7 +80,6 @@ pub struct LogbookPdfData {
 #[derive(Debug, Clone)]
 pub struct LogbookPdfLabels {
     pub doc_title: String,
-    // ── Page 1 : letter ──────────────────────────────────────────────────
     /// Issuer block heading on the left of the double header, e.g. « Le
     /// syndic des copropriétaires ».
     pub issuer_heading: String,
@@ -109,7 +108,6 @@ pub struct LogbookPdfLabels {
     /// Place of issue for « Fait à {place}, le {date} » (signature) —
     /// usually the city of the copropriété.
     pub place: String,
-    // ── Annex ────────────────────────────────────────────────────────────
     /// Annex kicker rendered letter-spaced, e.g. « ANNEXE ».
     pub annex_kicker: String,
     pub insurance_section: String,
@@ -132,7 +130,6 @@ pub fn render_logbook(data: &LogbookPdfData) -> Result<Vec<u8>, String> {
     tpl::compile_template("logbook", &build_payload(data))
 }
 
-// ── Payload (typst data boundary: pre-formatted strings only) ─────────────
 
 #[derive(Serialize)]
 struct LogbookPayload {
@@ -140,24 +137,20 @@ struct LogbookPayload {
     app_name: &'static str,
     /// Edition date, `jj/mm/aaaa` (footer + annex meta).
     edited_at: String,
-    // Double header
     issuer_heading: String,
     issuer_lines: Vec<String>,
     recipient_label: String,
     recipient_lines: Vec<String>,
-    // Letter
     objet: String,
     reference: Option<String>,
     salutation: String,
     letter_paragraphs: Vec<String>,
     closing_formula: String,
-    // Signature
     signer_closing: String,
     signer_name: String,
     signer_role: Option<String>,
     /// « Fait à {place}, le {date} » filled in.
     place_date: String,
-    // Annex
     annex_kicker: String,
     annex_title: String,
     annex_subtitle: String,
@@ -213,14 +206,12 @@ struct EntryPayload {
 fn build_payload(data: &LogbookPdfData) -> LogbookPayload {
     let l = &data.labels;
 
-    // Syndic line, shared by the issuer block and the annex meta.
     let syndic_line = match (&data.identity.syndic_name, &data.syndic_contact) {
         (Some(name), Some(contact)) => format!("{name} - {contact}"),
         (Some(name), None) => name.clone(),
         (None, _) => l.issuer_not_set.clone(),
     };
 
-    // ── Double header ──
     let mut issuer_lines = vec![syndic_line.clone()];
     issuer_lines.push(data.identity.building_street_address.clone());
     issuer_lines.push(data.identity.building_postal_city.clone());
@@ -228,8 +219,6 @@ fn build_payload(data: &LogbookPdfData) -> LogbookPayload {
         issuer_lines.push(format!("SIRET : {siret}"));
     }
 
-    // ── Signature ──
-    // Without a recorded syndic: signed « La Ruche », without a role.
     let signer_role = match data.identity.syndic_name {
         Some(_) => l.signer_role.clone(),
         None => None,
@@ -240,7 +229,6 @@ fn build_payload(data: &LogbookPdfData) -> LogbookPayload {
         tpl::format_date_long(data.edited_at)
     );
 
-    // ── Annex meta ──
     let mut annex_meta = vec![
         ("Syndic en exercice".to_string(), syndic_line),
         (
@@ -468,8 +456,6 @@ mod tests {
 
     #[test]
     fn render_empty_logbook_produces_valid_pdf() {
-        // Empty logbook + no contracts: the document still renders
-        // (spec §6).
         let data = LogbookPdfData {
             identity: identity(),
             edited_at: date(2026, 6, 16),

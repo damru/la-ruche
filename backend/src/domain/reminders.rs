@@ -63,7 +63,6 @@ pub fn compute_reminders(
     if let Some(end_date) = contract.end_date
         && end_date > today
     {
-        // Expiration reminder -- 30 days before end_date
         if let Some(date) = end_date.checked_sub_days(Days::new(EXPIRATION_REMINDER_LEAD_DAYS)) {
             reminders.push(PendingReminder {
                 kind: ReminderKind::Expiration,
@@ -74,7 +73,6 @@ pub fn compute_reminders(
         if contract.auto_renewal
             && let Some(notice) = contract.notice_days
         {
-            // Termination reminder = end_date - notice - legal margin
             let margin = notice as u64 + TERMINATION_REMINDER_MARGIN_DAYS;
             if let Some(date) = end_date.checked_sub_days(Days::new(margin))
                 && date > today
@@ -85,7 +83,6 @@ pub fn compute_reminders(
                 });
             }
 
-            // Renewal reminder = end_date - notice
             if let Some(date) = end_date.checked_sub_days(Days::new(notice as u64))
                 && date > today
             {
@@ -97,7 +94,6 @@ pub fn compute_reminders(
         }
     }
 
-    // Payment due reminders
     if let Some(freq_months) = contract.payment_frequency_months {
         let effective_end = contract.end_date.unwrap_or_else(|| {
             today

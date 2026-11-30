@@ -1,6 +1,4 @@
 import { BYTES_PER_KB, BYTES_PER_MB, MS_PER_DAY } from '@/utils/constants'
-// ── useFormatters — locale-aware formatting (fr-FR)
-// Uses native Intl — no external dependency (date-fns, dayjs…)
 
 export function useFormatters() {
   const currency = new Intl.NumberFormat('fr-FR', {

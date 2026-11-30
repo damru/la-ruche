@@ -2,21 +2,17 @@
 import { useI18n } from 'vue-i18n'
 import CBtn from '@/components/atoms/CBtn.vue'
 import CCard from '@/components/molecules/CCard.vue'
-
 const props = withDefaults(defineProps<{
   message: string
   title?: string
 }>(), {
   title: undefined,
 })
-
 const emit = defineEmits<{
   retry: []
 }>()
-
 const { t } = useI18n()
 </script>
-
 <template>
   <CCard class="c-page-error">
     <div
@@ -43,7 +39,6 @@ const { t } = useI18n()
     </CBtn>
   </CCard>
 </template>
-
 <style scoped>
 .c-page-error {
   display: flex;
@@ -51,7 +46,6 @@ const { t } = useI18n()
   gap: var(--space-4);
   padding: var(--space-5);
 }
-
 .c-page-error__icon {
   width: 40px;
   height: 40px;
@@ -63,32 +57,27 @@ const { t } = useI18n()
   color: var(--tone-fg, var(--color-error));
   flex-shrink: 0;
 }
-
 .c-page-error__body {
   flex: 1;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
 }
-
 .c-page-error__title {
   margin: 0;
   font-size: var(--text-lg);
   font-weight: var(--fw-semibold);
   color: var(--color-on-surface);
 }
-
 .c-page-error__message {
   margin: 0;
   color: var(--color-on-surface-variant);
 }
-
 @media (max-width: 640px) {
   .c-page-error {
     flex-direction: column;
     align-items: stretch;
   }
-
   .c-page-error__icon {
     width: 36px;
     height: 36px;

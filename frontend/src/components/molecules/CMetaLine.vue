@@ -5,7 +5,6 @@ withDefaults(defineProps<{
   as: 'div',
 })
 </script>
-
 <template>
   <component
     :is="as"
@@ -14,7 +13,6 @@ withDefaults(defineProps<{
     <slot></slot>
   </component>
 </template>
-
 <style scoped>
 .c-meta-line {
   display: flex;

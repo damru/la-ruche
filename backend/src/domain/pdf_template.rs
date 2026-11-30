@@ -49,19 +49,13 @@ use typst_layout::PagedDocument;
 /// PDF metadata.
 pub const APP_NAME: &str = "La Ruche";
 
-// ── Embedded assets (self-contained rendering, no system font dependency) ──
 
-// Tinos (serif, Times New Roman metric-compatible) subset (pyftsubset):
-// ASCII + Latin-1 + typographic punctuation (dashes, apostrophes, ellipsis,
-// €). ~32 ko per file — FR documents use no glyph outside this scope.
 const FONT_REGULAR: &[u8] = include_bytes!("../../assets/fonts/Tinos-Regular.ttf");
 const FONT_BOLD: &[u8] = include_bytes!("../../assets/fonts/Tinos-Bold.ttf");
 const FONT_ITALIC: &[u8] = include_bytes!("../../assets/fonts/Tinos-Italic.ttf");
 const FONT_BOLD_ITALIC: &[u8] = include_bytes!("../../assets/fonts/Tinos-BoldItalic.ttf");
-// Brand fonts (web `--font-display` / UI font).
 const FONT_BRAND: &[u8] = include_bytes!("../../assets/fonts/Fraunces-Bold.ttf");
 const FONT_UI: &[u8] = include_bytes!("../../assets/fonts/DMSans-Regular.ttf");
-// Regulatory documents font.
 const FONT_SANS: &[u8] = include_bytes!("../../assets/fonts/LiberationSans-Regular.ttf");
 const FONT_SANS_BOLD: &[u8] = include_bytes!("../../assets/fonts/LiberationSans-Bold.ttf");
 
@@ -72,12 +66,6 @@ const LOGO_PNG: &[u8] = include_bytes!("../../assets/images/logo-la-ruche.png");
 /// shared letter frame).
 const BASE_TEMPLATE: &str = include_str!("typst/base.typ");
 
-// ── Embedded document templates (production fallback) ──────────────────────
-//
-// In production the binary is self-contained: templates are compiled in via
-// `include_str!`. In development, set `LARUCHE_TEMPLATES_DIR` to the absolute
-// path of `backend/src/domain/typst/` and templates are re-read from disk on
-// every call — no rebuild needed for a margin tweak.
 
 const EMBEDDED_TEMPLATES: &[(&str, &str)] = &[
     ("logbook", include_str!("typst/logbook.typ")),
@@ -135,7 +123,6 @@ static BOOK: LazyLock<LazyHash<FontBook>> = LazyLock::new(|| {
 
 static LIBRARY: LazyLock<LazyHash<Library>> = LazyLock::new(|| LazyHash::new(Library::default()));
 
-// ── Virtual world ──────────────────────────────────────────────────────────
 
 /// Minimal typst `World`: one in-memory source (base + document template),
 /// the embedded fonts, and two virtual files — the logo PNG and the serialized
@@ -185,8 +172,6 @@ impl World for DocWorld {
     }
 
     fn today(&self, offset: Option<Duration>) -> Option<Datetime> {
-        // Templates receive every date through the payload; this only backs
-        // typst's `datetime.today()` should a template ever use it.
         let now = match offset {
             None => chrono::Local::now().naive_local(),
             Some(duration) => {
@@ -203,7 +188,6 @@ impl World for DocWorld {
     }
 }
 
-// ── Compilation ────────────────────────────────────────────────────────────
 
 /// Compiles a named document template (concatenated after the shared base)
 /// with the given payload and returns the PDF bytes. Template errors are
@@ -256,7 +240,6 @@ fn format_diagnostics(world: &DocWorld, diags: &[SourceDiagnostic]) -> String {
         .join("; ")
 }
 
-// ── Public data structures ─────────────────────────────────────────────────
 
 /// Identity block shared by all generated documents: the copropriété and its
 /// syndic. Assembled by the API layer from `building` + `governance_mandate`.
@@ -273,7 +256,6 @@ pub struct DocumentIdentity {
     pub syndic_siret: Option<String>,
 }
 
-// ── Formatting helpers (shared, FR conventions) ────────────────────────────
 
 /// `Decimal` → French-formatted euro string (e.g. `1 500,00 €`). Amounts are
 /// always rendered from `Decimal`, never `f64` (ADR-011).
@@ -377,8 +359,6 @@ mod tests {
 
     #[test]
     fn compile_template_produces_valid_pdf() {
-        // Strings from the payload are inert: markup metacharacters must
-        // render as-is, never be interpreted.
         let payload = SmokePayload {
             title: "Test".to_string(),
             name: "#1 $test <b> \"quotes\" @home".to_string(),

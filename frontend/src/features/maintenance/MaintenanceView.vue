@@ -33,13 +33,9 @@ import DeleteMaintenanceEntryModal from '@/features/maintenance/DeleteMaintenanc
 import { maintenanceApi } from '@/api'
 import type { LogbookContractSummary, LogbookSummary, MaintenanceCategory, MaintenanceEntry } from '@/types/domain'
 import { ALL_FILTER, CONTRACT_STATUS_ACTIVE, CONTRACT_STATUS_EXPIRED, CONTRACT_STATUS_TERMINATED, MAINTENANCE_CATEGORIES } from '@/utils/constants'
-
 const { t } = useI18n()
 const { formatDate, formatCurrency } = useFormatters()
-
 type PeriodFilter = 'month' | 'quarter' | 'semester' | 'year' | typeof ALL_FILTER
-
-// ── State ─────────────────────────────────────────────────────────
 const buildingName = ref('')
 const logbookSummary = ref<LogbookSummary | null>(null)
 const allEntries = ref<MaintenanceEntry[]>([])
@@ -50,55 +46,42 @@ const categoryFilter = ref<MaintenanceCategory | typeof ALL_FILTER>(ALL_FILTER)
 const sourceFilter = ref<MaintenanceEntry['source'] | typeof ALL_FILTER>(ALL_FILTER)
 const exporting = ref(false)
 const exportError = ref('')
-
-// ── Entry form modal ───────────────────────────────────────────────
 const showEntryModal = ref(false)
 const entryToDelete = ref<MaintenanceEntry | null>(null)
-
 function startOfDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate())
 }
-
 function startOfPeriod(date: Date, filter: Exclude<PeriodFilter, typeof ALL_FILTER>): Date {
   const year = date.getFullYear()
   const month = date.getMonth()
-
   if (filter === 'month') return new Date(year, month, 1)
   if (filter === 'quarter') return new Date(year, Math.floor(month / 3) * 3, 1)
   if (filter === 'semester') return new Date(year, month < 6 ? 0 : 6, 1)
   return new Date(year, 0, 1)
 }
-
 function endOfPeriod(date: Date, filter: Exclude<PeriodFilter, typeof ALL_FILTER>): Date {
   const year = date.getFullYear()
   const month = date.getMonth()
-
   if (filter === 'month') return new Date(year, month + 1, 0)
   if (filter === 'quarter') return new Date(year, Math.floor(month / 3) * 3 + 3, 0)
   if (filter === 'semester') return new Date(year, month < 6 ? 6 : 12, 0)
   return new Date(year, 12, 0)
 }
-
 function shiftPeriod(date: Date, filter: Exclude<PeriodFilter, typeof ALL_FILTER>, delta: number): Date {
   if (filter === 'month') return new Date(date.getFullYear(), date.getMonth() + delta, 1)
   if (filter === 'quarter') return new Date(date.getFullYear(), date.getMonth() + delta * 3, 1)
   if (filter === 'semester') return new Date(date.getFullYear(), date.getMonth() + delta * 6, 1)
   return new Date(date.getFullYear() + delta, 0, 1)
 }
-
 function parseLocalDate(value: string): Date | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
   if (!match) return null
-
   const year = Number(match[1])
   const month = Number(match[2])
   const day = Number(match[3])
   if ([year, month, day].some(Number.isNaN)) return null
-
   return new Date(year, month - 1, day)
 }
-
-// ── Load data ─────────────────────────────────────────────────────
 async function loadData() {
   const [summaryRes, entriesRes] = await Promise.all([
     maintenanceApi.summary(),
@@ -108,27 +91,20 @@ async function loadData() {
   buildingName.value = summaryRes.data.building.name
   allEntries.value = entriesRes.data
 }
-
 const { loading, error, reload } = usePageLoader(loadData)
 onMounted(reload)
-
-// ── Derived ───────────────────────────────────────────────────────
 const periodRange = computed(() => {
   if (periodFilter.value === ALL_FILTER) return null
-
   const start = startOfDay(periodAnchor.value)
   const today = startOfDay(new Date())
   const periodEnd = endOfPeriod(start, periodFilter.value)
-
   return {
     start,
     end: periodEnd > today ? today : periodEnd,
   }
 })
-
 const periodLabel = computed(() => {
   if (periodFilter.value === ALL_FILTER) return t('maintenance.period.all')
-
   const start = periodAnchor.value
   const today = new Date()
   if (periodFilter.value === 'month') {
@@ -154,24 +130,20 @@ const periodLabel = computed(() => {
   }
   return String(start.getFullYear())
 })
-
 const canGoNext = computed(() => {
   if (periodFilter.value === ALL_FILTER) return false
   const currentStart = startOfPeriod(new Date(), periodFilter.value)
   return periodAnchor.value.getTime() < currentStart.getTime()
 })
-
 const categoryOptions = computed(() => [
   { value: ALL_FILTER, label: t('maintenance.filters.allCategories') },
   ...MAINTENANCE_CATEGORIES.map(value => ({ value, label: t(`maintenance.categories.${value}`) })),
 ])
-
 const sourceOptions = computed(() => [
   { value: ALL_FILTER, label: t('maintenance.filters.allSources') },
   { value: 'manual' as const, label: t('maintenance.sources.manual') },
   { value: 'automatic' as const, label: t('maintenance.sources.automatic') },
 ])
-
 const entries = computed(() => {
   const q = search.value.toLowerCase()
   return allEntries.value.filter(e => {
@@ -183,7 +155,6 @@ const entries = computed(() => {
     return true
   })
 })
-
 const periodEntries = computed(() => {
   const range = periodRange.value
   if (!range) return entries.value
@@ -192,15 +163,12 @@ const periodEntries = computed(() => {
     return date ? date >= range.start && date <= range.end : false
   })
 })
-
 const totalCost = computed(() =>
   periodEntries.value.reduce((sum, entry) => sum + Number(entry.cost ?? 0), 0),
 )
-
 const buildingAddress = computed(() => {
   const building = logbookSummary.value?.building
   if (!building) return ''
-
   return [
     building.address_line1,
     building.address_line2,
@@ -209,49 +177,39 @@ const buildingAddress = computed(() => {
     .filter(Boolean)
     .join(', ')
 })
-
 const currentManagerLabel = computed(() => {
   const manager = logbookSummary.value?.current_manager
   if (!manager) return t('maintenance.regulatory.noManager')
   return `${manager.first_name} ${manager.last_name}`.trim()
 })
-
 const regulatoryLegalLinks = computed(() => [
   {
     label: t('maintenance.regulatory.legalCard.linkLabel'),
     href: t('maintenance.regulatory.legalCard.linkHref'),
   },
 ])
-
 function categoryVariant(category: MaintenanceCategory): 'primary' | 'accent' | 'warn' | 'default' {
   if (category === 'works') return 'primary'
   if (category === 'contract') return 'accent'
   if (category === 'claim') return 'warn'
   return 'default'
 }
-
 function contractStatusVariant(status: LogbookContractSummary['status']): 'open' | 'closed' | 'default' {
   if (status === CONTRACT_STATUS_ACTIVE) return 'open'
   if (status === CONTRACT_STATUS_EXPIRED || status === CONTRACT_STATUS_TERMINATED) return 'closed'
   return 'default'
 }
-
 function goToPreviousPeriod() {
   if (periodFilter.value === ALL_FILTER) return
   periodAnchor.value = shiftPeriod(periodAnchor.value, periodFilter.value, -1)
 }
-
 function goToNextPeriod() {
   if (periodFilter.value === ALL_FILTER || !canGoNext.value) return
   periodAnchor.value = shiftPeriod(periodAnchor.value, periodFilter.value, 1)
 }
-
-// ── Entry modal actions ────────────────────────────────────────────
 function openCreateModal() {
   showEntryModal.value = true
 }
-
-// Downloads the logbook rendered server-side as a PDF (shared document template).
 async function exportLogbook() {
   exporting.value = true
   exportError.value = ''
@@ -272,12 +230,10 @@ async function exportLogbook() {
     exporting.value = false
   }
 }
-
 function openDeleteModal(entry: MaintenanceEntry) {
   entryToDelete.value = entry
 }
 </script>
-
 <template>
   <div class="view-page">
     <CTopbar>
@@ -310,7 +266,6 @@ function openDeleteModal(entry: MaintenanceEntry) {
         />
       </template>
     </CTopbar>
-
     <div class="view-container">
       <CPageError
         v-if="error"
@@ -382,7 +337,6 @@ function openDeleteModal(entry: MaintenanceEntry) {
                   </div>
                 </div>
               </CCard>
-
               <CCard class="regulatory-card">
                 <CSectionHeader>
                   <span class="title-sm">{{ t('maintenance.regulatory.insuranceContracts') }}</span>
@@ -429,7 +383,6 @@ function openDeleteModal(entry: MaintenanceEntry) {
                   {{ t('maintenance.regulatory.noInsuranceContracts') }}
                 </p>
               </CCard>
-
               <CCard class="regulatory-card">
                 <CSectionHeader>
                   <span class="title-sm">{{ t('maintenance.regulatory.maintenanceContracts') }}</span>
@@ -478,14 +431,12 @@ function openDeleteModal(entry: MaintenanceEntry) {
               </CCard>
             </div>
           </aside>
-
           <div class="page-main">
             <CTabs
               v-model="periodFilter"
               variant="filter"
               :tabs="(['month', 'quarter', 'semester', 'year', ALL_FILTER] as const).map(f => ({ value: f, label: t(`maintenance.filters.${f}`) }))"
             >
-              <!-- Toolbar: search (full width) -->
               <div class="flex items-center gap-3">
                 <CFormInput
                   v-model="search"
@@ -499,8 +450,6 @@ function openDeleteModal(entry: MaintenanceEntry) {
                 </CFormInput>
               </div>
             </CTabs>
-
-            <!-- Filters toolbar: category + source selects (same style as /contracts) -->
             <div class="flex flex-wrap items-center gap-2 mb-4">
               <CFormSelect
                 v-model="categoryFilter"
@@ -598,7 +547,6 @@ function openDeleteModal(entry: MaintenanceEntry) {
                     </div>
                   </CCard>
                 </div>
-      
                 <div
                   v-if="!periodEntries.length"
                   class="py-8 text-center text-md text-on-surface-variant"
@@ -624,13 +572,11 @@ function openDeleteModal(entry: MaintenanceEntry) {
         </CLegalCard>
       </template>
     </div>
-
     <MaintenanceEntryModal
       :open="showEntryModal"
       @update:open="showEntryModal = $event"
       @saved="reload"
     />
-
     <DeleteMaintenanceEntryModal
       :open="!!entryToDelete"
       :entry="entryToDelete"
@@ -639,69 +585,55 @@ function openDeleteModal(entry: MaintenanceEntry) {
     />
   </div>
 </template>
-
 <style scoped>
 .timeline { display: flex; flex-direction: column; gap: 0; }
-
-/* ── Page layout ─────────────────────────────────────── */
 .page-layout {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
-
 .page-main {
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
   min-width: 0;
 }
-
-/* Regulatory cards: always a vertical stack */
 .regulatory-grid {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
-
 .regulatory-card {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
-
 .regulatory-card__body {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
-
 .regulatory-card__label {
   display: block;
   font-size: var(--text-xs);
   color: var(--color-on-surface-variant);
   margin-bottom: var(--space-1);
 }
-
 .regulatory-card__value {
   margin: 0;
 }
-
 .regulatory-card__hint {
   margin: var(--space-1) 0 0;
   color: var(--color-on-surface-variant);
 }
-
 .regulatory-legal-card {
   margin-bottom: var(--space-4);
 }
-
 .contract-list {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
-
 .contract-list__item {
   display: flex;
   justify-content: space-between;
@@ -710,17 +642,14 @@ function openDeleteModal(entry: MaintenanceEntry) {
   border-radius: var(--radius-xl);
   background: var(--color-surface-container-low);
 }
-
 .contract-list__title,
 .contract-list__meta {
   margin: 0;
 }
-
 .contract-list__meta,
 .contract-list__deadline {
   color: var(--color-on-surface-variant);
 }
-
 .contract-list__aside {
   display: flex;
   flex-direction: column;
@@ -728,13 +657,11 @@ function openDeleteModal(entry: MaintenanceEntry) {
   gap: 6px;
   flex-shrink: 0;
 }
-
 .timeline-item {
   display: flex; gap: var(--space-4); align-items: stretch;
   padding-bottom: var(--space-4);
   position: relative;
 }
-
 .timeline-dot {
   width: var(--icon-xs); height: var(--icon-xs); border-radius: 50%; flex-shrink: 0;
   background: var(--color-primary);
@@ -744,7 +671,6 @@ function openDeleteModal(entry: MaintenanceEntry) {
   position: relative;
 }
 .timeline-dot--auto { background: var(--color-secondary); }
-
 .timeline-item::before {
   content: '';
   position: absolute;
@@ -753,9 +679,7 @@ function openDeleteModal(entry: MaintenanceEntry) {
   background: var(--color-outline-variant);
 }
 .timeline-item:last-child::before { display: none; }
-
 .timeline-card { flex: 1; }
-
 .entry-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); margin-bottom: 6px; }
 .entry-header-right { display: flex; align-items: center; gap: var(--space-2); flex-shrink: 0; }
 .entry-date { font-size: var(--text-xs); color: var(--color-on-surface-variant); }
@@ -766,7 +690,6 @@ function openDeleteModal(entry: MaintenanceEntry) {
   margin-left: auto;
   color: var(--color-on-surface);
 }
-
 .period-nav {
   display: flex;
   align-self: center;
@@ -774,30 +697,25 @@ function openDeleteModal(entry: MaintenanceEntry) {
   gap: var(--space-2);
   min-width: 0;
 }
-
 .period-label {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
 @media (max-width: 640px) {
   .period-nav {
     justify-content: center;
   }
-
   .period-label {
     flex: 1;
     text-align: center;
   }
 }
-
 .period-label {
   min-width: 9rem;
   text-align: center;
 }
-
 @media (min-width: 1024px) {
   .page-layout {
     display: grid;
@@ -805,25 +723,20 @@ function openDeleteModal(entry: MaintenanceEntry) {
     grid-template-areas: "main sidebar";
     align-items: start;
   }
-
   .page-main   { grid-area: main; }
   .page-sidebar { grid-area: sidebar; }
 }
-
 @media (max-width: 720px) {
   .contract-list__item {
     flex-direction: column;
   }
-
   .contract-list__aside {
     align-items: flex-start;
   }
-
   .period-nav {
     width: 100%;
     justify-content: space-between;
   }
-
   .period-label {
     flex: 1;
     min-width: 0;

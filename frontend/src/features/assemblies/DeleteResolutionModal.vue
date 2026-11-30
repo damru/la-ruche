@@ -8,26 +8,21 @@ import { meetingsApi } from '@/api'
 import { useFormFeedback } from '@/composables/useFormFeedback'
 import { toErrorMessage } from '@/composables/usePageLoader'
 import type { Resolution } from '@/types/domain'
-
 const props = defineProps<{
   open: boolean
   meetingId: string
   resolution: Resolution | null
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'deleted': []
 }>()
-
 const { t } = useI18n()
 const feedback = useFormFeedback()
 const deleting = ref(false)
-
 watch(() => props.open, (open) => {
   if (!open) feedback.reset()
 })
-
 async function handleConfirm() {
   if (!props.resolution) return
   deleting.value = true
@@ -43,7 +38,6 @@ async function handleConfirm() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"

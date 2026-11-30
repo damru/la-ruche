@@ -19,7 +19,6 @@ use crate::{
     errors::{AppError, AppResult},
 };
 
-// ── DTOs ──────────────────────────────────────────────────────────
 
 #[derive(Serialize, ToSchema)]
 pub struct BuildingResponse {
@@ -63,7 +62,6 @@ pub struct UpdateBuildingInput {
     pub bylaws_date: Option<chrono::NaiveDate>,
 }
 
-// ── Handlers ──────────────────────────────────────────────────────
 
 /// GET /building
 pub async fn get(
@@ -155,7 +153,6 @@ pub async fn update(
     }))
 }
 
-// ── Allocation keys ───────────────────────────────────────────────
 
 #[derive(Serialize, ToSchema)]
 pub struct AllocationKeyResponse {
@@ -378,7 +375,6 @@ pub async fn set_key_shares(
     body.validate()
         .map_err(|_| AppError::validation_code("errors.allocation_keys.justification_too_long"))?;
 
-    // Validate all values first
     let mut parsed: Vec<(Uuid, i32)> = Vec::with_capacity(body.shares.len());
     for item in &body.shares {
         if item.share_value < 0 {
@@ -389,7 +385,6 @@ pub async fn set_key_shares(
         parsed.push((item.unit_id, item.share_value));
     }
 
-    // Warn-level check: sum vs building total (not blocking — partial allocation is valid)
     let building = db::building::get(&state.pool, auth.building_id)
         .await?
         .ok_or(AppError::NotFound)?;
@@ -416,7 +411,6 @@ pub async fn set_key_shares(
     Ok(StatusCode::NO_CONTENT)
 }
 
-// ── EDD coherence check (EP-001-S09, LEGAL §1.2) ─────────────────
 
 #[derive(Serialize, ToSchema)]
 pub struct EddReferenceResponse {
@@ -561,7 +555,6 @@ pub async fn key_audit(
     Ok(Json(entries))
 }
 
-// ── Registry (consolidated view) ─────────────────────────────────
 
 /// GET /building/registry
 /// Returns building info + all active units + all allocation keys + shares matrix
@@ -576,7 +569,6 @@ pub async fn registry(
     let units = db::unit::list(&state.pool, auth.building_id).await?;
     let keys = db::allocation_key::list(&state.pool, auth.building_id).await?;
 
-    // Fetch shares for each key
     let mut keys_with_shares = Vec::new();
     for key in &keys {
         let shares = db::allocation_key::list_shares(&state.pool, key.id, auth.building_id).await?;

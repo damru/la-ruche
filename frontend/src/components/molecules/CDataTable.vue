@@ -8,15 +8,12 @@ export interface Column<T> {
   numeric?: boolean
 }
 </script>
-
 <script setup lang="ts" generic="T extends Record<string, unknown>">
 import { ref, computed, useSlots, getCurrentInstance } from 'vue'
 import { useI18n } from 'vue-i18n'
-
 const { t } = useI18n()
 const slots = useSlots()
 const hasFoot = computed(() => Object.keys(slots).some(s => s.startsWith('foot-')))
-
 withDefaults(defineProps<{
   columns: Column<T>[]
   rows: T[]
@@ -30,21 +27,16 @@ withDefaults(defineProps<{
   emptyText: undefined,
   striped: false,
 })
-
 const emit = defineEmits<{
   rowClick: [row: T]
   sort: [key: string, direction: 'asc' | 'desc']
 }>()
-
 const sortKey = ref<string | null>(null)
 const sortDir = ref<'asc' | 'desc'>('asc')
-
-// Rows are clickable (pointer cursor) when the parent listens to @row-click.
 const hasRowClick = computed(() => {
   const props = getCurrentInstance()?.vnode.props
   return !!(props && (props.onRowClick || props['onRowClickOnce']))
 })
-
 function handleSort(col: Column<T>) {
   if (!col.sortable) return
   const key = String(col.key)
@@ -56,12 +48,10 @@ function handleSort(col: Column<T>) {
   }
   emit('sort', sortKey.value, sortDir.value)
 }
-
 function getCellValue(row: T, key: string): unknown {
   return key.split('.').reduce((obj, k) => (obj as Record<string, unknown>)?.[k], row as unknown)
 }
 </script>
-
 <template>
   <div class="overflow-auto table-scroll bg-surface-container-lowest">
     <table
@@ -96,7 +86,6 @@ function getCellValue(row: T, key: string): unknown {
           </th>
         </tr>
       </thead>
-
       <tbody>
         <tr v-if="loading">
           <td
@@ -112,7 +101,6 @@ function getCellValue(row: T, key: string): unknown {
             </div>
           </td>
         </tr>
-
         <tr v-else-if="!rows.length">
           <td
             :colspan="columns.length"
@@ -121,7 +109,6 @@ function getCellValue(row: T, key: string): unknown {
             {{ emptyText ?? t('common.noData') }}
           </td>
         </tr>
-
         <tr
           v-for="row in rows"
           v-else
@@ -161,15 +148,12 @@ function getCellValue(row: T, key: string): unknown {
     </table>
   </div>
 </template>
-
 <style scoped>
-
 table {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
 }
-
 th {
   font-size: var(--text-2xs);
   font-weight: var(--fw-semibold);
@@ -188,9 +172,7 @@ th span {
   align-items: center;
   gap: var(--space-1);
 }
-
 tr:last-child td { border-bottom: none; }
-
 tfoot td {
   border-top: 1px solid var(--color-outline-variant);
   border-bottom: none;
@@ -199,17 +181,16 @@ tfoot td {
   padding: var(--space-3) var(--space-4);
   white-space: nowrap;
 }
-tr { 
-  transition: background var(--transition-fast); 
+tr {
+  transition: background var(--transition-fast);
 }
-tr:hover td { 
-  background: var(--color-surface-container-low); 
+tr:hover td {
+  background: var(--color-surface-container-low);
 }
 .c-table__row--clickable { cursor: pointer; }
 tr[striped]:nth-child(even) td {
   background: var(--tone-bg, var(--color-surface-container));
 }
-
 td {
   font-size: var(--text-sm);
   color: var(--tone-fg, var(--color-on-surface));
@@ -223,25 +204,22 @@ td[data-type="numeric"] {
   font-weight: var(--fw-medium);
   font-variant-numeric: tabular-nums;
 }
-
 .c-table__sort-icon {
   width: var(--icon-2xs);
   height: var(--icon-2xs);
   opacity: 0.4;
   transition: opacity var(--transition-fast);
 }
-.c-table__sort-icon--active { 
-  opacity: 1; 
-  color: var(--tone-fg, var(--color-primary)); 
+.c-table__sort-icon--active {
+  opacity: 1;
+  color: var(--tone-fg, var(--color-primary));
 }
-
 .c-table__empty {
   text-align: center;
   padding: var(--space-12) var(--space-4);
   color: var(--tone-fg, var(--color-on-surface-variant));
   font-size: var(--text-md);
 }
-
 .c-table__loading {
   display: flex;
   align-items: center;
@@ -249,11 +227,9 @@ td[data-type="numeric"] {
   gap: var(--space-2);
   color: var(--tone-fg, var(--color-on-surface-variant));
 }
-
 .c-table__spinner {
   width: var(--icon-sm);
   height: var(--icon-sm);
   animation: spin 1s linear infinite;
 }
-
 </style>

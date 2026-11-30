@@ -10,30 +10,25 @@ import { useAutoClose } from '@/composables/useAutoClose'
 import { toErrorMessage } from '@/composables/usePageLoader'
 import type { VendorContract } from '@/types/domain'
 import { useUiStore } from '@/stores/ui'
-
 const props = defineProps<{
   open: boolean
   contract: VendorContract | null
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'terminated': []
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const terminating = ref(false)
-
 watch(() => props.open, (open) => {
   if (!open) {
     forceClose()
     feedback.reset()
   }
 })
-
 async function confirm() {
   if (feedback.status.value === 'success') { forceClose(); return }
   if (!props.contract) return
@@ -51,7 +46,6 @@ async function confirm() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"

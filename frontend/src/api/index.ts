@@ -18,14 +18,12 @@ import type {
   ManualCalendarEvent, CalendarEventCategory,
 } from '@/types/domain'
 
-// Public axios instance — no JWT, no interceptors (vendor endpoints)
 const publicApi = axios.create({
   baseURL: '/',
   headers: { 'Content-Type': 'application/json' },
   timeout: 10_000,
 })
 
-// ── Onboarding ────────────────────────────────────────────────────
 export const onboardingApi = {
   status: () =>
     api.get<OnboardingStatus>('/onboarding/status'),
@@ -38,7 +36,6 @@ export const runtimeApi = {
     api.get<RuntimeStatus>('/runtime'),
 }
 
-// ── Auth ──────────────────────────────────────────────────────────
 export const authApi = {
   login: (email: string, password: string) =>
     api.post<LoginResponse>('/auth/login', { email, password }),
@@ -68,7 +65,6 @@ export const authApi = {
     api.post('/auth/passkey/login/finish', { credential }),
 }
 
-// ── Notification preferences ────────────────────────────────────────────────────────────
 export const notificationPreferencesApi = {
   get: () =>
     api.get<NotificationPreferencesResponse>('/me/notification-preferences'),
@@ -78,7 +74,6 @@ export const notificationPreferencesApi = {
     api.delete<NotificationPreferencesResponse>('/me/notification-preferences'),
 }
 
-// ── Building ──────────────────────────────────────────────────────
 export const buildingApi = {
   get: () =>
     api.get<Building>('/building'),
@@ -90,7 +85,6 @@ export const buildingApi = {
     api.get<RegistryResponse>('/building/registry'),
 }
 
-// ── Allocation keys ───────────────────────────────────────────────
 export const allocationKeysApi = {
   list: () =>
     api.get<AllocationKey[]>('/building/keys'),
@@ -110,7 +104,6 @@ export const allocationKeysApi = {
     api.get<AuditEntry[]>(`/building/keys/${id}/audit`),
 }
 
-// ── EDD coherence check (EP-001-S09) ───────────────────────────────
 export const eddApi = {
   listReferences: () =>
     api.get<EddReference[]>('/building/edd-references'),
@@ -120,7 +113,6 @@ export const eddApi = {
     api.get<EddCheckResponse>('/building/edd-check'),
 }
 
-// ── Units ─────────────────────────────────────────────────────────
 export const unitsApi = {
   list: () =>
     api.get<Unit[]>('/units'),
@@ -140,7 +132,6 @@ export const unitsApi = {
     api.get<UnitChargesResponse>(`/units/${id}/charges`),
 }
 
-// ── Users ─────────────────────────────────────────────────────────
 type InviteResponse = { token: string; email: string; role: string; expires_at: string; invite_link: string }
 
 export const usersApi = {
@@ -168,7 +159,6 @@ export const usersApi = {
     api.put(`/users/${id}`, data),
 }
 
-// ── Meetings ──────────────────────────────────────────────────────
 export const meetingsApi = {
   list: () =>
     api.get<Meeting[]>('/meetings'),
@@ -180,7 +170,6 @@ export const meetingsApi = {
     api.put<Meeting>(`/meetings/${id}`, data),
   delete: (id: string) =>
     api.delete(`/meetings/${id}`),
-  // EP-003-S09 — channel et date d'envoi requis pour preuve d'envoi
   call: (id: string, data: { channel: 'lrar' | 'hand_delivery' | 'email'; sent_at?: string }) =>
     api.post(`/meetings/${id}/call`, data),
   getConvocationChecklist: (id: string) =>
@@ -233,16 +222,12 @@ export const meetingsApi = {
     api.post<{ finalized: boolean; result?: VoteResult; eligible_for_second_vote: 'art_25_1' | 'art_26_1' | null }>(
       `/meetings/${meetingId}/resolutions/${rid}/finalize`,
     ),
-  // EP-013-S08 — Draft PV (structured markdown)
   getMinutesDraft: (id: string) =>
     api.get<{ markdown: string }>(`/meetings/${id}/minutes/draft`),
-  // EP-003-S05 — Attaches a signed PV already uploaded (pre-signed URL EP-005)
   attachMinutes: (id: string, document_id: string) =>
     api.post(`/meetings/${id}/minutes`, { document_id }),
-  // EP-003-S06 — Marks the PV as notified to absent co-owners (art. 42 loi 1965 deadline)
   notifyMinutes: (id: string) =>
     api.post(`/meetings/${id}/notify-minutes`),
-  // EP-003-S10 — Records bureau de séance signatures on the PV
   signMinutes: (id: string, data: {
     president_signed: boolean
     secretary_signed: boolean
@@ -251,7 +236,6 @@ export const meetingsApi = {
     api.post(`/meetings/${id}/minutes/signatures`, data),
 }
 
-// ── Budget ────────────────────────────────────────────────────────
 export const budgetApi = {
   list: () =>
     api.get<Budget[]>('/budgets'),
@@ -265,14 +249,12 @@ export const budgetApi = {
     api.get<BudgetLine[]>(`/budgets/${id}/lines`),
   createLine: (id: string, data: { label: string; key_id: string; budgeted_amount: number; account_code?: string }) =>
     api.post<BudgetLine>(`/budgets/${id}/lines`, data),
-  // `version` is the optimistic-locking token read from the line being edited.
   updateLine: (id: string, lid: string, data: { label: string; key_id: string; budgeted_amount: number; account_code?: string; version: number }) =>
     api.put<BudgetLine>(`/budgets/${id}/lines/${lid}`, data),
   listAccountingCodes: () =>
     api.get<AccountingCode[]>('/accounting-codes'),
   deleteLine: (id: string, lid: string) =>
     api.delete(`/budgets/${id}/lines/${lid}`),
-  // Pattern B (ADR-009) — approving a budget requires the AG that voted it.
   approve: (id: string, data: { approval_meeting_id: string }) =>
     api.post<Budget>(`/budgets/${id}/approve`, data),
   createRectificatif: (id: string) =>
@@ -291,7 +273,6 @@ export const budgetApi = {
     api.put<WorksFund>(`/works-fund/${fiscalYear}`, data),
 }
 
-// ── Documents ─────────────────────────────────────────────────────
 export const documentsApi = {
   list: () =>
     api.get<Document[]>('/documents'),
@@ -316,7 +297,6 @@ export const documentsApi = {
   },
 }
 
-// ── Contracts ─────────────────────────────────────────────────────
 export const contractsApi = {
   list: () =>
     api.get<VendorContract[]>('/contracts'),
@@ -350,7 +330,6 @@ export const contractsApi = {
     api.delete(`/contracts/${id}/documents/${documentId}`),
 }
 
-// ── Tasks ─────────────────────────────────────────────────────────
 export const tasksApi = {
   list: (filters?: TaskListFilters) =>
     api.get<TaskListResponse>('/tasks', { params: filters }),
@@ -386,7 +365,6 @@ export const tasksApi = {
     api.get<TimelineEvent[]>(`/tasks/${id}/timeline`),
 }
 
-// ── Contractors referential ───────────────────────────────────────
 export const contractorsApi = {
   list: (q?: string) =>
     api.get<Contractor[]>('/contractors', { params: q ? { q } : undefined }),
@@ -400,7 +378,6 @@ export const contractorsApi = {
     api.delete(`/contractors/${id}`),
 }
 
-// ── Judicial proceedings register (EP-002-S10) ────────────────────
 export const judicialProceedingsApi = {
   list: () =>
     api.get<JudicialProceeding[]>('/judicial-proceedings'),
@@ -414,7 +391,6 @@ export const judicialProceedingsApi = {
     api.delete(`/judicial-proceedings/${id}`),
 }
 
-// ── Governance register (EP-002-S11) ──────────────────────────────
 export const governanceApi = {
   list: () =>
     api.get<GovernanceMandate[]>('/governance/mandates'),
@@ -428,7 +404,6 @@ export const governanceApi = {
     api.delete(`/governance/mandates/${id}`),
 }
 
-// ── État daté (EP-002-S06) ────────────────────────────────────────
 export const etatDateApi = {
   list: () =>
     api.get<EtatDateRequest[]>('/etat-date-requests'),
@@ -440,14 +415,12 @@ export const etatDateApi = {
     api.post<EtatDateRequest>(`/etat-date-requests/${id}/generate`),
   preEtatDate: (unitId: string) =>
     api.get<PreEtatDate>(`/units/${unitId}/pre-etat-date`),
-  // PDF downloads (ADR-011) — binary response, handled as a blob.
   exportPdf: (id: string) =>
     api.get<Blob>(`/etat-date-requests/${id}/pdf`, { responseType: 'blob' }),
   preEtatDatePdf: (unitId: string) =>
     api.get<Blob>(`/units/${unitId}/pre-etat-date/pdf`, { responseType: 'blob' }),
 }
 
-// ── Claims ────────────────────────────────────────────────────────
 export const claimsApi = {
   list: () =>
     api.get<Claim[]>('/claims'),
@@ -473,7 +446,6 @@ export const claimsApi = {
     api.post<ClaimNote>(`/claims/${id}/notes`, data),
 }
 
-// ── Maintenance Log ───────────────────────────────────────────────
 export const maintenanceApi = {
   list: () =>
     api.get<MaintenanceEntry[]>('/logbook'),
@@ -487,12 +459,10 @@ export const maintenanceApi = {
     api.put<MaintenanceEntry>(`/logbook/${id}`, data),
   delete: (id: string) =>
     api.delete(`/logbook/${id}`),
-  // PDF export — server-side rendering, binary response as blob.
   exportPdf: () =>
     api.get<Blob>('/logbook/export/pdf', { responseType: 'blob' }),
 }
 
-// ── Reports ───────────────────────────────────────────────────────
 export const reportsApi = {
   list: () =>
     api.get<Report[]>('/reports'),
@@ -522,7 +492,6 @@ export const reportsApi = {
     api.get<TimelineEvent[]>(`/reports/${id}/timeline`),
 }
 
-// ── Consultations ─────────────────────────────────────────────────
 export const consultationsApi = {
   list: () =>
     api.get<{ consultations: Consultation[] }>('/consultations'),
@@ -532,7 +501,7 @@ export const consultationsApi = {
     api.post<Consultation>('/consultations', data),
   update: (id: string, data: { title: string; description?: string; visible_to_roles: string[]; choices: string[]; closed_at?: string }) =>
     api.put(`/consultations/${id}`, data),
-  /** Opens a draft consultation (transitions draft → open). */
+
   openDraft: (id: string) =>
     api.post(`/consultations/${id}/open`),
   respond: (id: string, choice_ids: string[], comment?: string) =>
@@ -549,9 +518,6 @@ export const consultationsApi = {
     api.post<{ recipient_count: number }>(`/consultations/${id}/remind`),
 }
 
-// ── Contractor (public, tokenized — no JWT) ───────────────────────
-// Vendor API routes now live under /api/v1/vendor/ so the SPA can serve
-// /vendor/:token as a real page without backend interference.
 export const vendorApi = {
   getTask: (token: string) =>
     publicApi.get<VendorTask>(`/api/v1/vendor/${token}`),
@@ -560,8 +526,6 @@ export const vendorApi = {
   submit: (token: string, data: { comment?: string; cost?: number; documents: VendorDocument[] }) =>
     publicApi.post(`/api/v1/vendor/${token}/submission`, data),
   uploadToStaging: async (file: File, signedUrl: string): Promise<void> => {
-    // Keep the upload header aligned with the content type used to generate the
-    // presigned URL. Some browser-provided File objects have an empty `type`.
     const contentType = file.type || 'application/octet-stream'
 
     const response = await fetch(signedUrl, {
@@ -575,7 +539,6 @@ export const vendorApi = {
   },
 }
 
-// ── Admin ─────────────────────────────────────────────────────────
 export const adminApi = {
   resetDemo: () =>
     api.post('/admin/reset-demo'),
@@ -583,7 +546,6 @@ export const adminApi = {
     api.post('/admin/reset-data'),
 }
 
-// ── Calendar (EP-014-S01) ───────────────────────────────────────────
 export const calendarApi = {
   events: (from: string, to: string, types?: CalendarSource[]) =>
     api.get<CalendarEvent[]>('/calendar/events', {
@@ -593,7 +555,6 @@ export const calendarApi = {
     api.get<Blob>('/calendar/export.ics', { params: { from, to }, responseType: 'blob' }),
 }
 
-// ── Calendar manual events (EP-014-S03) ─────────────────────────────
 export const calendarEventsApi = {
   list: () =>
     api.get<ManualCalendarEvent[]>('/calendar/manual-events'),

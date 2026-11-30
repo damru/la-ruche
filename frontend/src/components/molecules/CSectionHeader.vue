@@ -11,7 +11,6 @@
     </div>
   </div>
 </template>
-
 <style scoped>
 .c-section-header {
   display: flex;
@@ -19,14 +18,12 @@
   justify-content: space-between;
   gap: var(--space-3);
 }
-
 .c-section-header__body {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
   min-width: 0;
 }
-
 .c-section-header__actions {
   display: flex;
   align-items: center;

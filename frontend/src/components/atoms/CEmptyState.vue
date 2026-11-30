@@ -8,7 +8,6 @@ withDefaults(defineProps<{
   size: 'page',
 })
 </script>
-
 <template>
   <div :class="['c-empty-state', `c-empty-state--${size}`]">
     <div
@@ -34,7 +33,6 @@ withDefaults(defineProps<{
     </div>
   </div>
 </template>
-
 <style scoped>
 .c-empty-state {
   display: flex;
@@ -43,22 +41,18 @@ withDefaults(defineProps<{
   text-align: center;
   color: var(--color-on-surface-variant);
 }
-
 .c-empty-state--page {
   justify-content: center;
   padding: var(--space-8) 0;
   gap: var(--space-2);
 }
-
 .c-empty-state--compact {
   padding: var(--space-4) 0;
   gap: var(--space-1);
 }
-
 .c-empty-state__icon {
   margin-bottom: var(--space-1);
 }
-
 .c-empty-state__actions {
   margin-top: var(--space-2);
 }

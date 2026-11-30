@@ -1,6 +1,3 @@
-// ── Handler stubs ─────────────────────────────────────────────────
-// Each module follows the same pattern as api/assemblies.rs.
-// These stubs enable compilation — to be implemented iteratively.
 
 use crate::errors::AppResult;
 use axum::http::StatusCode;
@@ -13,7 +10,6 @@ macro_rules! stub {
     };
 }
 
-// ── auth ─────────────────────────────────────────────────────────
 pub mod auth {
     use super::*;
     stub!(register);
@@ -29,7 +25,6 @@ pub mod auth {
     stub!(invite_accept);
 }
 
-// ── copropriete ───────────────────────────────────────────────────
 pub mod building {
     use super::*;
     stub!(get);
@@ -41,7 +36,6 @@ pub mod building {
     stub!(delete_key);
 }
 
-// ── lots ──────────────────────────────────────────────────────────
 pub mod units {
     use super::*;
     stub!(list);
@@ -53,7 +47,6 @@ pub mod units {
     stub!(transfer);
 }
 
-// ── users ───────────────────────────────────────────────────────────
 pub mod users {
     use super::*;
     stub!(list);
@@ -63,7 +56,6 @@ pub mod users {
     stub!(update_roles);
 }
 
-// ── budget ────────────────────────────────────────────────────────
 pub mod budget {
     use super::*;
     stub!(list);
@@ -81,7 +73,6 @@ pub mod budget {
     stub!(get_works_fund);
 }
 
-// ── documents ─────────────────────────────────────────────────────
 pub mod documents {
     use super::*;
     stub!(list);
@@ -91,7 +82,6 @@ pub mod documents {
     stub!(delete);
 }
 
-// ── contracts ────────────────────────────────────────────────────
 pub mod contracts {
     use super::*;
     stub!(list);
@@ -103,7 +93,6 @@ pub mod contracts {
     stub!(acknowledge_reminder);
 }
 
-// ── tasks ─────────────────────────────────────────────────────────
 pub mod tasks {
     use super::*;
     stub!(list);
@@ -114,7 +103,6 @@ pub mod tasks {
     stub!(revoke_token);
 }
 
-// ── claims ───────────────────────────────────────────────────────────
 pub mod claims {
     use super::*;
     stub!(list);
@@ -123,13 +111,6 @@ pub mod claims {
     stub!(update);
 }
 
-// ── logbook ──────────────────────────────────────────────────────────
-// (wired in api/logbook.rs)
 
-// ── reports — wired in api/reports.rs ──────────────────────────────────
 
-// ── consultations ─────────────────────────────────────────────────
-// (wired in api/consultations.rs)
 
-// ── contractor (tokenized public access) ─────────────────────────
-// (wired in api/contractor.rs)

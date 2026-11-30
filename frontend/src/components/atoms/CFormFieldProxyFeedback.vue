@@ -27,7 +27,6 @@ const props = withDefaults(defineProps<{
   hintClass: 'form-hint',
 })
 </script>
-
 <template>
   <input
     v-if="props.showProxy && !props.readonly && props.proxyType === 'text'"
@@ -49,7 +48,6 @@ const props = withDefaults(defineProps<{
     aria-hidden="true"
     class="c-field__native-proxy"
   />
-
   <Transition
     name="field-feedback"
     mode="out-in"
@@ -78,7 +76,6 @@ const props = withDefaults(defineProps<{
     </div>
   </Transition>
 </template>
-
 <style scoped>
 .c-field__native-proxy {
   position: absolute;
@@ -87,12 +84,10 @@ const props = withDefaults(defineProps<{
   opacity: 0;
   pointer-events: none;
 }
-
 .field-feedback-enter-active,
 .field-feedback-leave-active {
   transition: grid-template-rows 0.28s ease, opacity 0.25s ease;
 }
-
 .field-feedback-enter-from,
 .field-feedback-leave-to {
   grid-template-rows: 0fr;

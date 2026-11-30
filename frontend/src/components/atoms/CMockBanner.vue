@@ -1,24 +1,19 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-
 const props = withDefaults(defineProps<{
   variant?: 'mock' | 'demo'
 }>(), {
   variant: 'mock',
 })
-
 const { t } = useI18n()
-
 const title = computed(() => t('common.demoModeTitle'))
-
 const message = computed(() => (
   props.variant === 'demo'
     ? t('common.demoModeMessage')
     : t('common.mockModeMessage')
 ))
 </script>
-
 <template>
   <div
     :class="['mock-banner', `mock-banner--${variant}`]"
@@ -31,7 +26,6 @@ const message = computed(() => (
     </span>
   </div>
 </template>
-
 <style scoped>
 .mock-banner {
   display: flex;
@@ -41,7 +35,6 @@ const message = computed(() => (
   font-size: var(--text-sm);
   margin: var(--space-2);
 }
-
 .mock-banner--mock {
   background: repeating-linear-gradient(
     -45deg,
@@ -55,7 +48,6 @@ const message = computed(() => (
   border-radius: var(--radius-xl);
   color: oklch(0.432 0.2106 292.76);
 }
-
 .mock-banner--demo {
   background:
     repeating-linear-gradient(
@@ -70,7 +62,6 @@ const message = computed(() => (
   border-radius: var(--radius-xl);
   color: oklch(0.473 0.1247 46.20);
 }
-
 [data-theme="dark"] .mock-banner--mock {
   background: repeating-linear-gradient(
     -45deg,
@@ -83,7 +74,6 @@ const message = computed(() => (
   border-color: oklch(0.541 0.2466 293.01 / 0.31);
   color: var(--color-primary);
 }
-
 [data-theme="dark"] .mock-banner--demo {
   background:
     repeating-linear-gradient(
@@ -97,7 +87,6 @@ const message = computed(() => (
   border-color: oklch(0.769 0.1647 70.08 / 0.35);
   color: oklch(0.879 0.1534 91.61);
 }
-
 .mock-banner svg {
   width: var(--icon-sm);
   height: var(--icon-sm);

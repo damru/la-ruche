@@ -26,7 +26,6 @@ fn parse_role(raw: &str) -> AppResult<Role> {
         .map_err(|_| AppError::validation_code("errors.users.invalid_role"))
 }
 
-// ── DTOs ──────────────────────────────────────────────────────────
 
 #[derive(Deserialize, Validate)]
 pub struct InviteInput {
@@ -122,7 +121,6 @@ fn require_manager_or_board(auth: &AuthUser) -> AppResult<()> {
     auth.require_any_role(&[Role::Manager, Role::BoardMember])
 }
 
-// ── Handlers ──────────────────────────────────────────────────────
 
 /// GET /users — list active users + pending invitations for the current building
 pub async fn list(
@@ -131,7 +129,6 @@ pub async fn list(
 ) -> AppResult<Json<Vec<serde_json::Value>>> {
     require_manager_or_board(&auth)?;
     let mut users = db::user::list(&state.pool, auth.building_id).await?;
-    // Append pending invites so the manager can see and revoke them
     let mut pending = db::user::list_pending_invites(&state.pool, auth.building_id).await?;
     users.append(&mut pending);
     Ok(Json(users))
@@ -148,17 +145,14 @@ pub async fn invite(
         .validate()
         .map_err(|_| AppError::validation_code("errors.users.invalid_invite_payload"))?;
 
-    // Validate role
     let role = parse_role(&input.role)?;
 
-    // Validate unit_id is required for tenant role (AC-GP-002-H)
     if role == Role::Tenant && input.unit_id.is_none() {
         return Err(AppError::validation_code(
             "errors.users.tenant_requires_unit",
         ));
     }
 
-    // Invalidate any prior pending invites for this email/building (AC-GP-002-G)
     db::user::revoke_pending_invites(&state.pool, &input.email, auth.building_id).await?;
 
     let expiry_hours = input
@@ -244,7 +238,6 @@ pub async fn deactivate(
 ) -> AppResult<StatusCode> {
     require_manager(&auth)?;
 
-    // Prevent self-deactivation
     if id == auth.user_id {
         return Err(AppError::validation_code(
             "errors.users.cannot_deactivate_self",
@@ -271,12 +264,10 @@ pub async fn update_roles(
 ) -> AppResult<StatusCode> {
     require_manager(&auth)?;
 
-    // Validate roles
     for role in &input.roles {
         parse_role(role)?;
     }
 
-    // Prevent removing manager role from self without replacement (AC-GP-006-D)
     if id == auth.user_id && !input.roles.iter().any(|r| r == Role::Manager.as_str()) {
         return Err(AppError::validation_code(
             "errors.users.cannot_remove_own_manager_role",
@@ -303,7 +294,6 @@ pub async fn anonymize(
         .await?
         .ok_or(AppError::NotFound)?;
 
-    // Require confirmation with exact full name (AC-GP-005-C)
     let full_name = format!("{} {}", detail.first_name, detail.last_name);
     if !owners::validate_anonymize_confirmation(&full_name, &input.confirm_name) {
         return Err(AppError::validation_code(
@@ -358,7 +348,6 @@ pub async fn create(
     )
     .await
     .map_err(|e| {
-        // Unique partial index violation → duplicate email
         if e.to_string().contains("user_account_email_unique") {
             AppError::Conflict("errors.users.email_already_exists".into())
         } else {
@@ -387,7 +376,7 @@ pub async fn send_invite(
         input
             .validate()
             .map_err(|_| AppError::validation_code("errors.users.invalid_email"))?;
-        let _ = e; // validated
+        let _ = e;
     }
 
     let detail = db::user::get_user_detail(&state.pool, id, auth.building_id)
@@ -400,7 +389,6 @@ pub async fn send_invite(
         ));
     }
 
-    // Resolve email: use provided email or existing one
     let email = match (input.email.as_deref(), detail.email.as_deref()) {
         (Some(new_email), _) => new_email.to_lowercase(),
         (None, Some(existing)) => existing.to_string(),
@@ -411,7 +399,6 @@ pub async fn send_invite(
         }
     };
 
-    // If a new email was provided, update the user account
     if let Some(ref new_email) = input.email {
         let normalized = new_email.to_lowercase();
         if detail.email.as_deref() != Some(&normalized) {
@@ -427,7 +414,6 @@ pub async fn send_invite(
         }
     }
 
-    // Invalidate any prior pending invites for this user (AC-GP-002-G)
     db::user::revoke_pending_invites_by_user_id(&state.pool, id, auth.building_id).await?;
 
     let expires_at = Utc::now() + Duration::hours(DEFAULT_INVITE_EXPIRY_HOURS);

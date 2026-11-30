@@ -38,9 +38,7 @@ import { contractorsApi } from '@/api'
 import { useBuildingStore } from '@/stores/building'
 import type { Contractor } from '@/types/domain'
 import { CONTRACT_TYPES } from '@/utils/constants'
-
 const CONTRACTOR_DOMAINS = [...CONTRACT_TYPES]
-
 function domainIcon(domains: string[]) {
   const icons: Record<string, unknown> = {
     maintenance: CIconWrench,
@@ -52,10 +50,8 @@ function domainIcon(domains: string[]) {
     green_spaces: CIconLeaf,
     other: CIconLayers,
   }
-  // Use the icon of the first domain, fall back to layers
   return icons[domains[0] ?? ''] ?? CIconLayers
 }
-
 function domainTone(domains: string[]): string {
   const tones: Record<string, string> = {
     maintenance: 'tone--warn',
@@ -69,24 +65,17 @@ function domainTone(domains: string[]): string {
   }
   return tones[domains[0] ?? ''] ?? 'tone--default'
 }
-
 const { t } = useI18n()
 const router = useRouter()
 const perms = usePermissions()
-
-// ── State ─────────────────────────────────────────────────────────
 const buildingName = ref('')
 const allContractors = ref<Contractor[]>([])
 const search = ref('')
 const viewMode = ref<'list' | 'grid'>('list')
 const selectedDomains = ref<string[]>([])
-
-// ── Permissions ────────────────────────────────────────────────────
 const canEdit = computed(() =>
   perms.canManageContractor,
 )
-
-// ── Load data ─────────────────────────────────────────────────────
 async function loadData() {
   const [building, contractorsRes] = await Promise.all([
     useBuildingStore().fetch(),
@@ -95,24 +84,17 @@ async function loadData() {
   buildingName.value = building.name
   allContractors.value = contractorsRes.data
 }
-
 const { loading, error, reload } = usePageLoader(loadData)
 onMounted(reload)
-
-// ── Sorted domains list (alphabetical by translated label) ────────
 const domainOptions = computed(() =>
   [...CONTRACTOR_DOMAINS]
     .map(value => ({ value, label: t(`contractors.domains.${value}`) }))
     .sort((a, b) => a.label.localeCompare(b.label)),
 )
-
 const hasActiveFilters = computed(() => selectedDomains.value.length > 0)
-
 function clearFilters() {
   selectedDomains.value = []
 }
-
-// ── Table columns (list view) ─────────────────────────────────────
 const contractorColumns = computed<Column<Contractor>[]>(() => [
   { key: 'name', label: t('lastName') },
   { key: 'domains', label: t('contractors.domainsLabel') },
@@ -120,8 +102,6 @@ const contractorColumns = computed<Column<Contractor>[]>(() => [
   { key: 'phone', label: t('common.phone') },
   { key: 'actions', label: '', width: '1%' },
 ])
-
-// ── Filtered list ─────────────────────────────────────────────────
 const filtered = computed(() => {
   const q = search.value.trim().toLowerCase()
   return allContractors.value.filter((c) => {
@@ -138,35 +118,26 @@ const filtered = computed(() => {
     )
   })
 })
-
 function openContractorDetail(contractorId: string) {
   void router.push({ name: 'contractor-detail', params: { id: contractorId } })
 }
-
-// ── Form modal ────────────────────────────────────────────────────
 const showModal = ref(false)
 const editingContractor = ref<Contractor | null>(null)
-
 function openCreate() {
   editingContractor.value = null
   showModal.value = true
 }
-
 function openEdit(c: Contractor) {
   editingContractor.value = c
   showModal.value = true
 }
-
-// ── Delete ────────────────────────────────────────────────────────
 const showDeleteModal = ref(false)
 const contractorToDelete = ref<Contractor | null>(null)
-
 function openDeleteModal(c: Contractor) {
   contractorToDelete.value = c
   showDeleteModal.value = true
 }
 </script>
-
 <template>
   <div class="view-page">
     <CTopbar>
@@ -190,7 +161,6 @@ function openDeleteModal(c: Contractor) {
         />
       </template>
     </CTopbar>
-
     <div class="view-container">
       <CPageError
         v-if="error"
@@ -204,8 +174,6 @@ function openDeleteModal(c: Contractor) {
           :title="t('contractors.title')"
           :meta="t('contractors.summary', { count: allContractors.length })"
         />
-
-        <!-- Toolbar: search + view mode toggle -->
         <div class="list-toolbar">
           <CFormInput
             v-model="search"
@@ -240,8 +208,6 @@ function openDeleteModal(c: Contractor) {
             </button>
           </div>
         </div>
-
-        <!-- Domain filter -->
         <div class="contractors-toolbar">
           <CFormMultiSelect
             v-model="selectedDomains"
@@ -259,8 +225,6 @@ function openDeleteModal(c: Contractor) {
             @click="clearFilters"
           />
         </div>
-
-        <!-- Empty state -->
         <CEmptyState
           v-if="filtered.length === 0"
           :title="search || selectedDomains.length ? t('contractors.noResults') : t('contractors.noContractors')"
@@ -282,8 +246,6 @@ function openDeleteModal(c: Contractor) {
             />
           </template>
         </CEmptyState>
-
-        <!-- ── List view ─────────────────────────────────────────────── -->
         <CCard
           v-else-if="viewMode === 'list'"
           class="p-0!"
@@ -370,8 +332,6 @@ function openDeleteModal(c: Contractor) {
             </template>
           </CDataTable>
         </CCard>
-
-        <!-- ── Grid view ─────────────────────────────────────────────── -->
         <div
           v-else
           class="contractors-grid"
@@ -462,14 +422,12 @@ function openDeleteModal(c: Contractor) {
         </div>
       </template>
     </div>
-
     <ContractorFormModal
       :open="showModal"
       :contractor="editingContractor"
       @update:open="showModal = $event"
       @saved="reload"
     />
-
     <DeleteContractorModal
       :open="showDeleteModal"
       :contractor="contractorToDelete"
@@ -478,19 +436,15 @@ function openDeleteModal(c: Contractor) {
     />
   </div>
 </template>
-
 <style scoped>
-/* ── Toolbar ─────────────────────────────────────────────────────── */
 .list-toolbar {
   display: flex;
   gap: var(--space-3);
   align-items: center;
 }
-
 .list-toolbar__search {
   flex: 1;
 }
-
 .view-toggle {
   display: flex;
   border: 1px solid var(--color-outline-variant);
@@ -498,7 +452,6 @@ function openDeleteModal(c: Contractor) {
   overflow: hidden;
   flex-shrink: 0;
 }
-
 .view-toggle__btn {
   display: flex;
   align-items: center;
@@ -511,29 +464,21 @@ function openDeleteModal(c: Contractor) {
   color: var(--color-on-surface-variant);
   transition: background 150ms ease-out, color 150ms ease-out;
 }
-
 .view-toggle__btn + .view-toggle__btn {
   border-left: 1px solid var(--color-outline-variant);
 }
-
 .view-toggle__btn:hover {
   background: var(--color-surface-container-low);
   color: var(--color-on-surface);
 }
-
 .view-toggle__btn--active {
   background: var(--color-surface-container);
   color: var(--color-on-surface);
 }
-
-/* ── Toolbar ─────────────────────────────────────────────────────────────── */
 .contractors-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-4); }
-
-/* ── Grid view ───────────────────────────────────────────────────── */
 .contractors-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: var(--space-4);
 }
-
 </style>

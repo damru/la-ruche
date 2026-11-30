@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-
 const { t } = useI18n()
 </script>
-
 <template>
   <div
     class="c-page-loader"
@@ -17,7 +15,6 @@ const { t } = useI18n()
     <span>{{ t('common.loading') }}</span>
   </div>
 </template>
-
 <style scoped>
 .c-page-loader {
   min-height: 220px;
@@ -27,7 +24,6 @@ const { t } = useI18n()
   gap: var(--space-3);
   color: var(--color-on-surface-variant);
 }
-
 .c-page-loader__spinner {
   width: var(--icon-sm, 16px);
   height: var(--icon-sm, 16px);

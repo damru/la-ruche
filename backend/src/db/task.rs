@@ -475,7 +475,6 @@ pub async fn generate_token(
     if result.rows_affected() == 0 {
         return Err(crate::errors::AppError::NotFound);
     }
-    // The raw token is a capability secret: it must never land in the payload.
     journal::emit(
         &mut *tx,
         &journal::Event::activity(
@@ -597,8 +596,6 @@ pub async fn cancel(
     actor_id: Option<Uuid>,
 ) -> AppResult<()> {
     let mut tx = pool.begin().await?;
-    // FOR UPDATE serialises the status check with the write, so two concurrent
-    // cancels cannot both succeed.
     let old_status = sqlx::query_scalar::<_, String>(
         "SELECT status::text FROM task WHERE id = $1 AND building_id = $2 FOR UPDATE",
     )
@@ -921,8 +918,6 @@ pub async fn take_back(
     actor_id: Option<Uuid>,
 ) -> AppResult<()> {
     let mut tx = pool.begin().await?;
-    // FOR UPDATE serialises the status check with the write, so two concurrent
-    // take-backs cannot both succeed.
     let old_status = sqlx::query_scalar::<_, String>(
         "SELECT status::text FROM task WHERE id = $1 AND building_id = $2 FOR UPDATE",
     )
@@ -968,8 +963,6 @@ pub async fn take_back(
 
 /// Returns 404 if the task doesn't exist.
 pub async fn revoke_token(pool: &PgPool, id: Uuid, building_id: Uuid) -> AppResult<()> {
-    // Also reset status to 'open' when the task was awaiting a vendor, so the
-    // manager can decide to take a different path (self-handle or re-delegate).
     let result = sqlx::query(
         "UPDATE task
          SET vendor_token = NULL,

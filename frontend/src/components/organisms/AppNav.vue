@@ -1,34 +1,25 @@
 <script setup lang="ts">
-// Composant organique — AppNav
-// DDR-003 : bottom nav mobile, sidebar desktop
-// DDR-004 : groupes visuels (pattern B) + dropdown profil
-// Items filtered by role
-
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useI18n } from 'vue-i18n'
 import type { Role } from '@/types/domain'
 import { DOCUMENT_ROLES, MANAGER_ROLES, ROLE_CO_OWNER, ROLE_MANAGER, ROLES } from '@/utils/roles'
-
 const { t } = useI18n()
 const route = useRoute()
 const auth = useAuthStore()
-
 interface NavItem {
   name: string
   route: string
   label: string
   mobileLabel?: string
-  roles: Role[]    // empty = all authenticated users
+  roles: Role[]
   mobileOrder?: number
 }
-
 interface NavGroup {
-  label?: string   // undefined = no section header
+  label?: string
   items: NavItem[]
 }
-
 const allGroups: NavGroup[] = [
   {
     items: [
@@ -75,7 +66,6 @@ const allGroups: NavGroup[] = [
     ],
   },
 ]
-
 const visibleGroups = computed(() =>
   allGroups
     .map(group => ({
@@ -86,8 +76,6 @@ const visibleGroups = computed(() =>
     }))
     .filter(group => group.items.length > 0)
 )
-
-// Mobile: up to 4 items based on role (flattened from all groups)
 const mobileItems = computed(() =>
   allGroups
     .flatMap(g => g.items)
@@ -95,34 +83,24 @@ const mobileItems = computed(() =>
     .sort((a, b) => (a.mobileOrder ?? 99) - (b.mobileOrder ?? 99))
     .slice(0, 4)
 )
-
 function isActive(item: NavItem): boolean {
   return route.path.startsWith(item.route)
 }
-
-// ── Mobile drawer ────────────────────────────────────────────────
 const drawerOpen = ref(false)
-
 function toggleDrawer() {
   drawerOpen.value = !drawerOpen.value
 }
-
 function closeDrawer() {
   drawerOpen.value = false
 }
-
-// Close drawer when navigating
 watch(() => route.path, closeDrawer)
 </script>
-
 <template>
-  <!-- ── Sidebar desktop ──────────────────────────────────────── -->
   <aside
     class="c-sidebar"
     role="navigation"
     :aria-label="t('nav.primary')"
   >
-    <!-- Logo -->
     <div class="c-sidebar__logo">
       <div
         class="c-sidebar__logo-mark"
@@ -139,21 +117,17 @@ watch(() => route.path, closeDrawer)
         </div>
       </div>
     </div>
-
-    <!-- Groups -->
     <nav class="c-sidebar__nav">
       <template
         v-for="(group, gi) in visibleGroups"
         :key="gi"
       >
-        <!-- Section label -->
         <div
           v-if="group.label"
           class="c-sidebar__group-label"
         >
           {{ group.label }}
         </div>
-        <!-- Nav items -->
         <router-link
           v-for="item in group.items"
           :key="item.name"
@@ -174,11 +148,8 @@ watch(() => route.path, closeDrawer)
         </router-link>
       </template>
     </nav>
-
     <div class="c-sidebar__spacer"></div>
-
     <div class="c-sidebar__footer">
-      <!-- User section — links to profile page -->
       <router-link
         to="/profile"
         class="c-sidebar__user"
@@ -205,8 +176,6 @@ watch(() => route.path, closeDrawer)
       </router-link>
     </div>
   </aside>
-
-  <!-- ── Bottom nav mobile ─────────────────────────────────────── -->
   <nav
     class="c-bottom-nav"
     role="navigation"
@@ -228,8 +197,6 @@ watch(() => route.path, closeDrawer)
       </div>
       <span class="c-bottom-nav__label">{{ item.mobileLabel ?? item.label }}</span>
     </router-link>
-
-    <!-- More button -->
     <button
       class="c-bottom-nav__item"
       :class="{ 'c-bottom-nav__item--active': drawerOpen }"
@@ -243,7 +210,6 @@ watch(() => route.path, closeDrawer)
       </div>
       <span class="c-bottom-nav__label">{{ t('nav.more') }}</span>
     </button>
-
     <router-link
       to="/profile"
       class="c-bottom-nav__item c-bottom-nav__item--profile"
@@ -258,8 +224,6 @@ watch(() => route.path, closeDrawer)
       <span class="c-bottom-nav__label">{{ auth.user?.first_name || t('nav.account') }}</span>
     </router-link>
   </nav>
-
-  <!-- ── Nav drawer (mobile) ────────────────────────────────────── -->
   <Teleport to="body">
     <Transition name="c-drawer-fade">
       <div
@@ -315,9 +279,7 @@ watch(() => route.path, closeDrawer)
     </div>
   </Teleport>
 </template>
-
 <style scoped>
-/* ── Sidebar ─────────────────────────────────────────────────── */
 .c-sidebar {
   width: var(--nav-sidebar-width);
   height: 100vh;
@@ -332,23 +294,19 @@ watch(() => route.path, closeDrawer)
   overflow: visible;
   z-index: var(--z-nav);
 }
-
 @media (max-width: 1024px) { .c-sidebar { display: none; } }
-
 .c-sidebar__logo {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   padding: 0 var(--space-2) var(--space-5);
 }
-
 .c-sidebar__logo-mark {
   width: 32px;
   height: 32px;
   flex-shrink: 0;
 }
 .c-sidebar__logo-mark svg { width: 32px; height: 32px; }
-
 .c-sidebar__logo-name {
   font-family: var(--font-display);
   font-size: var(--text-md);
@@ -357,13 +315,11 @@ watch(() => route.path, closeDrawer)
   color: var(--color-on-surface);
   letter-spacing: -0.01em;
 }
-
 .c-sidebar__logo-sub {
   font-size: 10px;
   color: var(--color-on-surface-variant);
   margin-top: 1px;
 }
-
 .c-sidebar__nav {
   display: flex;
   flex-direction: column;
@@ -372,8 +328,6 @@ watch(() => route.path, closeDrawer)
   flex: 1;
   min-height: 0;
 }
-
-/* Section group label */
 .c-sidebar__group-label {
   font-size: 10px;
   font-weight: var(--fw-medium, 500);
@@ -382,7 +336,6 @@ watch(() => route.path, closeDrawer)
   color: var(--color-on-surface-variant);
   padding: 14px var(--space-3) var(--space-1);
 }
-
 .c-sidebar__item {
   display: flex;
   align-items: center;
@@ -393,29 +346,20 @@ watch(() => route.path, closeDrawer)
   transition: background var(--transition-fast);
   color: var(--color-on-surface-variant);
 }
-
 .c-sidebar__item:hover { background: var(--color-surface-container-low); color: var(--color-on-surface); }
-
 .c-sidebar__item--active {
   background: var(--color-secondary-container);
   color: var(--color-on-secondary-container);
 }
 .c-sidebar__item--active .c-sidebar__item-icon { color: var(--color-primary); }
-
 .c-sidebar__item-icon { width: var(--icon-md); height: var(--icon-md); flex-shrink: 0; }
 .c-sidebar__item-icon :deep(svg) { width: var(--icon-md); height: var(--icon-md); }
-
 .c-sidebar__item-label { font-size: 13px; font-weight: 500; }
-
 .c-sidebar__spacer { flex: 0; }
-
-/* Profile footer */
 .c-sidebar__footer {
   flex-shrink: 0;
   margin-top: var(--space-3);
 }
-
-/* User link */
 .c-sidebar__user {
   display: flex;
   align-items: center;
@@ -431,7 +375,6 @@ watch(() => route.path, closeDrawer)
 }
 .c-sidebar__user:hover,
 .c-sidebar__user--open { background: var(--color-surface-container-high); }
-
 .c-sidebar__user-avatar {
   width: 32px;
   height: 32px;
@@ -446,10 +389,7 @@ watch(() => route.path, closeDrawer)
   justify-content: center;
   flex-shrink: 0;
 }
-
 .c-sidebar__user-info { flex: 1; min-width: 0; }
-
-/* ── Bottom nav ───────────────────────────────────────────────── */
 .c-bottom-nav {
   display: none;
   position: fixed;
@@ -462,9 +402,7 @@ watch(() => route.path, closeDrawer)
   z-index: var(--z-nav);
   box-shadow: 0 -4px 20px color-mix(in oklch, var(--color-scrim) 15%, transparent);
 }
-
 @media (max-width: 1024px) { .c-bottom-nav { display: flex; } }
-
 .c-bottom-nav__item {
   flex: 1;
   display: flex;
@@ -479,7 +417,6 @@ watch(() => route.path, closeDrawer)
   background: none;
   cursor: pointer;
 }
-
 .c-bottom-nav__icon-wrap {
   padding: var(--space-1) var(--space-4);
   border-radius: var(--radius-full);
@@ -489,7 +426,6 @@ watch(() => route.path, closeDrawer)
   justify-content: center;
 }
 .c-bottom-nav__icon-wrap :deep(svg) { width: 22px; height: 22px; }
-
 .c-bottom-nav__item--active { color: var(--color-primary); }
 .c-bottom-nav__item--active .c-bottom-nav__icon-wrap {
   background: var(--color-secondary-container);
@@ -497,7 +433,6 @@ watch(() => route.path, closeDrawer)
 .c-bottom-nav__item:hover:not(.c-bottom-nav__item--active) .c-bottom-nav__icon-wrap {
   background: var(--color-surface-container-low);
 }
-
 .c-bottom-nav__label {
   font-size: 11px;
   font-weight: 500;
@@ -505,13 +440,10 @@ watch(() => route.path, closeDrawer)
   width: 100%;
 }
 .c-bottom-nav__item--active .c-bottom-nav__label { font-weight: 600; }
-
-/* Profile avatar item */
 .c-bottom-nav__item--profile {
   background: var(--color-surface-container-lowest);
   border-left: 1px solid color-mix(in oklch, var(--color-outline-variant) 15%, transparent);
 }
-
 .c-bottom-nav__avatar {
   width: 28px;
   height: 28px;
@@ -526,20 +458,16 @@ watch(() => route.path, closeDrawer)
   justify-content: center;
   flex-shrink: 0;
 }
-
 .c-bottom-nav__item--active .c-bottom-nav__avatar {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
-
-/* ── Nav drawer (mobile) ─────────────────────────────────────── */
 .c-nav-drawer-overlay {
   position: fixed;
   inset: 0;
   background: var(--color-scrim);
   z-index: calc(var(--z-nav) + 1);
 }
-
 .c-nav-drawer {
   position: fixed;
   bottom: 0;
@@ -555,30 +483,25 @@ watch(() => route.path, closeDrawer)
   max-height: 82vh;
   overflow-y: auto;
 }
-
 .c-nav-drawer--open { transform: translateY(0); visibility: visible; }
-
 .c-nav-drawer__handle-area {
   display: flex;
   justify-content: center;
   padding: var(--space-3) 0 var(--space-2);
   cursor: pointer;
 }
-
 .c-nav-drawer__handle {
   width: 40px;
   height: 4px;
   border-radius: 2px;
   background: var(--color-outline-variant);
 }
-
 .c-nav-drawer__nav {
   display: flex;
   flex-direction: column;
   gap: 2px;
   padding: 0 var(--space-3) var(--space-5);
 }
-
 .c-nav-drawer__group-label {
   font-size: 10px;
   font-weight: var(--fw-medium, 500);
@@ -587,7 +510,6 @@ watch(() => route.path, closeDrawer)
   color: var(--color-on-surface-variant);
   padding: 14px var(--space-3) var(--space-1);
 }
-
 .c-nav-drawer__item {
   display: flex;
   align-items: center;
@@ -600,19 +522,14 @@ watch(() => route.path, closeDrawer)
   font-weight: 500;
   transition: background var(--transition-fast);
 }
-
 .c-nav-drawer__item:hover { background: var(--color-surface-container-low); color: var(--color-on-surface); }
-
 .c-nav-drawer__item--active {
   background: var(--color-secondary-container);
   color: var(--color-on-secondary-container);
 }
 .c-nav-drawer__item--active .c-nav-drawer__item-icon { color: var(--color-primary); }
-
 .c-nav-drawer__item-icon { width: 20px; height: 20px; flex-shrink: 0; }
 .c-nav-drawer__item-icon :deep(svg) { width: 20px; height: 20px; }
-
-/* Overlay fade transition */
 .c-drawer-fade-enter-active,
 .c-drawer-fade-leave-active { transition: opacity var(--transition-base); }
 .c-drawer-fade-enter-from,

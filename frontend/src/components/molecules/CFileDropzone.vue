@@ -2,7 +2,6 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CIconUpload from '@/components/atoms/CIconUpload.svg'
-
 const props = withDefaults(defineProps<{
   files: File[]
   hint?: string
@@ -15,41 +14,33 @@ const props = withDefaults(defineProps<{
   multiple: true,
   accept: '',
 })
-
 const emit = defineEmits<{
   'update:files': [files: File[]]
 }>()
-
 const { t } = useI18n()
 const inputRef = ref<HTMLInputElement | null>(null)
 const dragOver = ref(false)
-
 function addFiles(list: FileList | null | undefined) {
   const incoming = Array.from(list ?? [])
   if (!incoming.length) return
   emit('update:files', props.multiple ? [...props.files, ...incoming] : incoming.slice(0, 1))
 }
-
 function onChange(event: Event) {
   const input = event.target as HTMLInputElement
   addFiles(input.files)
   if (inputRef.value) inputRef.value.value = ''
 }
-
 function onDrop(event: DragEvent) {
   dragOver.value = false
   addFiles(event.dataTransfer?.files)
 }
-
 function remove(index: number) {
   emit('update:files', props.files.filter((_, i) => i !== index))
 }
-
 function openPicker() {
   inputRef.value?.click()
 }
 </script>
-
 <template>
   <div>
     <input
@@ -75,7 +66,6 @@ function openPicker() {
       <CIconUpload class="dropzone__icon" />
       <span class="body-xs dropzone__hint">{{ hint }}</span>
     </div>
-
     <slot
       v-if="files.length"
       name="preview"
@@ -103,7 +93,6 @@ function openPicker() {
     </slot>
   </div>
 </template>
-
 <style scoped>
 .c-file-dropzone__strip {
   display: flex;

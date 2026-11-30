@@ -9,43 +9,33 @@ import { useFormatters } from '@/composables/useFormatters'
 import { toErrorMessage } from '@/composables/usePageLoader'
 import type { ContractStatus, VendorContract } from '@/types/domain'
 import { CONTRACT_STATUS_ACTIVE, CONTRACT_STATUS_DRAFT, CONTRACT_STATUS_EXPIRED, CONTRACT_STATUS_TERMINATED } from '@/utils/constants'
-
 const props = defineProps<{
   open: boolean
   contract: VendorContract | null
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
 }>()
-
 const { t } = useI18n()
 const { formatCurrency, formatDate } = useFormatters()
-
 const loading = ref(false)
 const error = ref('')
 const chain = ref<VendorContract[]>([])
-
-// Maps a contract status onto the CBadge status variant used across the
-// contracts feature (see ContractsView.statusVariant).
 function statusVariant(status: ContractStatus): 'open' | 'pending' | 'closed' | 'default' {
   if (status === CONTRACT_STATUS_ACTIVE) return 'open'
   if (status === CONTRACT_STATUS_DRAFT) return 'pending'
   if (status === CONTRACT_STATUS_TERMINATED || status === CONTRACT_STATUS_EXPIRED) return 'closed'
   return 'default'
 }
-
 function chainLabel(index: number): string {
   return index === 0
     ? t('contracts.chainOrigin')
     : t('contracts.chainAmendment', { index })
 }
-
 async function loadChain(contractId: string) {
   loading.value = true
   error.value = ''
   chain.value = []
-
   try {
     const response = await contractsApi.amendmentChain(contractId)
     chain.value = response.data
@@ -55,7 +45,6 @@ async function loadChain(contractId: string) {
     loading.value = false
   }
 }
-
 watch(
   () => [props.open, props.contract] as const,
   ([open, contract]) => {
@@ -66,7 +55,6 @@ watch(
   { immediate: true },
 )
 </script>
-
 <template>
   <CModal
     :open="open"
@@ -127,7 +115,6 @@ watch(
     </ol>
   </CModal>
 </template>
-
 <style scoped>
 .chain {
   list-style: none;
@@ -137,13 +124,11 @@ watch(
   flex-direction: column;
   gap: var(--space-4);
 }
-
 .chain__item {
   display: flex;
   gap: var(--space-3);
   align-items: flex-start;
 }
-
 .chain__marker {
   margin-top: 6px;
   width: 10px;
@@ -152,29 +137,24 @@ watch(
   background: var(--color-outline-variant);
   flex-shrink: 0;
 }
-
 .chain__item--current .chain__marker {
   background: var(--color-primary);
 }
-
 .chain__body {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
   min-width: 0;
 }
-
 .chain__head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
-
 .chain__label {
   font-weight: var(--fw-medium);
 }
-
 .chain__meta {
   display: inline-flex;
   flex-wrap: wrap;
@@ -183,11 +163,9 @@ watch(
   color: var(--color-on-surface-variant);
   font-size: var(--text-sm);
 }
-
 .chain__error {
   color: var(--color-error);
 }
-
 .chain__empty {
   color: var(--color-on-surface-variant);
 }

@@ -27,7 +27,6 @@ import CTopbarBreadcrumb from '@/components/molecules/CTopbarBreadcrumb.vue'
 import { reportsApi, unitsApi } from '@/api'
 import { useBuildingStore } from '@/stores/building'
 import type { Document, Report, Unit } from '@/types/domain'
-
 const { t } = useI18n()
 const { formatDate } = useFormatters()
 const { authorLabel } = useReportLabels()
@@ -35,22 +34,18 @@ const { indexUnits, unitLabel } = useUnitLabels()
 const perms = usePermissions()
 const route = useRoute()
 const router = useRouter()
-
 const reportId = ref(route.params.id as string)
 const buildingName = ref('')
 const report = ref<Report | null>(null)
 const unitsById = ref(new Map<string, Unit>())
 const documents = ref<Document[]>([])
-
 const {
   events: timeline,
   loading: timelineLoading,
   error: timelineError,
   reload: reloadTimeline,
 } = useTimelineFeed(async () => (await reportsApi.timeline(reportId.value)).data)
-
 const canLinkTask = computed(() => perms.canManageTask.value)
-
 async function loadData() {
   const [building, reportRes, unitsRes, documentsRes] = await Promise.all([
     useBuildingStore().fetch(),
@@ -63,7 +58,6 @@ async function loadData() {
   unitsById.value = indexUnits(unitsRes.data)
   documents.value = documentsRes.data
 }
-
 const { loading, error, reload } = usePageLoader(async () => {
   try {
     await loadData()
@@ -79,15 +73,12 @@ onMounted(() => {
   reload()
   reloadTimeline()
 })
-
 watch(() => route.params.id, id => {
   reportId.value = id as string
   reload()
   reloadTimeline()
 })
-
 </script>
-
 <template>
   <div class="view-page">
     <CTopbar>
@@ -110,7 +101,6 @@ watch(() => route.params.id, id => {
         />
       </template>
     </CTopbar>
-
     <div class="view-container">
       <CPageError
         v-if="error"
@@ -155,7 +145,6 @@ watch(() => route.params.id, id => {
             </CMetaItem>
           </CMetaLine>
         </CPageHeader>
-
         <section
           v-if="documents.length"
           class="mt-6"
@@ -181,11 +170,9 @@ watch(() => route.params.id, id => {
             </CCard>
           </div>
         </section>
-
         <h2 class="text-xl font-semibold text-on-surface-variant mt-0 mb-4">
           {{ t('timeline.title') }}
         </h2>
-
         <CTimelineSection
           :events="timeline"
           :loading="timelineLoading"

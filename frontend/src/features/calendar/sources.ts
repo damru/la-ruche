@@ -1,6 +1,3 @@
-// Shared calendar source constants — single source of truth for the feature
-// (badge colors, filter order). Consumed by CalendarGrid, CalendarAgendaMode
-// and CalendarFilterBar.
 
 import type { CalendarSource } from '@/types/domain'
 

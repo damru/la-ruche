@@ -5,30 +5,31 @@ import { useFormatters } from '@/composables/useFormatters'
 import CBadge from '@/components/atoms/CBadge.vue'
 import CCard from '@/components/molecules/CCard.vue'
 import CIconCheckCircle from '@/components/atoms/CIconCheckCircle.svg'
+import CIconBan from '@/components/atoms/CIconBan.svg'
 import CIconDot from '@/components/atoms/CIconDot.svg'
+import CIconEdit from '@/components/atoms/CIconEdit.svg'
 import CIconFile from '@/components/atoms/CIconFile.svg'
 import CIconLink from '@/components/atoms/CIconLink.svg'
+import CIconMessageSquare from '@/components/atoms/CIconMessageSquare.svg'
 import CIconPlus from '@/components/atoms/CIconPlus.svg'
 import CIconRefresh from '@/components/atoms/CIconRefresh.svg'
+import CIconTrash from '@/components/atoms/CIconTrash.svg'
 import CIconUser from '@/components/atoms/CIconUser.svg'
 import CIconWrench from '@/components/atoms/CIconWrench.svg'
+import CIconFileMinus from '@/components/atoms/CIconFileMinus.svg'
 import type { ActivityAction, TimelineEvent } from '@/types/domain'
-
 const props = withDefaults(defineProps<{
   events: TimelineEvent[]
   linkTasks?: boolean
   currentTaskId?: string
   currentReportId?: string
 }>(), { linkTasks: true, currentTaskId: undefined, currentReportId: undefined })
-
 const { t, te } = useI18n()
 const { formatDate } = useFormatters()
-
 interface ActionStyle {
   icon: typeof CIconPlus
   dot: string
 }
-
 const ACTION_STYLES: Record<ActivityAction, ActionStyle> = {
   created: { icon: CIconPlus, dot: 'bg-primary' },
   status_changed: { icon: CIconRefresh, dot: 'bg-on-surface-variant' },
@@ -40,28 +41,29 @@ const ACTION_STYLES: Record<ActivityAction, ActionStyle> = {
   document_uploaded: { icon: CIconFile, dot: 'bg-on-surface-variant' },
   vendor_submission_received: { icon: CIconWrench, dot: 'bg-warning' },
   closed: { icon: CIconCheckCircle, dot: 'bg-success' },
+  updated: { icon: CIconEdit, dot: 'bg-on-surface-variant' },
+  deleted: { icon: CIconTrash, dot: 'bg-error' },
+  comment_added: { icon: CIconMessageSquare, dot: 'bg-on-surface-variant' },
+  document_detached: { icon: CIconFileMinus, dot: 'bg-on-surface-variant' },
+  link_revoked: { icon: CIconBan, dot: 'bg-on-surface-variant' },
 }
-
 const FALLBACK_STYLE: ActionStyle = { icon: CIconDot, dot: 'bg-outline' }
-
+const ENTITY_SCOPED_ACTIONS: ReadonlySet<ActivityAction> = new Set(['created', 'deleted'])
 function styleFor(action: string): ActionStyle {
   return ACTION_STYLES[action as ActivityAction] ?? FALLBACK_STYLE
 }
-
 function label(event: TimelineEvent): string {
-  if (event.action === 'created') {
-    return t(`timeline.actions.created.${event.entity_type}`)
+  if (ENTITY_SCOPED_ACTIONS.has(event.action)) {
+    return t(`timeline.actions.${event.action}.${event.entity_type}`)
   }
   const key = `timeline.actions.${event.action}`
   return te(key) ? t(key) : t('timeline.actions.unknown', { action: event.action })
 }
-
 function statusLabel(entityType: string, status: unknown): string {
   if (typeof status !== 'string') return ''
   const key = entityType === 'report' ? `reports.statuses.${status}` : `tasks.statuses.${status}`
   return t(key)
 }
-
 function payloadText(event: TimelineEvent): string | null {
   const payload = event.payload
   if (!payload) return null
@@ -86,19 +88,16 @@ function payloadText(event: TimelineEvent): string | null {
       return null
   }
 }
-
 function actorLabel(event: TimelineEvent): string | null {
   if (event.actor_name) return event.actor_name
   if (event.action === 'vendor_submission_received') return t('timeline.actorExternalVendor')
   return null
 }
-
 interface ConversionLink {
   name: 'task-detail' | 'report-detail'
   params: { id: string }
   label: string
 }
-
 function conversionLink(event: TimelineEvent): ConversionLink | null {
   if (event.action !== 'converted_to_task') return null
   if (props.currentTaskId) {
@@ -116,7 +115,6 @@ function conversionLink(event: TimelineEvent): ConversionLink | null {
     label: t('timeline.conversionLink'),
   }
 }
-
 const rows = computed(() =>
   props.events
     .filter(event => !(event.entity_type === 'task'
@@ -132,7 +130,6 @@ const rows = computed(() =>
       link: conversionLink(event),
     })))
 </script>
-
 <template>
   <ol class="flex flex-col m-0 p-0 list-none">
     <li
@@ -152,7 +149,6 @@ const rows = computed(() =>
           class="w-0.5 flex-1 bg-outline-variant"
         ></div>
       </div>
-
       <CCard
         :level="3"
         :class="['flex-1 mb-3', { 'tone--primary border border-primary/30': row.event.action === 'converted_to_task' }]"

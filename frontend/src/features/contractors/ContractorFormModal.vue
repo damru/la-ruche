@@ -15,23 +15,19 @@ import { toErrorMessage } from '@/composables/usePageLoader'
 import type { Contractor } from '@/types/domain'
 import { CONTRACT_TYPES } from '@/utils/constants'
 import { useUiStore } from '@/stores/ui'
-
 const props = defineProps<{
   open: boolean
   contractor: Contractor | null
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'saved': []
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const saving = ref(false)
-
 const defaultForm = () => ({
   name: '',
   email: '',
@@ -40,13 +36,11 @@ const defaultForm = () => ({
   notes: '',
 })
 const form = ref(defaultForm())
-
 const domainOptions = computed(() =>
   [...CONTRACT_TYPES]
     .map(value => ({ value, label: t(`contractors.domains.${value}`) }))
     .sort((a, b) => a.label.localeCompare(b.label)),
 )
-
 watch(() => props.open, (open) => {
   if (!open) {
     forceClose()
@@ -66,7 +60,6 @@ watch(() => props.open, (open) => {
     form.value = defaultForm()
   }
 })
-
 async function save() {
   if (feedback.status.value === 'success') { forceClose(); return }
   if (!form.value.name.trim()) {
@@ -98,7 +91,6 @@ async function save() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"

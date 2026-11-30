@@ -1,4 +1,3 @@
-// ── api/contractors.rs ───────────────────────────────────────────────────────
 use axum::{
     Json,
     extract::{Path, Query, State},

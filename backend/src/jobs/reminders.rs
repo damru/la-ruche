@@ -56,7 +56,6 @@ async fn process_reminders(state: &Arc<AppState>) -> anyhow::Result<()> {
         let vendor_name: String = row.try_get("vendor_name")?;
         let subject: String = row.try_get("subject")?;
 
-        // TODO post-MVP: trigger email notification
         info!(
             reminder_id = %reminder_id,
             reminder_type = %reminder_type.as_deref().unwrap_or("?"),

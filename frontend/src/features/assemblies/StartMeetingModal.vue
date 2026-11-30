@@ -12,23 +12,19 @@ import { meetingsApi } from '@/api'
 import { useFormFeedback } from '@/composables/useFormFeedback'
 import { useAutoClose } from '@/composables/useAutoClose'
 import { toErrorMessage } from '@/composables/usePageLoader'
-
 const props = defineProps<{
   open: boolean
   meetingId: string
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'started': []
 }>()
-
 const { t } = useI18n()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const starting = ref(false)
 const form = ref(defaultForm())
-
 function defaultForm() {
   return {
     president_name: '',
@@ -36,21 +32,17 @@ function defaultForm() {
     scrutineers: [] as Array<{ name: string }>,
   }
 }
-
 watch(() => props.open, (open) => {
   if (!open) { forceClose(); return }
   form.value = defaultForm()
   feedback.reset()
 })
-
 function addScrutineer() {
   form.value.scrutineers.push({ name: '' })
 }
-
 function removeScrutineer(index: number) {
   form.value.scrutineers.splice(index, 1)
 }
-
 async function handleSubmit() {
   if (!form.value.president_name.trim() || !form.value.secretary_name.trim()) {
     feedback.setError(t('meetings.start_modal.required'))
@@ -78,7 +70,6 @@ async function handleSubmit() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"

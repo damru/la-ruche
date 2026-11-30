@@ -22,10 +22,6 @@ pub async fn list(
     building_id: Uuid,
     user_id: Uuid,
 ) -> AppResult<Vec<serde_json::Value>> {
-    // Each consultation row includes:
-    //  - choices: [{id, label, order_index, votes}]
-    //  - total_responses: number of distinct voters
-    //  - my_choice_ids: UUIDs (as text) of choices the current user has selected
     let rows = sqlx::query(
         r#"SELECT
            c.id, c.title, c.description, c.status::text AS status,
@@ -299,7 +295,6 @@ pub async fn respond(
     choice_ids: &[Uuid],
     comment: Option<&str>,
 ) -> AppResult<()> {
-    // A response is only possible on an open consultation.
     let status: Option<String> =
         sqlx::query_scalar("SELECT status::text FROM consultation WHERE id=$1 AND building_id=$2")
             .bind(id)
@@ -316,8 +311,6 @@ pub async fn respond(
         }
     }
 
-    // Validate that every requested choice belongs to this consultation
-    // in a single query rather than one round-trip per choice.
     let distinct_ids: std::collections::HashSet<Uuid> = choice_ids.iter().copied().collect();
     let valid_count: i64 = sqlx::query_scalar(
         r#"SELECT COUNT(*) FROM consultation_choice cc
@@ -338,7 +331,6 @@ pub async fn respond(
 
     let mut tx = pool.begin().await?;
 
-    // Upsert response header (comment); get the response ID
     let response_id: Uuid = sqlx::query(
         r#"INSERT INTO consultation_response (consultation_id, user_id, comment)
            VALUES ($1, $2, $3)
@@ -353,7 +345,6 @@ pub async fn respond(
     .await?
     .try_get("id")?;
 
-    // Replace selected choices: delete existing, insert new
     sqlx::query("DELETE FROM consultation_response_choice WHERE response_id = $1")
         .bind(response_id)
         .execute(&mut *tx)
@@ -387,7 +378,6 @@ pub async fn results(pool: &PgPool, id: Uuid, building_id: Uuid) -> AppResult<se
     .fetch_all(pool)
     .await?;
 
-    // Count total voters (distinct response records)
     let total_row = sqlx::query(
         r#"SELECT COUNT(DISTINCT cr.id) AS total
            FROM consultation_response cr
@@ -460,10 +450,8 @@ pub async fn open(pool: &PgPool, id: Uuid, building_id: Uuid) -> AppResult<()> {
 /// Deletes a closed consultation (or a draft) and all its related
 /// data (choices, responses). Returns 404 if not found or not deletable.
 pub async fn delete(pool: &PgPool, id: Uuid, building_id: Uuid) -> AppResult<()> {
-    // Delete in dependency order: response_choices → responses → choices → consultation
     let mut tx = pool.begin().await?;
 
-    // Verify the consultation exists and is closed or draft
     let row = sqlx::query(
         "SELECT id FROM consultation WHERE id=$1 AND building_id=$2 AND status IN ($3::text::poll_status,$4::text::poll_status)",
     )
@@ -478,7 +466,6 @@ pub async fn delete(pool: &PgPool, id: Uuid, building_id: Uuid) -> AppResult<()>
         return Err(crate::errors::AppError::NotFound);
     }
 
-    // Delete response_choices (cascade not set, delete explicitly via responses)
     sqlx::query(
         r#"DELETE FROM consultation_response_choice
            WHERE response_id IN (
@@ -489,19 +476,16 @@ pub async fn delete(pool: &PgPool, id: Uuid, building_id: Uuid) -> AppResult<()>
     .execute(&mut *tx)
     .await?;
 
-    // Delete responses
     sqlx::query("DELETE FROM consultation_response WHERE consultation_id=$1")
         .bind(id)
         .execute(&mut *tx)
         .await?;
 
-    // Delete choices
     sqlx::query("DELETE FROM consultation_choice WHERE consultation_id=$1")
         .bind(id)
         .execute(&mut *tx)
         .await?;
 
-    // Delete the consultation itself
     sqlx::query("DELETE FROM consultation WHERE id=$1 AND building_id=$2")
         .bind(id)
         .bind(building_id)

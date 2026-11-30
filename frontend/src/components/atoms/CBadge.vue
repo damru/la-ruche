@@ -1,15 +1,10 @@
 <script setup lang="ts">
-// Composant atomique — CBadge
-// "Official stamp" chips for roles and statuses
-
 import { computed } from 'vue'
-
 type Variant =
   | 'manager' | 'board_member' | 'co_owner' | 'tenant'
   | 'open' | 'pending' | 'closed' | 'disabled'
   | 'valid' | 'warn' | 'err'
   | 'primary' | 'default' | 'accent'
-
 const props = withDefaults(defineProps<{
   variant?: Variant
   dot?: boolean
@@ -23,12 +18,10 @@ const props = withDefaults(defineProps<{
   pulse: undefined,
   truncate: false,
 })
-
 const effectivePulse = computed(() =>
   props.pulse ?? (props.variant === 'valid' || props.variant === 'open')
 )
 </script>
-
 <template>
   <span
     :class="['c-badge', `c-badge--${variant}`, {
@@ -55,7 +48,6 @@ const effectivePulse = computed(() =>
     <slot></slot>
   </span>
 </template>
-
 <style scoped>
 .c-badge {
   display: inline-flex;
@@ -70,17 +62,12 @@ const effectivePulse = computed(() =>
   background: var(--tone-bg);
   color: var(--tone-fg);
 }
-
-/* Truncate long labels (e.g. calendar event titles) within the parent width.
-   `display: block` is required: text-overflow only ellipsizes block containers,
-   and inline-flex clips without the "…". */
 .c-badge--truncate {
   display: block;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-
 .c-badge__dot {
   width: 6px;
   height: 6px;
@@ -89,19 +76,14 @@ const effectivePulse = computed(() =>
   opacity: 0.65;
   flex-shrink: 0;
 }
-
-/* Blinking dot — controlled by the pulse prop */
 .c-badge--pulse .c-badge__dot {
   animation: badge-pulse 2.8s ease-in-out infinite;
 }
-
 @media (prefers-reduced-motion: reduce) {
   .c-badge--pulse .c-badge__dot {
     animation: none;
   }
 }
-
-/* Empty ring dot for closed / inactive / disabled statuses or explicit ring */
 .c-badge--ring .c-badge__dot,
 .c-badge--closed .c-badge__dot,
 .c-badge--disabled .c-badge__dot {
@@ -109,10 +91,8 @@ const effectivePulse = computed(() =>
   border: 1.5px solid currentColor;
   opacity: 0.5;
 }
-
 @keyframes badge-pulse {
   0%, 100% { opacity: 0.65; transform: scale(1); }
   50%       { opacity: 0.2;  transform: scale(0.85); }
 }
-
 </style>

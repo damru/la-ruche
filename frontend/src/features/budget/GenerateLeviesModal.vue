@@ -15,7 +15,6 @@ import CIconMegaphone from '@/components/atoms/CIconMegaphone.svg'
 import CDataText from '@/components/atoms/CDataText.vue'
 import { budgetApi } from '@/api'
 import { toErrorMessage } from '@/composables/usePageLoader'
-
 const props = defineProps<{
   open: boolean
   budgetId: string
@@ -25,19 +24,16 @@ const props = defineProps<{
   selectedTotalForecast: number
   canGenerateLevies: boolean
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'generated': []
 }>()
-
 const { t } = useI18n()
 const { formatCurrency } = useFormatters()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const loading = ref(false)
 const form = ref({ due_date: '', include_works_fund: true, call_label: '' })
-
 watch(() => props.open, (open) => {
   if (!open) { forceClose(); return }
   feedback.reset()
@@ -49,17 +45,14 @@ watch(() => props.open, (open) => {
     call_label: '',
   }
 })
-
 const feedbackStatus = computed(() =>
   feedback.status.value !== 'idle'
     ? feedback.status.value
     : (!props.canGenerateLevies ? 'error' : 'idle'),
 )
-
 const feedbackMessage = computed(() =>
   feedback.status.value !== 'idle' ? feedback.message.value : '',
 )
-
 async function handleSubmit() {
   if (!form.value.due_date) return
   loading.value = true
@@ -79,7 +72,6 @@ async function handleSubmit() {
   }
 }
 </script>
-
 <template>
   <CModal
     size="lg"

@@ -48,18 +48,15 @@ import { effectiveContractStatus } from '@/utils/contracts'
 import { usePermissions } from '@/composables/usePermissions'
 import type { ContractReminder, ContractStatus, ContractType, Document, VendorContract } from '@/types/domain'
 import { ALL_FILTER, CONTRACT_STATUS_ACTIVE, CONTRACT_STATUS_DRAFT, CONTRACT_STATUS_EXPIRED, CONTRACT_STATUS_TERMINATED, REMINDER_URGENCY_HIGH_DAYS, REMINDER_URGENCY_MEDIUM_DAYS } from '@/utils/constants'
-
 interface ContractReminderView extends ContractReminder {
   targetDate: string
   urgency: 'high' | 'medium' | 'low'
   daysLabel: string
 }
-
 const { t } = useI18n()
 const { formatCurrency, formatDate, daysUntil } = useFormatters()
 const { canAdministerContract } = usePermissions()
 const router = useRouter()
-
 type ContractFilter = typeof ALL_FILTER | 'active' | 'expired'
 const filter = ref<ContractFilter>(ALL_FILTER)
 const search = ref('')
@@ -75,34 +72,27 @@ const busyKey = ref('')
 const contractDocumentsTarget = ref<VendorContract | null>(null)
 const contractDocuments = ref<Document[]>([])
 const loadingContractDocuments = ref(false)
-
 const canManage = canAdministerContract
-
 async function loadData() {
   const [building, contractsResponse, remindersResponse] = await Promise.all([
     useBuildingStore().fetch(),
     contractsApi.list(),
     contractsApi.listAllReminders(),
   ])
-
   buildingName.value = building.name
   allContracts.value = contractsResponse.data
   allReminders.value = remindersResponse.data
 }
-
 const { loading, error, reload } = usePageLoader(loadData)
 onMounted(reload)
-
 const contractsById = computed(() =>
   new Map(allContracts.value.map(contract => [contract.id, contract])),
 )
-
 const reminderViews = computed<ContractReminderView[]>(() =>
   [...allReminders.value]
     .map((reminder) => {
       const targetDate = reminder.target_date ?? reminder.reminder_date
       const remainingDays = daysUntil(targetDate)
-
       return {
         ...reminder,
         targetDate,
@@ -114,51 +104,40 @@ const reminderViews = computed<ContractReminderView[]>(() =>
     })
     .sort((left, right) => left.targetDate.localeCompare(right.targetDate)),
 )
-
 const pendingRemindersByContract = computed(() => {
   const remindersByContract = new Map<string, ContractReminderView[]>()
-
   for (const reminder of reminderViews.value) {
     const contractReminders = remindersByContract.get(reminder.contract_id)
-
     if (contractReminders) {
       contractReminders.push(reminder)
     } else {
       remindersByContract.set(reminder.contract_id, [reminder])
     }
   }
-
   return remindersByContract
 })
-
 const reminderViewsById = computed(() =>
   new Map(reminderViews.value.map(reminder => [reminder.id, reminder])),
 )
-
 const effectiveStatus = effectiveContractStatus
-
 function reminderUrgency(dateStr: string): 'high' | 'medium' | 'low' {
   const d = daysUntil(dateStr)
   return d <= REMINDER_URGENCY_HIGH_DAYS ? 'high' : d <= REMINDER_URGENCY_MEDIUM_DAYS ? 'medium' : 'low'
 }
-
 function reminderTone(urgency: 'high' | 'medium' | 'low'): 'err' | 'warn' | 'muted' {
   if (urgency === 'high') return 'err'
   if (urgency === 'medium') return 'warn'
   return 'muted'
 }
-
 function statusVariant(status: ContractStatus): 'open' | 'pending' | 'closed' | 'default' {
   if (status === CONTRACT_STATUS_ACTIVE) return 'open'
   if (status === CONTRACT_STATUS_DRAFT) return 'pending'
   if (status === CONTRACT_STATUS_TERMINATED || status === CONTRACT_STATUS_EXPIRED) return 'closed'
   return 'default'
 }
-
 function freqLabel(freq?: string): string {
   return freq ? t(`contracts.frequencies.${freq}`) : '—'
 }
-
 function contractTypeIcon(type: ContractType) {
   const icons = {
     maintenance: CIconWrench,
@@ -172,7 +151,6 @@ function contractTypeIcon(type: ContractType) {
   }
   return icons[type] ?? CIconFile
 }
-
 function contractTypeTone(type: ContractType) {
   const tones = {
     maintenance: 'tone--warn',
@@ -184,34 +162,26 @@ function contractTypeTone(type: ContractType) {
     green_spaces: 'tone--valid',
     other: 'tone--default',
   }
-
   return tones[type] ?? 'tone--default'
 }
-
 function contractIconTone(contract: VendorContract): string {
   if (effectiveStatus(contract) !== CONTRACT_STATUS_ACTIVE) return 'tone--disabled'
   return contractTypeTone(contract.contract_type)
 }
-
 const contracts = computed(() => {
   const query = search.value.trim().toLowerCase()
-
   return [...allContracts.value]
     .filter((contract) => {
       const currentStatus = effectiveStatus(contract)
       if (filter.value === 'active' && currentStatus !== CONTRACT_STATUS_ACTIVE) return false
       if (filter.value === 'expired' && currentStatus === CONTRACT_STATUS_ACTIVE) return false
-
       if (selectedTypes.value.length > 0 && !selectedTypes.value.includes(contract.contract_type)) {
         return false
       }
-
       if (selectedVendors.value.length > 0 && !selectedVendors.value.includes(contract.vendor_name)) {
         return false
       }
-
       if (!query) return true
-
       return [
         contract.vendor_name,
         contract.subject,
@@ -224,28 +194,23 @@ const contracts = computed(() => {
     })
     .sort((left, right) => left.vendor_name.localeCompare(right.vendor_name))
 })
-
 const contractTypeOptions = computed(() =>
   [...new Set(allContracts.value.map(contract => contract.contract_type))]
     .map(value => ({ value, label: t(`contracts.types.${value}`) }))
     .sort((a, b) => a.label.localeCompare(b.label)),
 )
-
 const contractVendorOptions = computed(() =>
   [...new Set(allContracts.value.map(contract => contract.vendor_name))]
     .sort((a, b) => a.localeCompare(b))
     .map(vendor => ({ value: vendor, label: vendor })),
 )
-
 const hasActiveFilters = computed(
   () => selectedTypes.value.length > 0 || selectedVendors.value.length > 0,
 )
-
 function clearFilters() {
   selectedTypes.value = []
   selectedVendors.value = []
 }
-
 const contractTableColumns = computed<Column<VendorContract>[]>(() => [
   { key: 'vendor_name', label: t('common.contractor') },
   { key: 'subject', label: t('contracts.form.subject') },
@@ -255,11 +220,9 @@ const contractTableColumns = computed<Column<VendorContract>[]>(() => [
   { key: 'amount', label: t('common.amount'), align: 'right' },
   { key: 'status', label: t('common.status') },
 ])
-
 function openContractDetail(contract: VendorContract) {
   router.push({ name: 'contract-detail', params: { id: contract.id } })
 }
-
 const contractCounts = computed(() =>
   allContracts.value.reduce(
     (counts, contract) => {
@@ -274,17 +237,14 @@ const contractCounts = computed(() =>
     { all: 0, active: 0, expired: 0 },
   ),
 )
-
 const contractTabs = computed(() => [
   { key: ALL_FILTER, label: t('common.allMasc'), count: contractCounts.value.all },
   { key: 'active', label: t('contracts.filters.active'), count: contractCounts.value.active },
   { key: 'expired', label: t('contracts.filters.expired'), count: contractCounts.value.expired },
 ])
-
 const contractTabsList = computed<Tab[]>(() =>
   contractTabs.value.map(t => ({ value: t.key, label: t.label, count: t.count }))
 )
-
 const contractReminderRows = computed(() =>
   reminderViews.value.map(reminder => ({
     id: reminder.id,
@@ -295,22 +255,18 @@ const contractReminderRows = computed(() =>
     tone: reminderTone(reminder.urgency),
   })),
 )
-
 function openCreateModal() {
   editingContract.value = null
   showFormModal.value = true
 }
-
 function openEditModal(contract: VendorContract) {
   editingContract.value = contract
   showFormModal.value = true
 }
-
 async function openContractDocuments(contract: VendorContract) {
   contractDocumentsTarget.value = contract
   contractDocuments.value = []
   loadingContractDocuments.value = true
-
   try {
     const response = await contractsApi.listDocuments(contract.id)
     contractDocuments.value = response.data
@@ -321,7 +277,6 @@ async function openContractDocuments(contract: VendorContract) {
     loadingContractDocuments.value = false
   }
 }
-
 async function downloadContractDocument(documentId: string) {
   try {
     const response = await documentsApi.getDownloadUrl(documentId)
@@ -330,10 +285,8 @@ async function downloadContractDocument(documentId: string) {
     error.value = toErrorMessage(currentError, t('contracts.documents.downloadError'))
   }
 }
-
 async function acknowledgeReminder(reminder: ContractReminder) {
   busyKey.value = `reminder:${reminder.id}`
-
   try {
     await contractsApi.acknowledgeReminder(reminder.contract_id, reminder.id)
     await reload()
@@ -343,42 +296,27 @@ async function acknowledgeReminder(reminder: ContractReminder) {
     busyKey.value = ''
   }
 }
-
-// ── Terminate contract modal ──────────────────────────────────────
-
 const showTerminateModal = ref(false)
 const contractToTerminate = ref<VendorContract | null>(null)
-
 function openTerminateModal(contract: VendorContract) {
   contractToTerminate.value = contract
   showTerminateModal.value = true
 }
-
-// ── Amendment (Pattern B — ADR-009) ───────────────────────────────
-// "Modifier" only edits descriptive fields on non-active contracts (draft).
-// Once active, the 7 frozen fields (amount/start_date/end_date/notice_days/
-// contract_type/payment_frequency/auto_renewal) require a new amendment
-// contract instead — see docs/adr/ADR-009-accounting-immutability.md.
-
 const showAmendModal = ref(false)
 const contractToAmend = ref<VendorContract | null>(null)
 const showChainModal = ref(false)
 const contractForChain = ref<VendorContract | null>(null)
 const activatingId = ref('')
-
 function openAmendModal(contract: VendorContract) {
   contractToAmend.value = contract
   showAmendModal.value = true
 }
-
 function openChainModal(contract: VendorContract) {
   contractForChain.value = contract
   showChainModal.value = true
 }
-
 async function activateContract(contract: VendorContract) {
   activatingId.value = contract.id
-
   try {
     await contractsApi.activate(contract.id)
     await reload()
@@ -389,7 +327,6 @@ async function activateContract(contract: VendorContract) {
   }
 }
 </script>
-
 <template>
   <div class="view-page">
     <CTopbar>
@@ -413,7 +350,6 @@ async function activateContract(contract: VendorContract) {
         />
       </template>
     </CTopbar>
-
     <div class="view-container">
       <CPageError
         v-if="error"
@@ -427,7 +363,6 @@ async function activateContract(contract: VendorContract) {
           :title="t('contracts.title')"
           :meta="t('contracts.count', { count: allContracts.length })"
         />
-
         <CReminderCard
           v-if="contractReminderRows.length > 0"
           :title="t('contracts.upcomingReminders')"
@@ -448,13 +383,11 @@ async function activateContract(contract: VendorContract) {
             />
           </template>
         </CReminderCard>
-
         <CTabs
           v-model="filter"
           variant="filter"
           :tabs="contractTabsList"
         >
-          <!-- Toolbar: search + view mode toggle -->
           <div class="list-toolbar">
             <CFormInput
               v-model="search"
@@ -490,8 +423,6 @@ async function activateContract(contract: VendorContract) {
             </div>
           </div>
         </CTabs>
-
-        <!-- Filters toolbar: multi-selects -->
         <div
           v-if="contractTypeOptions.length > 0 || contractVendorOptions.length > 0"
           class="contracts-toolbar"
@@ -520,7 +451,6 @@ async function activateContract(contract: VendorContract) {
             @click="clearFilters"
           />
         </div>
-
         <template
           v-if="contracts.length === 0"
         >
@@ -539,7 +469,6 @@ async function activateContract(contract: VendorContract) {
             </template>
           </CEmptyState>
         </template>
-
         <CCard
           v-if="viewMode === 'table'"
           class="p-0!"
@@ -574,7 +503,6 @@ async function activateContract(contract: VendorContract) {
             </template>
           </CDataTable>
         </CCard>
-
         <div
           v-else-if="viewMode === 'cards'"
           class="contracts-grid"
@@ -616,7 +544,6 @@ async function activateContract(contract: VendorContract) {
               <p class="body-xs">
                 {{ contract.subject }}
               </p>
-
               <div class="contract-details">
                 <div class="detail-row">
                   <span class="detail-label">{{ t('common.startDate') }}</span>
@@ -641,7 +568,6 @@ async function activateContract(contract: VendorContract) {
                   </span>
                 </div>
               </div>
-
               <div
                 v-if="pendingRemindersByContract.get(contract.id)?.length"
                 class="contract-reminders"
@@ -654,7 +580,6 @@ async function activateContract(contract: VendorContract) {
                   🔔 {{ t(`contracts.reminderTypes.${reminder.reminder_type}`) }} — {{ formatDate(reminder.targetDate) }}
                 </CBadge>
               </div>
-
               <div
                 v-if="contract.vendor_email || contract.vendor_phone"
                 class="flex flex-col gap-1"
@@ -670,7 +595,6 @@ async function activateContract(contract: VendorContract) {
                   class="inline-flex items-center gap-1 text-xs text-primary no-underline hover:underline"
                 ><span aria-hidden="true">📞</span>{{ contract.vendor_phone }}</a>
               </div>
-
               <div
                 v-if="(contract.document_count ?? 0) > 0"
                 class="flex flex-wrap gap-x-2 gap-y-1 text-2xs leading-snug"
@@ -683,7 +607,6 @@ async function activateContract(contract: VendorContract) {
                   {{ t('contracts.documents.count', contract.document_count ?? 0) }}
                 </button>
               </div>
-
               <CCardActions v-if="canManage">
                 <CBtn
                   v-if="effectiveStatus(contract) === CONTRACT_STATUS_DRAFT"
@@ -749,13 +672,11 @@ async function activateContract(contract: VendorContract) {
       </template>
     </div>
   </div>
-
   <ContractFormModal
     v-model:open="showFormModal"
     :contract="editingContract"
     @saved="reload"
   />
-
   <CLinkedDocumentsModal
     :open="!!contractDocumentsTarget"
     :title="t('contracts.documents.title', { name: contractDocumentsTarget?.vendor_name ?? '' })"
@@ -765,43 +686,35 @@ async function activateContract(contract: VendorContract) {
     @update:open="value => !value && (contractDocumentsTarget = null)"
     @download="downloadContractDocument"
   />
-
   <TerminateContractModal
     :open="showTerminateModal"
     :contract="contractToTerminate"
     @update:open="showTerminateModal = $event"
     @terminated="reload"
   />
-
   <AmendContractModal
     :open="showAmendModal"
     :contract="contractToAmend"
     @update:open="showAmendModal = $event"
     @amended="reload"
   />
-
   <AmendmentChainModal
     :open="showChainModal"
     :contract="contractForChain"
     @update:open="showChainModal = $event"
   />
 </template>
-
 <style scoped>
-
 .contracts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--space-4); }
-
 .list-toolbar {
   display: flex;
   gap: var(--space-3);
   align-items: center;
   margin-top: var(--space-3);
 }
-
 .list-toolbar__search {
   flex: 1;
 }
-
 .view-toggle {
   display: flex;
   border: 1px solid var(--color-outline-variant);
@@ -809,7 +722,6 @@ async function activateContract(contract: VendorContract) {
   overflow: hidden;
   flex-shrink: 0;
 }
-
 .view-toggle__btn {
   display: flex;
   align-items: center;
@@ -822,27 +734,20 @@ async function activateContract(contract: VendorContract) {
   color: var(--color-on-surface-variant);
   transition: background 150ms ease-out, color 150ms ease-out;
 }
-
 .view-toggle__btn + .view-toggle__btn {
   border-left: 1px solid var(--color-outline-variant);
 }
-
 .view-toggle__btn:hover {
   background: var(--color-surface-container-low);
   color: var(--color-on-surface);
 }
-
 .view-toggle__btn--active {
   background: var(--color-surface-container);
   color: var(--color-on-surface);
 }
-
 .contracts-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-4); }
-
 .contract-details { display: flex; flex-direction: column; gap: var(--space-1); }
 .detail-row { display: flex; justify-content: space-between; font-size: var(--text-sm); }
 .detail-label { color: var(--color-on-surface-variant); }
-
 .contract-reminders { display: flex; flex-wrap: wrap; gap: 6px; }
-
 </style>

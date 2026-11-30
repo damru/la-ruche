@@ -22,17 +22,13 @@ import { useBuildingStore } from '@/stores/building'
 import type { EtatDateRequest, Unit } from '@/types/domain'
 import { ETAT_DATE_STATUS_GENERATED, ETAT_DATE_STATUS_REQUESTED, ETAT_DATE_STATUS_SENT } from '@/utils/constants'
 import { toErrorMessage } from '@/composables/usePageLoader'
-
 const { t } = useI18n()
 const { formatDate } = useFormatters()
 const { canManageEtatDate } = usePermissions()
-
 const buildingName = ref('')
 const requests = ref<EtatDateRequest[]>([])
 const units = ref<Unit[]>([])
-
 const canEdit = canManageEtatDate
-
 async function loadData() {
   const [building, listRes, unitsRes] = await Promise.all([
     useBuildingStore().fetch(),
@@ -43,25 +39,20 @@ async function loadData() {
   requests.value = listRes.data
   units.value = unitsRes.data
 }
-
 const { loading, error, reload } = usePageLoader(loadData)
 onMounted(reload)
-
 function unitNumber(unitId: string): string {
   return units.value.find(u => u.id === unitId)?.unit_number ?? '—'
 }
-
 function statusVariant(status: EtatDateRequest['status']): 'pending' | 'valid' | 'default' | 'err' {
   if (status === ETAT_DATE_STATUS_REQUESTED) return 'pending'
   if (status === ETAT_DATE_STATUS_GENERATED) return 'valid'
   if (status === ETAT_DATE_STATUS_SENT) return 'default'
   return 'err'
 }
-
 function isOverdue(request: EtatDateRequest): boolean {
   return request.status === ETAT_DATE_STATUS_REQUESTED && request.due_date < new Date().toISOString().slice(0, 10)
 }
-
 const columns = computed(() => [
   { key: 'unit', label: t('common.lot') },
   { key: 'requester_name', label: t('registers.etatDate.requesterName') },
@@ -69,13 +60,11 @@ const columns = computed(() => [
   { key: 'status', label: t('status') },
   ...(canEdit.value ? [{ key: 'actions', label: '', numeric: true }] : []),
 ])
-
 const showRequestModal = ref(false)
 const showSnapshotModal = ref(false)
 const selectedRequest = ref<EtatDateRequest | null>(null)
 const generatingId = ref<string | null>(null)
 const generateError = ref('')
-
 async function generate(request: EtatDateRequest) {
   generatingId.value = request.id
   generateError.value = ''
@@ -89,13 +78,11 @@ async function generate(request: EtatDateRequest) {
     generatingId.value = null
   }
 }
-
 function viewSnapshot(request: EtatDateRequest) {
   selectedRequest.value = request
   showSnapshotModal.value = true
 }
 </script>
-
 <template>
   <div class="view-page">
     <CTopbar>
@@ -119,7 +106,6 @@ function viewSnapshot(request: EtatDateRequest) {
         />
       </template>
     </CTopbar>
-
     <div class="view-container">
       <CPageError
         v-if="error"
@@ -133,14 +119,12 @@ function viewSnapshot(request: EtatDateRequest) {
           :title="t('registers.etatDate.title')"
           :meta="t('registers.etatDate.summary', { count: requests.length })"
         />
-
         <p
           v-if="generateError"
           class="tone--err data-sm"
         >
           {{ generateError }}
         </p>
-
         <CEmptyState
           v-if="requests.length === 0"
           :title="t('registers.etatDate.empty')"
@@ -159,7 +143,6 @@ function viewSnapshot(request: EtatDateRequest) {
             />
           </template>
         </CEmptyState>
-
         <CCard
           v-else
           class="p-0!"
@@ -208,7 +191,6 @@ function viewSnapshot(request: EtatDateRequest) {
         </CCard>
       </template>
     </div>
-
     <EtatDateRequestFormModal
       v-model:open="showRequestModal"
       @saved="reload"

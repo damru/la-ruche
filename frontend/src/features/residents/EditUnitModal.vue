@@ -15,7 +15,6 @@ import { useAutoClose } from '@/composables/useAutoClose'
 import type { Unit, UnitType } from '@/types/domain'
 import { DEFAULT_UNIT_TYPE, UNIT_TYPES } from '@/utils/constants'
 import { useUiStore } from '@/stores/ui'
-
 const props = defineProps<{
   open: boolean
   units: Unit[]
@@ -24,18 +23,15 @@ const props = defineProps<{
   generalKeyName?: string | null
   shareValue?: number
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'saved': []
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const unitFeedback = useFormFeedback()
 const savingUnit = ref(false)
 const { schedule: scheduleUnitClose, forceExpire: forceUnitClose } = useAutoClose()
-
 const editingUnit = ref<{
   id?: string
   unit_number: string
@@ -48,11 +44,9 @@ const editingUnit = ref<{
 }>({
   unit_number: '', unit_type: DEFAULT_UNIT_TYPE, block: '', staircase: '', floor: '', description: '', general_shares: 0,
 })
-
 const unitTypeOptions = computed(() =>
   UNIT_TYPES.map(ut => ({ value: ut, label: t(`units.types.${ut}`) })),
 )
-
 watch(() => props.open, async (open) => {
   if (!open) { forceUnitClose(); return }
   unitFeedback.reset()
@@ -72,13 +66,12 @@ watch(() => props.open, async (open) => {
         const res = await allocationKeysApi.listShares(props.generalKeyId)
         const match = res.data.shares.find((s: { unit_id: string; share_value: number }) => s.unit_id === props.unit!.id)
         editingUnit.value.general_shares = match?.share_value ?? 0
-      } catch { /* keep current value */ }
+      } catch { }
     }
   } else {
     editingUnit.value = { unit_number: '', unit_type: DEFAULT_UNIT_TYPE, block: '', staircase: '', floor: '', description: '', general_shares: 0 }
   }
 })
-
 async function saveUnit() {
   if (unitFeedback.status.value === 'success') { forceUnitClose(); return }
   if (!editingUnit.value.unit_number.trim()) {
@@ -126,7 +119,6 @@ async function saveUnit() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"
@@ -168,7 +160,6 @@ async function saveUnit() {
           class="flex flex-col gap-1 col-span-full"
         />
       </CFormRow>
-
       <div class="pt-4">
         <h3 class="text-md font-semibold mb-3">
           {{ t('units.generalShares') }}

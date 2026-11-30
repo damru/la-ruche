@@ -35,9 +35,6 @@ impl StorageClient {
             "laruche-static",
         );
 
-        // Force path-style when endpoint_url is set (self-hosted S3-compatible store).
-        // AWS S3 itself does not use path-style, so this is safe to always
-        // enable when a custom endpoint is configured.
         let force_path_style = true;
 
         let inner_base = aws_config::defaults(BehaviorVersion::latest())
@@ -47,8 +44,6 @@ impl StorageClient {
             .load()
             .await;
 
-        // When public_url differs from endpoint_url (Docker dev), build a
-        // dedicated client that signs presigned URLs with the public hostname.
         let presign_endpoint = cfg.public_url.as_deref().unwrap_or(&cfg.endpoint_url);
         let presign_base = aws_config::defaults(BehaviorVersion::latest())
             .region(Region::new(cfg.region.clone()))

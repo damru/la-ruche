@@ -11,9 +11,7 @@ import {
   ListboxItem,
   ListboxItemIndicator,
 } from 'radix-vue'
-
 defineOptions({ inheritAttrs: false })
-
 const props = withDefaults(defineProps<{
   modelValue: string[]
   options: Array<{ value: string; label: string; disabled?: boolean }>
@@ -25,37 +23,30 @@ const props = withDefaults(defineProps<{
   disabled: false,
   id: undefined,
 })
-
 const emit = defineEmits<{
   'update:modelValue': [value: string[]]
   'blur': [event: FocusEvent]
 }>()
-
 const { t } = useI18n()
 const inputId = computed(() => props.id ?? `c-multi-select-${Math.random().toString(36).slice(2, 7)}`)
 const open = ref(false)
-
 const selectedLabels = computed(() =>
   props.options
     .filter(o => props.modelValue.includes(o.value))
     .map(o => o.label),
 )
-
 const displayValue = computed(() => {
   if (selectedLabels.value.length === 0) return ''
   if (selectedLabels.value.length <= 2) return selectedLabels.value.join(', ')
   return t('common.selectedCount', { count: selectedLabels.value.length })
 })
-
 function handleUpdate(values: unknown) {
   emit('update:modelValue', Array.isArray(values) ? values.map(String) : [String(values)])
 }
-
 function handleBlur(event: FocusEvent) {
   emit('blur', event)
 }
 </script>
-
 <template>
   <PopoverRoot v-model:open="open">
     <PopoverTrigger
@@ -84,7 +75,6 @@ function handleBlur(event: FocusEvent) {
         <path d="M6 9l6 6 6-6" />
       </svg>
     </PopoverTrigger>
-
     <PopoverPortal>
       <PopoverContent
         align="start"

@@ -9,46 +9,32 @@ import CAlert from '@/components/atoms/CAlert.vue'
 import CFormInput from '@/components/atoms/CFormInput.vue'
 import CBtn from '@/components/atoms/CBtn.vue'
 import CIconLogIn from '@/components/atoms/CIconLogIn.svg'
-
 const { t } = useI18n()
 const router = useRouter()
 const route = useRoute()
 const auth = useAuthStore()
-
 const passkeySupported = !!window.PublicKeyCredential
-
-// ── State ──────────────────────────────────────────────────────────
 const mode = ref<'login' | 'reset-request' | 'reset-sent'>('login')
 const loading = ref(false)
 const passkeyLoading = ref(false)
 const error = ref('')
-
 const form = reactive({ email: '', password: '' })
 const resetEmail = ref('')
-
 function resolvePostLoginRedirect(): string {
   const rawRedirect = Array.isArray(route.query.redirect)
     ? route.query.redirect[0]
     : route.query.redirect
-
   if (typeof rawRedirect !== 'string' || rawRedirect.trim().length === 0) {
     return '/dashboard'
   }
-
   const normalized = rawRedirect.startsWith('/') ? rawRedirect : `/${rawRedirect}`
   const resolved = router.resolve(normalized)
-
   if (!resolved.matched.length || resolved.name === 'login') {
     return '/dashboard'
   }
-
   return resolved.fullPath
 }
-
-// ── Expired session alert ──────────────────────────────────────────
 const sessionExpired = route.query.reason === 'expired'
-
-// ── Login mot de passe ─────────────────────────────────────────────
 async function handleLogin() {
   if (!form.email || !form.password) return
   error.value = ''
@@ -62,8 +48,6 @@ async function handleLogin() {
     loading.value = false
   }
 }
-
-// ── Login passkey ──────────────────────────────────────────────────
 async function handlePasskey() {
   if (!form.email) { error.value = t('auth.passkeyEmailRequired'); return }
   error.value = ''
@@ -81,8 +65,6 @@ async function handlePasskey() {
     passkeyLoading.value = false
   }
 }
-
-// ── Reset password ─────────────────────────────────────────────────
 async function handleResetRequest() {
   if (!resetEmail.value) return
   error.value = ''
@@ -98,21 +80,16 @@ async function handleResetRequest() {
   }
 }
 </script>
-
 <template>
   <div class="login-root">
-    <!-- Panneau gauche — éditorial -->
     <AuthBrandPanel
       class="login-brand"
       :eyebrow="t('auth.brandEyebrow')"
       :title="t('auth.brandTitle')"
       :sub="t('auth.brandSub')"
     />
-
-    <!-- Panneau droit — formulaire -->
     <main class="login-panel">
       <div class="login-form-wrap">
-        <!-- Session expirée -->
         <CAlert
           v-if="sessionExpired"
           variant="warning"
@@ -120,8 +97,6 @@ async function handleResetRequest() {
         >
           {{ t('auth.sessionExpiredMessage') }}
         </CAlert>
-
-        <!-- Erreur API -->
         <CAlert
           v-if="error"
           variant="error"
@@ -129,8 +104,6 @@ async function handleResetRequest() {
         >
           {{ error }}
         </CAlert>
-
-        <!-- ── Mode : connexion ─────────────────────────────────── -->
         <template v-if="mode === 'login'">
           <div class="form-header">
             <h2 class="form-title">
@@ -140,7 +113,6 @@ async function handleResetRequest() {
               {{ t('auth.welcomeSubtitle') }}
             </p>
           </div>
-
           <form
             class="flex flex-col gap-4"
             novalidate
@@ -156,7 +128,6 @@ async function handleResetRequest() {
               :required="true"
               :disabled="loading"
             />
-
             <CFormInput
               id="password"
               v-model="form.password"
@@ -174,7 +145,6 @@ async function handleResetRequest() {
             >
               {{ t('auth.forgotPassword') }}
             </button>
-
             <CBtn
               type="submit"
               variant="primary"
@@ -186,11 +156,9 @@ async function handleResetRequest() {
               style="width: 100%"
             />
           </form>
-
           <div class="divider">
             <span class="divider-text">{{ t('common.or') }}</span>
           </div>
-
           <button
             class="btn-passkey rounded-xl"
             :disabled="passkeyLoading || !passkeySupported"
@@ -208,7 +176,6 @@ async function handleResetRequest() {
             />
             {{ passkeyLoading ? t('auth.passkeyVerifying') : t('auth.loginWithPasskey') }}
           </button>
-
           <p class="login-notice">
             {{ t('auth.invitePrompt') }}
             <router-link :to="{ name: 'invite', params: { token: '_' } }">
@@ -216,8 +183,6 @@ async function handleResetRequest() {
             </router-link>
           </p>
         </template>
-
-        <!-- ── Mode : demande reset ─────────────────────────────── -->
         <template v-else-if="mode === 'reset-request'">
           <div class="form-header">
             <h2 class="form-title">
@@ -227,7 +192,6 @@ async function handleResetRequest() {
               {{ t('auth.resetInstructions') }}
             </p>
           </div>
-
           <form
             class="flex flex-col gap-4"
             novalidate
@@ -243,7 +207,6 @@ async function handleResetRequest() {
               :required="true"
               :disabled="loading"
             />
-
             <CBtn
               type="submit"
               variant="primary"
@@ -253,7 +216,6 @@ async function handleResetRequest() {
               style="width: 100%"
             />
           </form>
-
           <button
             class="btn-text"
             @click="mode = 'login'"
@@ -261,8 +223,6 @@ async function handleResetRequest() {
             {{ t('auth.backToLogin') }}
           </button>
         </template>
-
-        <!-- ── Mode : reset envoyé ──────────────────────────────── -->
         <template v-else>
           <div class="success-state">
             <div
@@ -289,23 +249,18 @@ async function handleResetRequest() {
     </main>
   </div>
 </template>
-
 <style scoped>
-/* ── Layout ───────────────────────────────────────────────────── */
 .login-root {
   min-height: 100dvh;
   display: grid;
   grid-template-columns: 1fr 1fr;
 }
-
 @media (max-width: 768px) {
   .login-root {
     grid-template-columns: 1fr;
     grid-template-rows: auto minmax(0, 1fr);
   }
 }
-
-/* ── Panneau droit ────────────────────────────────────────────── */
 .login-panel {
   background: var(--color-surface);
   display: flex;
@@ -315,7 +270,6 @@ async function handleResetRequest() {
   min-height: 0;
   overflow-y: auto;
 }
-
 .login-form-wrap {
   width: 100%;
   max-width: 400px;
@@ -323,10 +277,7 @@ async function handleResetRequest() {
   flex-direction: column;
   gap: var(--space-4);
 }
-
-/* ── Form header ──────────────────────────────────────────────────── */
 .form-header { margin-bottom: var(--space-2); }
-
 .form-title {
   font-family: var(--font-display);
   font-size: 28px;
@@ -336,14 +287,11 @@ async function handleResetRequest() {
   color: var(--color-on-surface);
   margin-bottom: var(--space-1);
 }
-
 .form-sub {
   font-size: var(--text-md);
   color: var(--color-on-surface-variant);
   line-height: 1.5;
 }
-
-/* Forgot-password link (unique to Login) */
 .forgot-link {
   font-size: var(--text-xs);
   color: var(--color-primary);
@@ -357,8 +305,6 @@ async function handleResetRequest() {
   font-weight: 500;
 }
 .forgot-link:hover { text-decoration: underline; }
-
-/* ── Bouton passkey (unique — surface style) ──────────────────── */
 .btn-passkey {
   display: flex;
   align-items: center;
@@ -378,8 +324,6 @@ async function handleResetRequest() {
 .btn-passkey svg { width: var(--icon-sm); height: var(--icon-sm); flex-shrink: 0; }
 .btn-passkey:hover:not(:disabled) { background: var(--color-surface-container); }
 .btn-passkey:disabled { opacity: 0.5; cursor: not-allowed; pointer-events: none; }
-
-/* ── Bouton texte (unique — link style) ───────────────────────── */
 .btn-text {
   background: none;
   border: none;
@@ -394,8 +338,6 @@ async function handleResetRequest() {
   width: 100%;
 }
 .btn-text:hover { text-decoration: underline; }
-
-/* ── Divider ──────────────────────────────────────────────────── */
 .divider {
   display: flex;
   align-items: center;
@@ -412,16 +354,12 @@ async function handleResetRequest() {
   color: var(--color-on-surface-variant);
   flex-shrink: 0;
 }
-
-/* ── Notice ───────────────────────────────────────────────────── */
 .login-notice {
   text-align: center;
   font-size: var(--text-sm);
   color: var(--color-on-surface-variant);
 }
 .login-notice a { color: var(--color-primary); font-weight: 500; }
-
-/* ── Success state ────────────────────────────────────────────── */
 .success-state {
   display: flex;
   flex-direction: column;
@@ -429,7 +367,6 @@ async function handleResetRequest() {
   text-align: center;
   gap: var(--space-3);
 }
-
 .success-icon {
   width: 56px;
   height: 56px;
@@ -445,13 +382,11 @@ async function handleResetRequest() {
   height: var(--icon-lg);
   stroke: var(--color-success);
 }
-
 @media (max-width: 768px) {
   .login-panel {
     align-items: flex-start;
     padding: 0 var(--space-4) var(--space-5);
   }
-
   .login-form-wrap {
     padding-top: var(--space-3);
   }

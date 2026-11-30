@@ -15,25 +15,21 @@ import { toErrorMessage } from '@/composables/usePageLoader'
 import type {} from '@/types/domain'
 import { VOTE_TYPES, VOTE_TYPE_SIMPLE_MAJORITY } from '@/utils/constants'
 import { useUiStore } from '@/stores/ui'
-
 const props = defineProps<{
   open: boolean
   meetingId: string
   nextNumber: number
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'created': []
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const saving = ref(false)
 const form = ref(defaultForm())
-
 function defaultForm() {
   return {
     number: 1,
@@ -42,21 +38,17 @@ function defaultForm() {
     vote_type: VOTE_TYPE_SIMPLE_MAJORITY,
   }
 }
-
 const voteTypeOptions = computed(() =>
   VOTE_TYPES.map(v => ({ value: v, label: t(`meetings.vote.types.${v}`) })),
 )
-
 function setResolutionNumber(v: string) {
   form.value.number = parseInt(v, 10) || 1
 }
-
 watch(() => props.open, (open) => {
   if (!open) { forceClose(); return }
   form.value = { ...defaultForm(), number: props.nextNumber }
   feedback.reset()
 })
-
 async function handleSubmit() {
   if (feedback.status.value === 'success') { forceClose(); return }
   if (!form.value.title.trim()) return
@@ -81,7 +73,6 @@ async function handleSubmit() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"
@@ -114,7 +105,6 @@ async function handleSubmit() {
         :options="voteTypeOptions"
       />
     </CForm>
-
     <template #footer>
       <CFormActions
         :status="feedback.status.value"

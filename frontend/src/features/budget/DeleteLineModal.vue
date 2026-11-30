@@ -9,29 +9,24 @@ import { useFormFeedback } from '@/composables/useFormFeedback'
 import { useAutoClose } from '@/composables/useAutoClose'
 import { toErrorMessage } from '@/composables/usePageLoader'
 import { useUiStore } from '@/stores/ui'
-
 const props = defineProps<{
   open: boolean
   budgetId: string
   line: { id: string; label: string } | null
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'deleted': []
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const deleting = ref(false)
-
 watch(() => props.open, (open) => {
   if (!open) { forceClose(); feedback.reset(); return }
   feedback.reset()
 })
-
 async function handleDelete() {
   if (feedback.status.value === 'success') { forceClose(); return }
   if (!props.line) return
@@ -49,7 +44,6 @@ async function handleDelete() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"

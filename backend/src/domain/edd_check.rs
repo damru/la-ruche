@@ -104,7 +104,6 @@ pub fn compare(reference: &[EddRefShare], current: &[CurrentShare]) -> EddReport
         }
     }
 
-    // Per-key totals
     let mut reference_totals: BTreeMap<Uuid, Decimal> = BTreeMap::new();
     for r in reference {
         *reference_totals.entry(r.allocation_key_id).or_default() += r.share_value;
@@ -280,12 +279,12 @@ mod tests {
         let reference = vec![EddRefShare {
             unit_id: unit,
             allocation_key_id: key,
-            share_value: Decimal::new(1005, 2), // 10.05
+            share_value: Decimal::new(1005, 2),
         }];
         let current = vec![CurrentShare {
             unit_id: unit,
             allocation_key_id: key,
-            share_value: Decimal::new(1050, 2), // 10.50
+            share_value: Decimal::new(1050, 2),
         }];
         let report = compare(&reference, &current);
         assert!(

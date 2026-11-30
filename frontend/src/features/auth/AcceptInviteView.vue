@@ -8,26 +8,20 @@ import CFormInput from '@/components/atoms/CFormInput.vue'
 import CBtn from '@/components/atoms/CBtn.vue'
 import { authApi } from '@/api'
 import { extractApiError } from '@/api/client'
-
 const { t } = useI18n()
 const router = useRouter()
 const route = useRoute()
-
 const token = computed(() => route.params.token as string)
-
 const loading = ref(false)
 const validating = ref(true)
 const done = ref(false)
 const error = ref('')
 const prefilledEmail = ref('')
-
 const form = reactive({ first_name: '', last_name: '', password: '', confirm: '' })
-
 const isValid = computed(() =>
   !!form.first_name && !!form.last_name && form.password.length >= 8 && form.password === form.confirm,
 )
 const mismatch = computed(() => !!form.confirm && form.password !== form.confirm)
-
 onMounted(async () => {
   if (!token.value) {
     error.value = t('auth.invalidToken')
@@ -52,7 +46,6 @@ onMounted(async () => {
     validating.value = false
   }
 })
-
 async function handleSubmit() {
   if (!isValid.value || !token.value) return
   loading.value = true
@@ -72,7 +65,6 @@ async function handleSubmit() {
   }
 }
 </script>
-
 <template>
   <div class="auth-root">
     <AuthBrandPanel
@@ -81,17 +73,13 @@ async function handleSubmit() {
       :title="t('auth.brandTitle')"
       :sub="t('auth.brandSub')"
     />
-
     <main class="auth-panel">
       <div class="auth-form-wrap">
-        <!-- Loading state while validating token -->
         <template v-if="validating">
           <div class="flex items-center justify-center py-10">
             <span class="dim">{{ t('common.loading') }}</span>
           </div>
         </template>
-
-        <!-- Error state (invalid/expired token) -->
         <template v-else-if="error && !done">
           <CAlert
             variant="error"
@@ -106,8 +94,6 @@ async function handleSubmit() {
             @click="router.push({ name: 'login' })"
           />
         </template>
-
-        <!-- Registration form -->
         <template v-else-if="!done">
           <div class="form-header">
             <h2 class="form-title">
@@ -123,7 +109,6 @@ async function handleSubmit() {
               {{ prefilledEmail }}
             </p>
           </div>
-
           <form
             class="flex flex-col gap-4"
             novalidate
@@ -175,7 +160,6 @@ async function handleSubmit() {
                 {{ t('auth.passwordMismatch') }}
               </p>
             </div>
-
             <CBtn
               type="submit"
               variant="primary"
@@ -187,8 +171,6 @@ async function handleSubmit() {
             />
           </form>
         </template>
-
-        <!-- Success state -->
         <template v-else>
           <div class="success-state">
             <div
@@ -215,7 +197,6 @@ async function handleSubmit() {
     </main>
   </div>
 </template>
-
 <style scoped>
 .auth-root {
   min-height: 100dvh;

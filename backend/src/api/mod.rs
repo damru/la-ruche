@@ -24,7 +24,6 @@ pub mod tasks;
 pub mod units;
 pub mod users;
 
-// Modules still implemented as stubs — re-exported from stubs.rs
 use std::sync::Arc;
 
 use axum::{
@@ -42,10 +41,8 @@ const NOTICE_TEXT: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../
 
 pub fn router(state: Arc<AppState>, _webauthn: Webauthn) -> Router {
     let api = Router::new()
-        // ── Admin ────────────────────────────────────────────────
         .route("/admin/reset-demo", post(admin::reset_demo))
         .route("/admin/reset-data", post(admin::reset_data))
-        // ── Auth ────────────────────────────────────────────────
         .route("/auth/register", post(auth::register))
         .route("/auth/login", post(auth::login))
         .route("/auth/logout", post(auth::logout))
@@ -74,14 +71,12 @@ pub fn router(state: Arc<AppState>, _webauthn: Webauthn) -> Router {
         )
         .route("/auth/invite/accept", post(auth::invite_accept))
         .route("/auth/invite/validate", get(auth::validate_invite))
-        // ── Notification preferences (account-level) ──
         .route(
             "/me/notification-preferences",
             get(notification_preferences::get)
                 .put(notification_preferences::update)
                 .delete(notification_preferences::reset),
         )
-        // ── Building ────────────────────────────────────────────
         .route("/building", get(building::get).put(building::update))
         .route("/building/stats", get(building::stats))
         .route("/building/registry", get(building::registry))
@@ -104,7 +99,6 @@ pub fn router(state: Arc<AppState>, _webauthn: Webauthn) -> Router {
             get(building::list_edd_references).post(building::create_edd_reference),
         )
         .route("/building/edd-check", get(building::edd_check))
-        // ── Units ───────────────────────────────────────────────
         .route("/units", get(units::list).post(units::create))
         .route(
             "/units/{id}",
@@ -119,7 +113,6 @@ pub fn router(state: Arc<AppState>, _webauthn: Webauthn) -> Router {
             "/units/{id}/pre-etat-date/pdf",
             get(etat_date::pre_etat_date_pdf),
         )
-        // ── État daté ───────────────────────────────────────────
         .route("/etat-date-requests", get(etat_date::list))
         .route("/etat-date-requests/{id}", get(etat_date::get))
         .route(
@@ -127,7 +120,6 @@ pub fn router(state: Arc<AppState>, _webauthn: Webauthn) -> Router {
             post(etat_date::generate),
         )
         .route("/etat-date-requests/{id}/pdf", get(etat_date::export_pdf))
-        // ── Users ───────────────────────────────────────────────
         .route("/users", get(users::list).post(users::create))
         .route("/users/invite", post(users::invite))
         .route(
@@ -141,7 +133,6 @@ pub fn router(state: Arc<AppState>, _webauthn: Webauthn) -> Router {
         .route("/users/{id}/invite", post(users::send_invite))
         .route("/users/{id}/reactivate", post(users::reactivate))
         .route("/users/invites/{id}", delete(users::revoke_invite))
-        // ── Meetings ────────────────────────────────────────────
         .route("/meetings", get(assemblies::list).post(assemblies::create))
         .route(
             "/meetings/{id}",
@@ -211,7 +202,6 @@ pub fn router(state: Arc<AppState>, _webauthn: Webauthn) -> Router {
             "/meetings/{id}/notify-minutes",
             post(assemblies::notify_minutes),
         )
-        // ── Budget ──────────────────────────────────────────────
         .route("/budgets", get(budget::list).post(budget::create))
         .route("/budgets/{id}", get(budget::get).put(budget::update))
         .route("/budgets/{id}/close", post(budget::close))
@@ -249,7 +239,6 @@ pub fn router(state: Arc<AppState>, _webauthn: Webauthn) -> Router {
             get(budget::get_works_fund).put(budget::update_works_fund),
         )
         .route("/accounting-codes", get(budget::list_accounting_codes))
-        // ── Documents ───────────────────────────────────────────
         .route(
             "/documents",
             get(documents::list).post(documents::confirm_upload),
@@ -261,7 +250,6 @@ pub fn router(state: Arc<AppState>, _webauthn: Webauthn) -> Router {
         )
         .route("/documents/{id}", delete(documents::delete))
         .route("/documents/{id}/versions", get(documents::versions))
-        // ── Contracts ───────────────────────────────────────────
         .route("/contracts", get(contracts::list).post(contracts::create))
         .route("/contracts/reminders", get(contracts::list_all_reminders))
         .route(
@@ -289,7 +277,6 @@ pub fn router(state: Arc<AppState>, _webauthn: Webauthn) -> Router {
             "/contracts/{id}/documents/{document_id}",
             delete(contracts::detach_document),
         )
-        // ── Tasks ───────────────────────────────────────────────
         .route("/tasks", get(tasks::list).post(tasks::create))
         .route("/tasks/status-counters", get(tasks::status_counters))
         .route(
@@ -316,7 +303,6 @@ pub fn router(state: Arc<AppState>, _webauthn: Webauthn) -> Router {
                 .delete(tasks::revoke_token),
         )
         .route("/tasks/{id}/timeline", get(tasks::timeline))
-        // ── Contractors referential ─────────────────────────────
         .route(
             "/contractors",
             get(contractors::list).post(contractors::create),
@@ -327,7 +313,6 @@ pub fn router(state: Arc<AppState>, _webauthn: Webauthn) -> Router {
                 .put(contractors::update)
                 .delete(contractors::delete),
         )
-        // ── Claims ──────────────────────────────────────────────
         .route("/claims", get(claims::list).post(claims::create))
         .route(
             "/claims/{id}",
@@ -346,7 +331,6 @@ pub fn router(state: Arc<AppState>, _webauthn: Webauthn) -> Router {
             "/claims/{id}/notes",
             post(claims::create_note).get(claims::list_notes),
         )
-        // ── Maintenance log ─────────────────────────────────────
         .route("/logbook", get(logbook::list).post(logbook::create))
         .route("/logbook/summary", get(logbook::summary))
         .route("/logbook/export/pdf", get(logbook::export_pdf))
@@ -357,7 +341,6 @@ pub fn router(state: Arc<AppState>, _webauthn: Webauthn) -> Router {
                 .delete(logbook::delete),
         )
         .route("/logbook/{id}/correction", post(logbook::correction))
-        // ── Reports ─────────────────────────────────────────────
         .route("/reports", get(reports::list).post(reports::create))
         .route(
             "/reports/{id}",
@@ -380,7 +363,6 @@ pub fn router(state: Arc<AppState>, _webauthn: Webauthn) -> Router {
             delete(reports::detach_document),
         )
         .route("/reports/{id}/timeline", get(reports::timeline))
-        // ── Consultations ────────────────────────────────────────
         .route(
             "/consultations",
             get(consultations::list).post(consultations::create),
@@ -400,7 +382,6 @@ pub fn router(state: Arc<AppState>, _webauthn: Webauthn) -> Router {
             get(consultations::non_respondents),
         )
         .route("/consultations/{id}/remind", post(consultations::remind))
-        // ── Judicial proceedings register ───────────────────────
         .route(
             "/judicial-proceedings",
             get(judicial_proceedings::list).post(judicial_proceedings::create),
@@ -411,7 +392,6 @@ pub fn router(state: Arc<AppState>, _webauthn: Webauthn) -> Router {
                 .put(judicial_proceedings::update)
                 .delete(judicial_proceedings::delete),
         )
-        // ── Governance register ─────────────────────────────────
         .route(
             "/governance/mandates",
             get(governance::list).post(governance::create),
@@ -422,7 +402,6 @@ pub fn router(state: Arc<AppState>, _webauthn: Webauthn) -> Router {
                 .put(governance::update)
                 .delete(governance::delete),
         )
-        // ── Calendar ─────────────────────────────────────────────
         .route("/calendar/events", get(calendar::events))
         .route("/calendar/export.ics", get(calendar::export_ics))
         .route(
@@ -444,16 +423,10 @@ pub fn router(state: Arc<AppState>, _webauthn: Webauthn) -> Router {
             delete(calendar_events::detach_document),
         );
 
-    // ── Public routes (vendor token, no JWT) ─────────────────────
-    // Vendor routes live under /api/v1 (without auth middleware) so that the
-    // SPA can serve /vendor/:token as a proper page and API calls go to
-    // /api/v1/vendor/:token — avoiding the JSON-page issue.
     let public = Router::new()
-        // ── Onboarding first-run (no JWT) ─────────────────────────
         .route("/api/v1/onboarding/status", get(onboarding::status))
         .route("/api/v1/onboarding/bootstrap", post(onboarding::bootstrap))
         .route("/api/v1/runtime", get(runtime::status))
-        // ── Contractor access (tokenized, no JWT) ─────────────────
         .route("/api/v1/vendor/{token}", get(contractor::get_task))
         .route(
             "/api/v1/vendor/{token}/upload-url",
@@ -467,7 +440,6 @@ pub fn router(state: Arc<AppState>, _webauthn: Webauthn) -> Router {
     Router::new()
         .nest("/api/v1", api)
         .merge(public)
-        // ── AGPL notice (mandatory in UI) ──────────────────────
         .route("/notice", get(notice))
         .with_state(state)
 }
@@ -476,7 +448,6 @@ async fn notice() -> &'static str {
     NOTICE_TEXT
 }
 
-// ── OpenAPI ─────────────────────────────────────────────────────
 
 #[derive(OpenApi)]
 #[openapi(

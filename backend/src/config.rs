@@ -118,7 +118,7 @@ pub struct DbSettings {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct S3Settings {
-    pub endpoint_url: String, // e.g. http://object-storage:9000 — internal Docker endpoint
+    pub endpoint_url: String,
     pub region: String,
     pub access_key_id: String,
     pub secret_access_key: String,
@@ -145,7 +145,7 @@ fn default_cleanup_enabled() -> bool {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct AuthSettings {
-    pub jwt_secret: String, // min 256 bits
+    pub jwt_secret: String,
     pub access_token_ttl_secs: u64,
     pub refresh_token_ttl_days: u64,
     pub invitation_ttl_days: u64,

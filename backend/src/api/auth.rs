@@ -19,7 +19,6 @@ use crate::{
     errors::{AppError, AppResult},
 };
 
-// ── DTOs ──────────────────────────────────────────────────────────
 
 #[derive(Deserialize, Validate, ToSchema)]
 pub struct LoginInput {
@@ -66,7 +65,6 @@ pub struct LoginResponse {
     pub phone: Option<String>,
 }
 
-// ── Helpers cookies ───────────────────────────────────────────────
 
 fn set_cookie(name: &str, value: &str, max_age_secs: u64, secure: bool) -> String {
     let secure_flag = if secure { "; Secure" } else { "" };
@@ -128,7 +126,6 @@ fn parse_roles(raw_roles: &[String]) -> AppResult<Vec<Role>> {
         .collect()
 }
 
-// ── Handlers ──────────────────────────────────────────────────────
 
 /// POST /auth/login
 pub async fn login(
@@ -153,7 +150,6 @@ pub async fn login(
         .ok_or(AppError::Unauthorized)?;
     password::verify_password(&input.password, hash)?;
 
-    // Fetch building_id + roles (first active building of the user)
     let row = sqlx::query!(
         "SELECT building_id, roles::text[] as roles FROM user_building WHERE user_id = $1 LIMIT 1",
         user.id
@@ -165,7 +161,6 @@ pub async fn login(
     let building_id = row.building_id;
     let roles = row.roles.unwrap_or_default();
 
-    // Access token
     let parsed_roles = parse_roles(&roles)?;
 
     let access_token = jwt::generate_access_token(
@@ -176,7 +171,6 @@ pub async fn login(
         state.cfg.auth.access_token_ttl_secs,
     )?;
 
-    // Refresh token
     let (refresh_plain, refresh_hash, expire_at) = token::generate_token(chrono::Duration::days(
         state.cfg.auth.refresh_token_ttl_days as i64,
     ));
@@ -287,7 +281,6 @@ pub async fn reset_password_request(
         .validate()
         .map_err(|_| AppError::validation_code("errors.auth.invalid_reset_request_payload"))?;
 
-    // Always returns 204 — no account existence leak
     if let Some(user) = db::user::find_by_email(&state.pool, &input.email).await? {
         let (plain, hash, expire_at) = token::generate_token(chrono::Duration::seconds(
             state.cfg.auth.reset_token_ttl_secs as i64,
@@ -302,7 +295,6 @@ pub async fn reset_password_request(
             expire_at,
         )
         .await?;
-        // TODO post-MVP: send email with reset link /reset/{plain}
         let email_str = user.email.as_deref().unwrap_or("");
         tracing::info!(email = %email_str, "Password reset token generated (email not sent -- post-MVP)");
         let _ = plain;
@@ -377,17 +369,14 @@ pub async fn invite_accept(
 
     let token_hash = token::hash_token(&input.token);
 
-    // Peek first to differentiate expired vs already-used (AC-GP-002-C, AC-GP-002-D)
     let peek = db::user::peek_invite_token(&state.pool, &token_hash)
         .await?
         .ok_or(AppError::TokenInvalid)?;
 
     if peek.expires_at <= Utc::now() {
-        // 410 Gone — expired
         return Err(AppError::Conflict("errors.auth.invite_expired".into()));
     }
 
-    // Consume atomically — returns None if already used
     let info = db::user::consume_invite_token(&state.pool, &token_hash)
         .await?
         .ok_or_else(|| AppError::Conflict("errors.auth.invite_already_used".into()))?;
@@ -403,8 +392,6 @@ pub async fn invite_accept(
     let hash = password::hash_password(&input.password, &state.cfg.auth)?;
 
     let user_id = if let Some(linked_id) = info.user_id {
-        // Token linked to a pre-registered no_access user — activate their account.
-        // Email and names are set; only password (and possibly email) need updating.
         sqlx::query(
             r#"UPDATE user_account
                SET email = $2, last_name = $3, first_name = $4, password_hash = $5,
@@ -420,7 +407,6 @@ pub async fn invite_accept(
         .await?;
         linked_id
     } else {
-        // Standard flow: create or update user account by email
         match db::user::find_by_email(&state.pool, email).await? {
             Some(existing) => {
                 sqlx::query(
@@ -451,10 +437,8 @@ pub async fn invite_accept(
         }
     };
 
-    // Add to building (ON CONFLICT DO NOTHING handles pre-registered users)
     db::user::create_user_building(&state.pool, user_id, building_id, role.as_str()).await?;
 
-    // If tenant invite with unit_id, create unit_owner record
     if let Some(unit_id) = info.unit_id {
         let today = chrono::Utc::now().naive_utc().date();
         db::unit::transfer_ownership(&state.pool, unit_id, building_id, user_id, today).await?;
@@ -517,7 +501,6 @@ pub async fn update_me(
         .await?
         .ok_or(AppError::NotFound)?;
 
-    // full_name is prefilled/locked — reject any attempt to change it (AC-PP-002-D)
     if let Some(ref first_name) = input.first_name
         && *first_name != current.first_name
     {
@@ -548,7 +531,6 @@ pub async fn update_me(
     let user = db::user::find_by_id(&state.pool, auth.user_id)
         .await?
         .ok_or(AppError::NotFound)?;
-    // ponytail: phone was just written above, so echo input back instead of re-querying.
     Ok(Json(LoginResponse {
         user_id: auth.user_id,
         building_id: auth.building_id,
@@ -560,7 +542,6 @@ pub async fn update_me(
     }))
 }
 
-// ── Passkey stubs (full implementation requires ceremony state) ──
 
 pub async fn passkey_register_start(
     State(_state): State<Arc<AppState>>,

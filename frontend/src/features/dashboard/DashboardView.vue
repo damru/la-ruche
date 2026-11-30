@@ -26,14 +26,9 @@ import type {
   Budget, BudgetLine, BuildingStats, CalendarEvent, Consultation, ContractReminder,
   GovernanceMandate, LevyCall, Meeting, Report, Task, TaskPriority, VendorContract,
 } from '@/types/domain'
-
 const { t } = useI18n()
 const auth = useAuthStore()
 const { formatCurrency, formatDate, formatRelative, daysUntil } = useFormatters()
-
-// ── Permissions (miroir des meta.roles du router) ───────────────────
-// Une carte / un KPI ne s'affiche que si sa page cible est accessible
-// à l'utilisateur courant — et les données ne sont chargées que si permises.
 const perms = usePermissions()
 const canViewBudget = perms.canViewBudget
 const canViewMeetings = perms.canViewGM
@@ -43,8 +38,6 @@ const canViewAccounting = perms.canViewAccounting
 const canViewContracts = perms.canViewContract
 const canViewResidents = perms.canViewUsers
 const canViewMyCharges = perms.canViewMyCharges
-
-// ── State ─────────────────────────────────────────────────────────
 const stats = ref<BuildingStats | null>(null)
 const currentBudget = ref<Budget | null>(null)
 const budgetLines = ref<BudgetLine[]>([])
@@ -57,14 +50,10 @@ const rawReminders = ref<ContractReminder[]>([])
 const rawConsultations = ref<Consultation[]>([])
 const governanceMandates = ref<GovernanceMandate[]>([])
 const agendaEvents = ref<CalendarEvent[]>([])
-// Appels de fonds individuels (copropriétaire — KPI « Mes appels de fonds »)
 const myLevies = ref<LevyCall[]>([])
-
-// ── Load data ─────────────────────────────────────────────────────
 function valueOr<T>(result: PromiseSettledResult<{ data: T }>, fallback: T): T {
   return result.status === 'fulfilled' ? result.value.data : fallback
 }
-
 function todayIso(): string {
   const d = new Date()
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -74,10 +63,7 @@ function isoInDays(days: number): string {
   d.setDate(d.getDate() + days)
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
-
 async function loadData() {
-  // Requêtes conditionnées par les rôles : pas d'appel (ni de 403) vers les
-  // endpoints dont la page cible est interdite à l'utilisateur courant.
   const skip = <T>(fallback: T) => Promise.resolve({ data: fallback } as { data: T })
   const [statsRes, budgetsRes, meetingsRes, tasksRes, reportsRes, contractsRes, remindersRes, consultationsRes, governanceRes, agendaRes] =
     await Promise.allSettled([
@@ -92,11 +78,8 @@ async function loadData() {
       canViewGovernance.value ? governanceApi.list() : skip<GovernanceMandate[]>([]),
       calendarApi.events(todayIso(), isoInDays(30)),
     ])
-
-  // Building stats back the page shell — a full-page error only when they fail.
   if (statsRes.status === 'rejected') throw statsRes.reason
   stats.value = statsRes.value.data
-
   meetings.value = valueOr(meetingsRes, [])
   tasks.value = valueOr(tasksRes, [])
   reports.value = valueOr(reportsRes, [])
@@ -105,7 +88,6 @@ async function loadData() {
   rawConsultations.value = valueOr(consultationsRes, { consultations: [] }).consultations
   governanceMandates.value = valueOr(governanceRes, [])
   agendaEvents.value = valueOr(agendaRes, [])
-
   const budgets = valueOr(budgetsRes, [])
   const budget = budgets.find(b => b.status === BUDGET_STATUS_APPROVED) ?? budgets[0] ?? null
   currentBudget.value = budget
@@ -124,15 +106,11 @@ async function loadData() {
     myLevies.value = []
   }
 }
-
 const { loading, error, reload } = usePageLoader(loadData)
 onMounted(reload)
-
-// ── Derived ───────────────────────────────────────────────────────
 const contractsById = computed(() =>
   new Map(contracts.value.map(c => [c.id, c])),
 )
-
 const reminders = computed(() =>
   rawReminders.value
     .filter(r => r.status === REMINDER_STATUS_PENDING)
@@ -140,12 +118,9 @@ const reminders = computed(() =>
     .sort((a, b) => new Date(a.reminder_date).getTime() - new Date(b.reminder_date).getTime())
     .slice(0, 4),
 )
-
 const consultations = computed(() =>
   rawConsultations.value.filter(c => c.status === POLL_STATUS_OPEN),
 )
-
-// Active governance mandates — syndic first, then council president, then members.
 const governanceContacts = computed(() => {
   const today = todayIso()
   const roleOrder: Record<string, number> = { syndic: 0, council_president: 1, council_member: 2 }
@@ -153,7 +128,6 @@ const governanceContacts = computed(() => {
     .filter(m => !m.end_date || m.end_date >= today)
     .sort((a, b) => (roleOrder[a.role] ?? 9) - (roleOrder[b.role] ?? 9))
 })
-
 function contactInitials(name: string): string {
   return name
     .split(/\s+/)
@@ -162,10 +136,7 @@ function contactInitials(name: string): string {
     .map(part => part[0]?.toUpperCase() ?? '')
     .join('')
 }
-
 const overdueLevies = computed(() => levies.value.filter(l => l.status === LEVY_STATUS_OVERDUE))
-
-// Appels de fonds individuels (copropriétaire)
 const myUnpaidLevies = computed(() => myLevies.value.filter(l => l.status !== LEVY_STATUS_PAID))
 const myOverdueLevies = computed(() => myLevies.value.filter(l => l.status === LEVY_STATUS_OVERDUE))
 const myOverdueAmount = computed(() => myOverdueLevies.value.reduce((sum, l) => sum + Number(l.amount), 0))
@@ -174,7 +145,6 @@ const myNextDueLevy = computed(() =>
     .filter(l => l.due_date)
     .sort((a, b) => new Date(a.due_date).getTime() - new Date(b.due_date).getTime())[0]
 )
-
 const nextMeeting = computed(() =>
   meetings.value
     .filter(m => m.status !== MEETING_STATUS_CLOSED)
@@ -198,7 +168,6 @@ const totalActual = computed(() => budgetLines.value.reduce((s, l) => s + Number
 const budgetExecutionRate = computed(() =>
   totalForecast.value ? Math.round((totalActual.value / totalForecast.value) * 100) : 0
 )
-
 function priorityOrder(p: TaskPriority): number {
   return TASK_PRIORITIES.length - TASK_PRIORITIES.indexOf(p)
 }
@@ -218,7 +187,6 @@ const todayStr = computed(() =>
   new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())
 )
 </script>
-
 <template>
   <div class="view-page">
     <CTopbar>
@@ -233,7 +201,6 @@ const todayStr = computed(() =>
         </div>
       </template>
     </CTopbar>
-
     <div class="view-container">
       <CPageError
         v-if="error"
@@ -242,7 +209,6 @@ const todayStr = computed(() =>
       />
       <CPageLoader v-else-if="loading" />
       <template v-else>
-        <!-- Hero -->
         <div class="dashboard-hero">
           <CPageHeader
             :eyebrow="t('page.eyebrows.dashboard')"
@@ -292,9 +258,6 @@ const todayStr = computed(() =>
             </div>
           </div>
         </div>
-
-        <!-- KPIs — chaque KPI est gated par rôle ; la ligne disparaît
-             si l'utilisateur n'a accès à aucune page de destination. -->
         <div
           v-if="canViewBudget || canViewMeetings || canViewAccounting || canViewMyCharges"
           class="kpi-grid"
@@ -318,7 +281,6 @@ const todayStr = computed(() =>
               </div>
             </template>
           </CKpiCard>
-
           <CKpiCard
             v-if="canViewMeetings"
             :label="t('dashboard.nextAg')"
@@ -331,7 +293,6 @@ const todayStr = computed(() =>
               <CIconCalendar stroke="white" />
             </template>
           </CKpiCard>
-
           <CKpiCard
             v-if="canViewAccounting"
             :label="t('dashboard.recoveryRate')"
@@ -353,7 +314,6 @@ const todayStr = computed(() =>
               </div>
             </template>
           </CKpiCard>
-
           <CKpiCard
             v-if="canViewBudget"
             :label="t('budget.worksFund')"
@@ -374,8 +334,6 @@ const todayStr = computed(() =>
               </div>
             </template>
           </CKpiCard>
-
-          <!-- KPI individuelle copropriétaire : ses appels de fonds -->
           <CKpiCard
             v-if="canViewMyCharges"
             :label="t('nav.myCharges')"
@@ -391,14 +349,9 @@ const todayStr = computed(() =>
             </template>
           </CKpiCard>
         </div>
-
-        <!-- Summary: two columns (2/3 · 1/3). Each column is a flex stack so
-             cards take all available vertical space without leaving gaps. -->
         <div class="summary-grid">
-          <!-- Colonne principale (2/3) -->
           <div class="summary-col summary-col--main">
             <DashboardAgendaCard :events="agendaEvents" />
-
             <CCard v-if="canViewBudget && currentBudget">
               <CSectionHeader>
                 <CHeading type="card">
@@ -450,8 +403,6 @@ const todayStr = computed(() =>
                 </div>
               </div>
             </CCard>
-
-            <!-- Signalements + Consultation côte à côte -->
             <div class="summary-duo">
               <CCard>
                 <CSectionHeader>
@@ -508,7 +459,6 @@ const todayStr = computed(() =>
                   </RouterLink>
                 </div>
               </CCard>
-
               <CCard v-if="consultations.length">
                 <CSectionHeader>
                   <CHeading type="card">
@@ -543,10 +493,7 @@ const todayStr = computed(() =>
               </CCard>
             </div>
           </div>
-
-          <!-- Colonne latérale (1/3) -->
           <div class="summary-col">
-            <!-- Informations résidence : contacts syndic + conseil syndical -->
             <CCard v-if="canViewGovernance">
               <CSectionHeader>
                 <CHeading type="card">
@@ -585,8 +532,6 @@ const todayStr = computed(() =>
                 </div>
               </div>
             </CCard>
-
-            <!-- Rappels contrats -->
             <CCard v-if="canViewContracts">
               <CSectionHeader>
                 <CHeading type="card">
@@ -643,8 +588,6 @@ const todayStr = computed(() =>
                 </div>
               </div>
             </CCard>
-
-            <!-- Tâches prioritaires -->
             <CCard v-if="canViewTasks">
               <CSectionHeader>
                 <CHeading type="card">
@@ -703,8 +646,6 @@ const todayStr = computed(() =>
                 </RouterLink>
               </div>
             </CCard>
-
-            <!-- Résidents -->
             <CCard v-if="canViewResidents">
               <CSectionHeader>
                 <CHeading type="card">
@@ -753,16 +694,12 @@ const todayStr = computed(() =>
     </div>
   </div>
 </template>
-
 <style scoped>
-/* ── Hero ─────────────────────────────────────────────────────────── */
 .dashboard-hero { display: grid; grid-template-columns: 1fr auto; gap: var(--space-6); align-items: end; }
 @media (max-width: 900px) { .dashboard-hero { grid-template-columns: 1fr; } }
 @media (max-width: 640px) { .dashboard-hero { gap: var(--space-4); } .hero-alert { min-width: 0; } }
-
 .hero-alerts { display: flex; flex-direction: column; gap: var(--space-2); align-items: flex-end; }
 @media (max-width: 900px) { .hero-alerts { align-items: stretch; } .hero-alert { min-width: 0; } }
-
 .hero-alert {
   display: flex; align-items: center; gap: var(--space-2);
   padding: var(--space-3) var(--space-4); border-radius: var(--radius-xl); min-width: 280px; font-size: var(--text-sm);
@@ -773,35 +710,21 @@ const todayStr = computed(() =>
 .hero-alert > div { min-width: 0; }
 .hero-alert div strong { font-weight: var(--fw-semibold); display: block; }
 .hero-alert div span  { font-size: var(--text-2xs); }
-
-/* ── KPI ──────────────────────────────────────────────────────────── */
-/* auto-fit : le nombre de KPI visibles dépend des rôles — les pistes
-   vides se replient au lieu de laisser des colonnes mortes. */
 .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-4); }
 @media (max-width: 1100px) { .kpi-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); } }
 @media (max-width: 640px) { .kpi-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-3); } }
-
 .kpi-prog { height: 3px; border-radius: var(--radius-full); background: var(--color-surface-container-high); overflow: hidden; margin-top: var(--space-3); }
 .kpi-prog__fill { height: 100%; border-radius: var(--radius-full); transition: width 0.8s cubic-bezier(0.34, 1.3, 0.64, 1); }
 .kpi-prog__fill--primary { background: var(--gradient-primary); }
 .kpi-prog__fill--success { background: var(--gradient-success); }
 .kpi-prog__fill--error   { background: var(--gradient-error); }
 .kpi-prog__fill--warning { background: var(--gradient-warning); }
-
-/* ── Summary layout ──────────────────────────────────────────────────
-   Two columns (2/3 · 1/3). Each column is a flex stack: cards flow
-   vertically without leaving empty grid cells (no row-based placement).
-   Tracks use minmax(0, 1fr) to keep shrinkable minimums (no overflow). */
 .summary-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--space-6); align-items: start; }
 .summary-col { display: flex; flex-direction: column; gap: var(--space-6); min-width: 0; }
 .summary-duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); }
 @media (max-width: 1100px) { .summary-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 768px) { .summary-duo { grid-template-columns: minmax(0, 1fr); } }
-
-/* ── Badges ───────────────────────────────────────────────────────── */
 .badge-xs { font-size: var(--text-xs); }
-
-/* ── Contacts (résidence) ─────────────────────────────────────────── */
 .contact-list { display: flex; flex-direction: column; gap: var(--space-1); }
 .contact-item { display: flex; align-items: center; gap: 10px; padding: 8px var(--space-3); border-radius: var(--radius-xl); transition: background var(--transition-fast); }
 .contact-item:hover { background: var(--color-surface-container-low); }
@@ -809,8 +732,6 @@ const todayStr = computed(() =>
 .contact-body { flex: 1; min-width: 0; }
 .contact-name { font-size: var(--text-xs); font-weight: var(--fw-medium); color: var(--color-on-surface); }
 .contact-role  { font-size: var(--text-2xs); color: var(--color-on-surface-variant); margin-top: 1px; }
-
-/* ── Tasks ────────────────────────────────────────────────────────── */
 .task-list { display: flex; flex-direction: column; gap: var(--space-2); }
 .task-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px var(--space-3); border-radius: var(--radius-xl); background: var(--color-surface-container-low); cursor: pointer; transition: background var(--transition-fast); }
 .task-item:hover { background: var(--color-surface-container); }
@@ -823,8 +744,6 @@ const todayStr = computed(() =>
 .task-title { font-size: var(--text-sm); font-weight: var(--fw-medium); color: var(--color-on-surface); margin-bottom: 3px; }
 .task-meta  { display: flex; align-items: center; gap: var(--space-2); }
 .task-date  { font-size: var(--text-2xs); color: var(--color-on-surface-variant); }
-
-/* ── Reminders ────────────────────────────────────────────────────── */
 .reminder-list { display: flex; flex-direction: column; gap: var(--space-1); }
 .reminder-item { display: flex; align-items: center; gap: 10px; padding: 10px var(--space-3); border-radius: var(--radius-xl); transition: background var(--transition-fast); cursor: pointer; }
 .reminder-item:hover { background: var(--color-surface-container-low); }
@@ -837,15 +756,11 @@ const todayStr = computed(() =>
 .reminder-date--high   { color: var(--color-error); }
 .reminder-date--medium { color: var(--color-warning-fg); }
 .reminder-date--low    { color: var(--color-on-surface-variant); }
-
-/* ── Signals ──────────────────────────────────────────────────────── */
 .signal-list { display: flex; flex-direction: column; gap: var(--space-1); }
 .signal-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; }
 .signal-body { flex: 1; min-width: 0; }
 .signal-title { font-size: var(--text-xs); font-weight: var(--fw-medium); color: var(--color-on-surface); }
 .signal-meta  { font-size: var(--text-2xs); color: var(--color-on-surface-variant); margin-top: 1px; }
-
-/* ── Budget progress ──────────────────────────────────────────────── */
 .budget-prog-list { display: flex; flex-direction: column; gap: var(--space-4); }
 .budget-prog-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-1); }
 .budget-prog-label { font-size: var(--text-sm); font-weight: var(--fw-medium); color: var(--color-on-surface); }
@@ -856,16 +771,12 @@ const todayStr = computed(() =>
 .pct--over   { color: var(--color-error); }
 .budget-total-row { display: flex; justify-content: space-between; align-items: center; padding: var(--space-3) var(--space-4); background: var(--color-surface-container-low); border-radius: var(--radius-xl); font-size: var(--text-sm); font-weight: var(--fw-medium); color: var(--color-on-surface); }
 .budget-total-val { font-size: var(--text-sm); font-weight: var(--fw-medium); }
-
-/* ── Residents ────────────────────────────────────────────────────── */
 .residents-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3); }
 .res-stat { background: var(--color-surface-container-low); border-radius: var(--radius-xl); padding: 14px; }
 .res-stat-val { font-family: var(--font-display); font-size: 26px; font-weight: var(--fw-bold); font-variation-settings: 'opsz' 72; letter-spacing: -0.03em; color: var(--color-on-surface); margin-bottom: 2px; }
 .res-stat--ok .res-stat-val  { color: var(--color-success); }
 .res-stat--err .res-stat-val { color: var(--color-error); }
 .res-stat-label { font-size: var(--text-2xs); color: var(--color-on-surface-variant); }
-
-/* ── Consultation ─────────────────────────────────────────────────── */
 .consultation-body { display: flex; flex-direction: column; gap: var(--space-3); }
 .consultation-item { display: flex; flex-direction: column; gap: var(--space-1); }
 .consultation-item + .consultation-item { padding-top: var(--space-2); border-top: 1px solid var(--color-outline-variant); }

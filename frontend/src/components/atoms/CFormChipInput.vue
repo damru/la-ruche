@@ -20,19 +20,15 @@ const props = withDefaults(defineProps<{
   readonly: false,
   id: undefined,
 })
-
 const emit = defineEmits<{
   'update:modelValue': [value: number | string]
 }>()
-
 const inputId = props.id ?? `c-chip-input-${Math.random().toString(36).slice(2, 7)}`
-
 function onInput(raw: string) {
   const cast = props.type === 'number' ? (raw === '' ? 0 : Number(raw)) : raw
   emit('update:modelValue', cast)
 }
 </script>
-
 <template>
   <span class="c-chip">
     <span class="c-chip__label">{{ label }}</span>
@@ -55,7 +51,6 @@ function onInput(raw: string) {
     />
   </span>
 </template>
-
 <style scoped>
 .c-chip {
   display: inline-flex;
@@ -65,7 +60,6 @@ function onInput(raw: string) {
   overflow: clip;
   cursor: default;
 }
-
 .c-chip__label {
   padding: 5px 8px 5px 12px;
   font-size: var(--text-xs);
@@ -75,7 +69,6 @@ function onInput(raw: string) {
   display: flex;
   align-items: center;
 }
-
 .c-chip__value {
   box-sizing: border-box;
   width: 60px;
@@ -91,17 +84,14 @@ function onInput(raw: string) {
   outline: none;
   transition: background var(--transition-fast), box-shadow var(--transition-fast);
 }
-
 .c-chip__value:focus {
   background: var(--color-surface-container-low);
   box-shadow: inset var(--shadow-primary-ring);
 }
-
 .c-chip__value:disabled {
   cursor: not-allowed;
   opacity: 0.5;
 }
-
 .c-chip__value--readonly {
   display: inline-flex;
   align-items: center;

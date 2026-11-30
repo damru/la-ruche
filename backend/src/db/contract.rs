@@ -288,7 +288,6 @@ pub async fn create_amendment(
         return Err(AppError::validation_code("errors.contracts.not_amendable"));
     }
 
-    // AC-CF-006-C: only one pending draft amendment per predecessor.
     let existing_draft = sqlx::query_scalar::<_, bool>(
         "SELECT EXISTS(SELECT 1 FROM vendor_contract WHERE predecessor_id = $1 AND status = $2::text::contract_status)",
     )
@@ -419,7 +418,6 @@ pub async fn activate(
     )
     .await?;
 
-    // AC-CF-006-B: activating an amendment closes its predecessor atomically.
     if let Some(predecessor_id) = row.predecessor_id {
         sqlx::query(
             "UPDATE vendor_contract SET status = $2::text::contract_status, updated_at = NOW() WHERE id = $1",
@@ -452,7 +450,6 @@ pub async fn activate(
         .execute(&mut *tx)
         .await?;
     }
-    // Compute reminders now that the contract is active (PRD §"Calcul des rappels").
     let spec = ContractReminderSpec {
         start_date: row.start_date,
         end_date: row.end_date,

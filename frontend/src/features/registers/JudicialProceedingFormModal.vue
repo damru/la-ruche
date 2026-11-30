@@ -21,23 +21,19 @@ import {
   JUDICIAL_PROCEEDING_STATUS_CLOSED,
   JUDICIAL_PROCEEDING_TYPES,
 } from '@/utils/constants'
-
 const props = defineProps<{
   open: boolean
   proceeding: JudicialProceeding | null
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'saved': []
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const saving = ref(false)
-
 const defaultForm = () => ({
   proceeding_type: DEFAULT_JUDICIAL_PROCEEDING_TYPE,
   status: DEFAULT_JUDICIAL_PROCEEDING_STATUS,
@@ -51,17 +47,14 @@ const defaultForm = () => ({
   outcome: '',
 })
 const form = ref(defaultForm())
-
 const isEdit = computed(() => props.proceeding !== null)
 const isClosed = computed(() => form.value.status === JUDICIAL_PROCEEDING_STATUS_CLOSED)
-
 const typeOptions = computed(() =>
   JUDICIAL_PROCEEDING_TYPES.map(value => ({ value, label: t(`registers.judicial.types.${value}`) })),
 )
 const statusOptions = computed(() =>
   JUDICIAL_PROCEEDING_STATUSES.map(value => ({ value, label: t(`registers.judicial.statuses.${value}`) })),
 )
-
 watch(() => props.open, (open) => {
   if (!open) {
     forceClose()
@@ -87,7 +80,6 @@ watch(() => props.open, (open) => {
     form.value = defaultForm()
   }
 })
-
 async function save() {
   if (feedback.status.value === 'success') { forceClose(); return }
   if (!form.value.subject.trim() || !form.value.claimant.trim() || !form.value.defendant.trim()) {
@@ -139,7 +131,6 @@ async function save() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"

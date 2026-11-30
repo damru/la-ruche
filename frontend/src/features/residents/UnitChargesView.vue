@@ -29,7 +29,6 @@ import { usePermissions } from '@/composables/usePermissions'
 import { useFormatters } from '@/composables/useFormatters'
 import type { UnitChargesResponse, UnitChargesLevy, UnitChargesLevyBreakdownItem, UnitOwnerRecord } from '@/types/domain'
 import { LEVY_STATUS_ISSUED, LEVY_STATUS_OVERDUE, LEVY_STATUS_PAID } from '@/utils/constants'
-
 interface ConsolidatedUnitChargeRow {
   id: string
   fiscal_year: number
@@ -41,42 +40,34 @@ interface ConsolidatedUnitChargeRow {
   status: UnitChargesLevy['status']
   breakdown: UnitChargesLevyBreakdownItem[]
 }
-
 const { t } = useI18n()
 const route = useRoute()
 const { canViewUsers } = usePermissions()
 const { formatCurrency, formatDate } = useFormatters()
-
-// Co-owners go back to their personal charges list; managers go to residents
 const backRoute = computed(() =>
   canViewUsers.value ? '/residents' : '/my-charges'
 )
 const backLabel = computed(() =>
   canViewUsers.value ? t('nav.residents') : t('nav.myCharges')
 )
-
 const unitId = route.params.id as string
 const data = ref<UnitChargesResponse | null>(null)
 const selectedLevy = ref<ConsolidatedUnitChargeRow | null>(null)
-
 interface OwnerFilterOption {
   value: string
   label: string
   start_date: string
   end_date: string | null
 }
-
 const ownerFilterId = ref<string | null>(null)
 const ownerFilterOptions = ref<OwnerFilterOption[]>([])
 const ownerFilterIdModel = computed<string>({
   get: () => ownerFilterId.value ?? '',
   set: (v: string) => { ownerFilterId.value = v || null },
 })
-
 async function load() {
   const res = await unitsApi.charges(unitId)
   data.value = res.data
-
   if (canViewUsers.value) {
     try {
       const ownersRes = await unitsApi.owners(unitId)
@@ -96,11 +87,8 @@ async function load() {
     }
   }
 }
-
 const { loading, error, reload } = usePageLoader(load)
 onMounted(reload)
-
-// Backend returns pre-consolidated data — one row per levy_call for this unit.
 const consolidatedLevies = computed<ConsolidatedUnitChargeRow[]>(() => {
   if (!data.value) return []
   return data.value.levies.map(levy => ({
@@ -115,7 +103,6 @@ const consolidatedLevies = computed<ConsolidatedUnitChargeRow[]>(() => {
     breakdown: levy.breakdown,
   }))
 })
-
 const filteredLevies = computed<ConsolidatedUnitChargeRow[]>(() => {
   if (!ownerFilterId.value) return consolidatedLevies.value
   const opt = ownerFilterOptions.value.find(o => o.value === ownerFilterId.value)
@@ -124,7 +111,6 @@ const filteredLevies = computed<ConsolidatedUnitChargeRow[]>(() => {
     l.issued_at >= opt.start_date && (opt.end_date === null || l.issued_at <= opt.end_date),
   )
 })
-
 const levyTableColumns = computed<Column<Record<string, unknown>>[]>(() => [
   { key: 'fiscal_year', label: t('budget.fiscalYear', { year: '' }).trim(), align: 'right', numeric: true },
   { key: 'issued_at', label: t('common.issuedAt'), align: 'right', numeric: true },
@@ -135,22 +121,17 @@ const levyTableColumns = computed<Column<Record<string, unknown>>[]>(() => [
   { key: 'paid_at', label: t('common.paidAt'), align: 'right', numeric: true },
   { key: 'actions', label: '', align: 'right', width: '1%' },
 ])
-
 const levyTableRows = computed<Record<string, unknown>[]>(
   () => filteredLevies.value as unknown as Record<string, unknown>[],
 )
-
 function statusVariant(status: UnitChargesLevy['status']): 'pending' | 'valid' | 'err' | 'default' {
   if (status === LEVY_STATUS_ISSUED) return 'pending'
   if (status === LEVY_STATUS_PAID) return 'valid'
   if (status === LEVY_STATUS_OVERDUE) return 'err'
   return 'default'
 }
-
 const showPreEtatDateModal = ref(false)
-
 </script>
-
 <template>
   <div class="view-page">
     <CTopbar>
@@ -164,7 +145,6 @@ const showPreEtatDateModal = ref(false)
         />
       </template>
     </CTopbar>
-
     <div class="view-container">
       <CPageError
         v-if="error"
@@ -179,7 +159,7 @@ const showPreEtatDateModal = ref(false)
         >
           <CMetaLine>
             <CMetaItem variant="sub">
-              {{ t('common.lot') }} {{ data.unit.unit_number }} 
+              {{ t('common.lot') }} {{ data.unit.unit_number }}
             </CMetaItem>
             <CSeparator />
             <CMetaItem variant="sub">
@@ -187,7 +167,6 @@ const showPreEtatDateModal = ref(false)
             </CMetaItem>
           </CMetaLine>
         </CPageHeader>
-
         <div
           v-if="canViewUsers"
           class="flex justify-end"
@@ -199,7 +178,6 @@ const showPreEtatDateModal = ref(false)
             @click="showPreEtatDateModal = true"
           />
         </div>
-
         <CBadge
           v-if="data.pending_transfer"
           variant="warn"
@@ -208,8 +186,6 @@ const showPreEtatDateModal = ref(false)
           <CIconWarn class="size-4 shrink-0" />
           {{ t('units.charges.pendingTransfer') }}
         </CBadge>
-
-        <!-- Summary KPIs -->
         <div class="grid grid-cols-2 gap-3 xs:grid-cols-3 xs:gap-4">
           <CKpiCard
             :label="t('units.charges.totalIssued')"
@@ -228,7 +204,6 @@ const showPreEtatDateModal = ref(false)
             :emphasize="true"
           />
         </div>
-
         <CCard>
           <div class="flex items-center justify-between mb-4">
             <CHeading type="card">
@@ -242,7 +217,6 @@ const showPreEtatDateModal = ref(false)
               class="min-w-48"
             />
           </div>
-
           <CDataTable
             :columns="levyTableColumns"
             :rows="levyTableRows"
@@ -283,7 +257,6 @@ const showPreEtatDateModal = ref(false)
             </template>
           </CDataTable>
         </CCard>
-
         <CLegalCard>
           <CFlexGroup>
             <CLegalNotice
@@ -304,7 +277,6 @@ const showPreEtatDateModal = ref(false)
             </CLegalNotice>
           </CFlexGroup>
         </CLegalCard>
-
         <LevyBreakdownModal
           :open="!!selectedLevy"
           :levy="selectedLevy"

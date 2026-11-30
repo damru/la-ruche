@@ -1,4 +1,3 @@
-// ── api/notification_preferences.rs — GET/PUT/DELETE /me/notification-preferences ──
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -80,7 +79,6 @@ pub async fn update(
     auth: AuthUser,
     Json(input): Json<UpdateNotificationPreferencesInput>,
 ) -> AppResult<Json<NotificationPreferencesResponse>> {
-    // Validate before writing anything: unknown keys and mandatory events are rejected.
     for key in input.prefs.keys() {
         let event = notification_catalog::find(key).ok_or_else(|| {
             AppError::bad_request_code("errors.notification_preferences.unknown_event")
@@ -95,7 +93,6 @@ pub async fn update(
     let prefs: Vec<(String, bool)> = input.prefs.into_iter().collect();
     db::notification_preference::upsert(&state.pool, auth.user_id, &prefs).await?;
 
-    // Re-read so the response reflects the persisted state (same shape as GET).
     let rows = db::notification_preference::list(&state.pool, auth.user_id).await?;
     let overrides: HashMap<String, bool> = rows.into_iter().collect();
     Ok(Json(NotificationPreferencesResponse {

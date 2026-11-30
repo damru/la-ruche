@@ -14,43 +14,33 @@ import { useAutoClose } from '@/composables/useAutoClose'
 import type { Unit } from '@/types/domain'
 import { ROLE_CO_OWNER, ROLE_TENANT, ROLES } from '@/utils/roles'
 import { useUiStore } from '@/stores/ui'
-
 const props = defineProps<{
   open: boolean
   units: Unit[]
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'created': []
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const loading = ref(false)
-
 const form = reactive({ first_name: '', last_name: '', email: '', role: ROLE_CO_OWNER, unit_id: '' })
-
-
 const roleOptions = computed(() =>
   ROLES.map(r => ({ value: r, label: t(`roles.${r}`) }))
 )
-
 const activeUnits = computed(() =>
   props.units.filter(u => u.active).map(u => ({ value: u.id, label: u.unit_number }))
 )
-
 const isTenant = computed(() => form.role === ROLE_TENANT)
-
 const isValid = computed(() =>
   !!form.first_name.trim() &&
   !!form.last_name.trim() &&
   !!form.role &&
   (!isTenant.value || !!form.unit_id)
 )
-
 watch(() => props.open, (open) => {
   if (!open) { forceClose(); return }
   form.first_name = ''
@@ -60,11 +50,9 @@ watch(() => props.open, (open) => {
   form.unit_id = ''
   feedback.reset()
 })
-
 watch(() => form.role, (role) => {
   if (role !== ROLE_TENANT) form.unit_id = ''
 })
-
 async function handleSubmit() {
   if (!isValid.value) return
   loading.value = true
@@ -93,7 +81,6 @@ async function handleSubmit() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"
@@ -149,7 +136,6 @@ async function handleSubmit() {
         :disabled="loading"
       />
     </CForm>
-
     <template #footer>
       <CFormActions
         :status="feedback.status.value"

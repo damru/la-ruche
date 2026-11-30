@@ -11,28 +11,23 @@ import { useAutoClose } from '@/composables/useAutoClose'
 import { buildDocumentDeleteMessage } from '@/utils/documents'
 import type { Document } from '@/types/domain'
 import { useUiStore } from '@/stores/ui'
-
 const props = defineProps<{
   open: boolean
   document: Document | null
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'deleted': [id: string]
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const deleting = ref(false)
-
 watch(() => props.open, (open) => {
   if (!open) { forceClose(); return }
   feedback.reset()
 })
-
 async function confirmDelete() {
   if (feedback.status.value === 'success') { forceClose(); return }
   if (!props.document) return
@@ -51,7 +46,6 @@ async function confirmDelete() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"

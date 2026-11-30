@@ -9,28 +9,23 @@ import { useFormFeedback } from '@/composables/useFormFeedback'
 import { useAutoClose } from '@/composables/useAutoClose'
 import type { Unit } from '@/types/domain'
 import { useUiStore } from '@/stores/ui'
-
 const props = defineProps<{
   open: boolean
   unit: Unit | null
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'archived': []
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const archiveFeedback = useFormFeedback()
 const archivingUnit = ref(false)
 const { schedule: scheduleArchiveClose, forceExpire: forceArchiveClose } = useAutoClose()
-
 watch(() => props.open, (open) => {
   if (!open) { forceArchiveClose(); return }
   archiveFeedback.reset()
 })
-
 async function confirmArchiveUnit() {
   if (archiveFeedback.status.value === 'success') { forceArchiveClose(); return }
   if (!props.unit) return
@@ -48,7 +43,6 @@ async function confirmArchiveUnit() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"

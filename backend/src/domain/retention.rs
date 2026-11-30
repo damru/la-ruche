@@ -8,11 +8,7 @@ use chrono::{DateTime, Months, Utc};
 /// carnet d'entretien — LEGAL §1.2, §3.4, §6.1).
 pub fn retention_months(category: &str) -> Option<u32> {
     match category {
-        // Founding acts and AG minutes: unlimited retention.
         "reglement_copropriete" | "edd" | "pv_ag" | "carnet_entretien" => None,
-        // Everything else (technical diagnostics, accounting, contracts...):
-        // accounting-grade default of 10 years (LEGAL §6.3, art. L123-22 Code
-        // de commerce).
         _ => Some(120),
     }
 }

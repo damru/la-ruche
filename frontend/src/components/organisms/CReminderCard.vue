@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import CCard from '@/components/molecules/CCard.vue'
-
 type ReminderTone = 'default' | 'info' | 'accent' | 'warn' | 'err' | 'disabled' | 'muted' | 'valid'
-
 type ReminderRow = {
   id: string
   title: string
@@ -11,13 +9,11 @@ type ReminderRow = {
   emphasis?: string
   tone?: ReminderTone
 }
-
 defineProps<{
   title: string
   rows: ReminderRow[]
 }>()
 </script>
-
 <template>
   <div class="flex flex-col gap-3">
     <CHeading>
@@ -67,33 +63,27 @@ defineProps<{
     </div>
   </div>
 </template>
-
 <style scoped>
 .c-reminder-card__row-title {
   white-space: nowrap;
   font-weight: var(--fw-medium);
 }
-
 .c-reminder-card__subtitle {
   font-size: var(--text-2xs);
 }
-
 .c-reminder-card__meta {
   font-size: var(--text-xs);
   flex-shrink: 0;
 }
-
 .c-reminder-card__emphasis {
   font-size: var(--text-sm);
   font-weight: var(--fw-semibold);
   color: var(--tone-fg, var(--color-on-surface-variant));
 }
-
 .c-reminder-card__actions {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   flex-shrink: 0;
 }
-
 </style>

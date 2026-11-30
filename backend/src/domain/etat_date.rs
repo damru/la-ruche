@@ -153,8 +153,6 @@ pub fn assemble(inputs: EtatDateInputs) -> EtatDate {
         },
     ];
 
-    // Annexe: at most the 2 most recent exercises — a lot with less history
-    // simply shows fewer lines (cas limites §6), never a fabricated one.
     let annexe_quote_part = inputs.exercices.into_iter().take(2).collect();
 
     EtatDate {
@@ -200,7 +198,7 @@ mod tests {
     #[test]
     fn assemble_lot_with_arrears() {
         let inputs = EtatDateInputs {
-            arrears: Decimal::new(150000, 2), // 1500.00
+            arrears: Decimal::new(150000, 2),
             ..base_inputs()
         };
         let result = assemble(inputs);
@@ -215,7 +213,7 @@ mod tests {
     #[test]
     fn assemble_lot_crediteur() {
         let inputs = EtatDateInputs {
-            avances_syndicat: Decimal::new(20000, 2), // 200.00
+            avances_syndicat: Decimal::new(20000, 2),
             ..base_inputs()
         };
         let result = assemble(inputs);

@@ -1,8 +1,3 @@
-// ── db/calendar.rs — Calendrier copropriété (EP-014-S01) ─────────────────
-//
-// Read-only aggregation of existing tables into `CalendarEvent`s. One query
-// per source, filtered by `building_id` + `[from, to]`. Final sort by
-// `(date, time)` happens in Rust once all sources are merged.
 
 use chrono::NaiveDate;
 use sqlx::{PgPool, Row};
@@ -386,7 +381,6 @@ pub async fn events(
             CalendarSource::Maintenance => {
                 events.extend(maintenance_log_events(pool, building_id, from, to).await?);
             }
-            // Manual events (calendar_event table, EP-014-S03).
             CalendarSource::Manual => {
                 events.extend(manual_events(pool, building_id, from, to).await?);
             }

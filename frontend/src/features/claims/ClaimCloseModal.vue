@@ -10,22 +10,18 @@ import type { Claim } from '@/types/domain'
 import { CLAIM_STATUS_CLOSED } from '@/utils/constants'
 import { ROLES } from '@/utils/roles'
 import { useUiStore } from '@/stores/ui'
-
 const props = defineProps<{
   open: boolean
   claim: Claim | null
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'closed': []
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
-
 type ClaimUpdatePayload = {
   title: string
   description?: string | null
@@ -38,11 +34,9 @@ type ClaimUpdatePayload = {
   reimbursement_date?: string | null
   reimbursement_amount?: string | null
 }
-
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10)
 }
-
 function buildClaimUpdatePayload(claim: Claim, overrides: Partial<ClaimUpdatePayload>): ClaimUpdatePayload {
   return {
     title: claim.title,
@@ -58,19 +52,16 @@ function buildClaimUpdatePayload(claim: Claim, overrides: Partial<ClaimUpdatePay
     ...overrides,
   }
 }
-
 function parseOptionalAmount(value: string): string | null {
   const normalized = value.trim().replace(',', '.')
   if (!normalized) return null
   const amount = Number(normalized)
   return Number.isFinite(amount) && amount > 0 ? normalized : null
 }
-
 const closingClaim = ref(false)
 const uploading = ref(false)
 const form = ref({ transmitted_at: todayIso(), reimbursement_date: '', reimbursement_amount: '' })
 const selectedDocuments = ref<File[]>([])
-
 watch(() => props.open, (open) => {
   if (!open) { forceClose(); return }
   if (!props.claim) return
@@ -82,7 +73,6 @@ watch(() => props.open, (open) => {
   selectedDocuments.value = []
   feedback.reset()
 })
-
 async function uploadDocument(claimId: string, file: File): Promise<void> {
   const extension = extractFileExtension(file.name)
   const mimeType = file.type || 'application/octet-stream'
@@ -99,7 +89,6 @@ async function uploadDocument(claimId: string, file: File): Promise<void> {
   })
   await claimsApi.attachDocument(claimId, documentResponse.data.id)
 }
-
 async function attachSelectedDocuments(claimId: string, documents: File[]): Promise<string[]> {
   const failed: string[] = []
   for (const document of documents) {
@@ -111,29 +100,24 @@ async function attachSelectedDocuments(claimId: string, documents: File[]): Prom
   }
   return failed
 }
-
 async function handleSubmit() {
   if (feedback.status.value === 'success') {
     forceClose()
     return
   }
-
   if (!props.claim) return
   if (!form.value.transmitted_at) {
     feedback.setError(t('claims.transmittedAtRequired'))
     return
   }
-
   const reimbursementAmountInput = form.value.reimbursement_amount.trim()
   const reimbursementAmount = parseOptionalAmount(reimbursementAmountInput)
   if (reimbursementAmountInput && reimbursementAmount == null) {
     feedback.setError(t('claims.invalidReimbursementAmount'))
     return
   }
-
   closingClaim.value = true
   feedback.reset()
-
   try {
     await claimsApi.update(
       props.claim.id,
@@ -144,12 +128,10 @@ async function handleSubmit() {
         reimbursement_amount: reimbursementAmount,
       }),
     )
-
     if (selectedDocuments.value.length > 0) {
       uploading.value = true
       const failed = await attachSelectedDocuments(props.claim.id, selectedDocuments.value)
       uploading.value = false
-
       if (failed.length > 0) {
         feedback.setError(`${t('claims.closeDocumentUploadError')}: ${failed.join(', ')}`)
         setTimeout(() => {
@@ -159,7 +141,6 @@ async function handleSubmit() {
         return
       }
     }
-
     feedback.setSuccess(t('claims.closeSuccess'))
     emit('closed')
     scheduleClose(() => { emit('update:open', false) })
@@ -171,7 +152,6 @@ async function handleSubmit() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"
@@ -190,7 +170,6 @@ async function handleSubmit() {
         required
         :hint="t('claims.fields.transmittedAtHint')"
       />
-
       <div class="form-row">
         <CFormInput
           v-model="form.reimbursement_date"
@@ -207,7 +186,6 @@ async function handleSubmit() {
           :hint="t('claims.fields.reimbursementAmountHint')"
         />
       </div>
-
       <div class="flex flex-col gap-1">
         <label class="text-sm font-medium text-on-surface-variant">{{ t('claims.fields.closeDocuments') }}</label>
         <CFileDropzone
@@ -217,7 +195,6 @@ async function handleSubmit() {
         />
       </div>
     </CForm>
-
     <template #footer>
       <CFormActions
         :status="feedback.status.value"
@@ -243,14 +220,12 @@ async function handleSubmit() {
     </template>
   </CModal>
 </template>
-
 <style scoped>
 .form-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
 }
-
 @media (max-width: 720px) {
   .form-row {
     grid-template-columns: 1fr;

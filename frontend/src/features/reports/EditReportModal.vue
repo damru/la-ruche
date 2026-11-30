@@ -18,38 +18,30 @@ import { toErrorMessage } from '@/composables/usePageLoader'
 import type { Document, Report } from '@/types/domain'
 import { DEFAULT_DOCUMENT_VISIBLE_ROLES } from '@/utils/roles'
 import { useUiStore } from '@/stores/ui'
-
 const props = defineProps<{
   open: boolean
   report: Report | null
   unitOptions: { value: string; label: string }[]
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'saved': []
   'delete': []
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const saving = ref(false)
 const uploadingPhotos = ref(false)
-
 const form = ref({ title: '', description: '', unit_id: '' })
 const selectedPhotos = ref<File[]>([])
-
 const attachedPhotos = ref<{ doc: Document; url: string }[]>([])
 const loadingAttachedPhotos = ref(false)
-
-// Delete photo action modal
 const deletingPhoto = ref(false)
 const photoActionTarget = ref<{ doc: Document } | null>(null)
 const photoActionFeedback = useFormFeedback()
 const showPhotoActionModal = ref(false)
-
 watch(() => props.open, async (open) => {
   if (open && props.report) {
     form.value = {
@@ -64,7 +56,6 @@ watch(() => props.open, async (open) => {
     forceClose()
   }
 })
-
 async function loadAttachedPhotos(reportId: string) {
   loadingAttachedPhotos.value = true
   try {
@@ -81,11 +72,9 @@ async function loadAttachedPhotos(reportId: string) {
     loadingAttachedPhotos.value = false
   }
 }
-
 function photoPreview(file: File): string {
   return URL.createObjectURL(file)
 }
-
 async function uploadPhoto(reportId: string, file: File): Promise<void> {
   const ext = file.name.split('.').pop() ?? 'jpg'
   const mimeType = file.type || 'image/jpeg'
@@ -102,20 +91,17 @@ async function uploadPhoto(reportId: string, file: File): Promise<void> {
   })
   await reportsApi.attachDocument(reportId, docRes.data.id)
 }
-
 function openPhotoAction(doc: Document) {
   photoActionTarget.value = { doc }
   photoActionFeedback.reset()
   showPhotoActionModal.value = true
 }
-
 function closePhotoAction() {
   if (deletingPhoto.value) return
   photoActionTarget.value = null
   photoActionFeedback.reset()
   showPhotoActionModal.value = false
 }
-
 async function handlePhotoAction(deleteDocument: boolean) {
   if (!photoActionTarget.value || !props.report || deletingPhoto.value) return
   deletingPhoto.value = true
@@ -134,7 +120,6 @@ async function handlePhotoAction(deleteDocument: boolean) {
     deletingPhoto.value = false
   }
 }
-
 async function submit() {
   if (feedback.status.value === 'success') { forceClose(); return }
   if (!props.report) return
@@ -147,7 +132,6 @@ async function submit() {
       description: form.value.description.trim() || null,
       unit_id: form.value.unit_id || null,
     })
-
     if (selectedPhotos.value.length) {
       uploadingPhotos.value = true
       const photoErrors: string[] = []
@@ -160,7 +144,6 @@ async function submit() {
         return
       }
     }
-
     feedback.setSuccess(t('reports.editSuccess'))
     emit('saved')
     scheduleClose(() => { emit('update:open', false) })
@@ -172,7 +155,6 @@ async function submit() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"
@@ -201,8 +183,6 @@ async function submit() {
         :label="t('claims.fields.unit')"
         :options="unitOptions"
       />
-
-      <!-- Add new photos -->
       <div class="flex flex-col gap-1">
         <label class="text-sm font-medium text-on-surface-variant">{{ t('reports.addPhotos') }}</label>
         <CFileDropzone
@@ -240,8 +220,6 @@ async function submit() {
           style="color:var(--color-on-surface-variant)"
         >{{ t('reports.photoUploading') }}</span>
       </div>
-
-      <!-- Existing attached photos -->
       <div class="flex flex-col gap-1">
         <label class="text-sm font-medium text-on-surface-variant">{{ t('reports.attachedPhotos') }}</label>
         <CPageLoader v-if="loadingAttachedPhotos" />
@@ -306,7 +284,6 @@ async function submit() {
       </CFormActions>
     </template>
   </CModal>
-
   <CDocumentLinkActionModal
     :open="showPhotoActionModal"
     :title="t('reports.deletePhoto')"
@@ -320,7 +297,6 @@ async function submit() {
     @unlink-and-delete="handlePhotoAction(true)"
   />
 </template>
-
 <style scoped>
 .photo-preview-strip {
   display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2);

@@ -1,7 +1,4 @@
 <script setup lang="ts">
-// Molecule component — CListItem
-// "No-Line" rule: spacing and background only, never borders between items
-
 withDefaults(defineProps<{
   interactive?: boolean
   selected?: boolean
@@ -9,10 +6,8 @@ withDefaults(defineProps<{
   interactive: false,
   selected: false,
 })
-
 const emit = defineEmits<{ click: [] }>()
 </script>
-
 <template>
   <div
     :class="[
@@ -24,20 +19,15 @@ const emit = defineEmits<{ click: [] }>()
     @click="interactive && emit('click')"
     @keydown.enter="interactive && emit('click')"
   >
-    <!-- Avatar / icône gauche -->
     <div
       v-if="$slots.leading"
       class="c-list-item__leading"
     >
       <slot name="leading"></slot>
     </div>
-
-    <!-- Contenu principal -->
     <div class="c-list-item__body">
       <slot></slot>
     </div>
-
-    <!-- Actions / badge droit -->
     <div
       v-if="$slots.trailing"
       class="c-list-item__trailing"
@@ -46,7 +36,6 @@ const emit = defineEmits<{ click: [] }>()
     </div>
   </div>
 </template>
-
 <style scoped>
 .c-list-item {
   display: flex;
@@ -57,7 +46,6 @@ const emit = defineEmits<{ click: [] }>()
   background: var(--color-surface-container-lowest);
   transition: background var(--transition-fast);
 }
-
 .c-list-item--interactive {
   cursor: pointer;
 }
@@ -68,18 +56,14 @@ const emit = defineEmits<{ click: [] }>()
   outline: 2px solid var(--color-primary);
   outline-offset: 1px;
 }
-
 .c-list-item--selected {
   background: var(--color-secondary-container);
 }
-
 .c-list-item__leading { flex-shrink: 0; }
-
 .c-list-item__body {
   flex: 1;
-  min-width: 0; /* prevents text overflow */
+  min-width: 0;
 }
-
 .c-list-item__trailing {
   flex-shrink: 0;
   display: flex;

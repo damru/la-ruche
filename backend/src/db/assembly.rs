@@ -1069,9 +1069,6 @@ pub async fn list_attendance(
     .flatten()
     .ok_or(AppError::NotFound)?;
 
-    // ongoing/closed: drive from attendance table (list frozen, archived units included as-is).
-    // others: drive from unit table (active only), and always resolve shares from
-    // the current active general allocation key at query time.
     let entries: Vec<MeetingAttendanceEntryResponse> =
         if status == meeting_status::ONGOING || status == meeting_status::CLOSED {
             sqlx::query!(
@@ -1220,11 +1217,8 @@ pub async fn save_attendance(
 ) -> AppResult<()> {
     let mut tx = pool.begin().await?;
 
-    // Session guard: attendance is writable only while `ongoing`.
-    // The row lock serialises against a concurrent `/close`.
     lock_meeting_for_session(&mut tx, meeting_id, building_id).await?;
 
-    // List frozen: only update mode/representative_name for existing records.
     for entry in entries {
         let updated = sqlx::query(
             r#"
@@ -1306,8 +1300,6 @@ pub async fn create_resolution(
     building_id: Uuid,
     input: CreateResolutionInput,
 ) -> AppResult<serde_json::Value> {
-    // Agenda frozen at convocation, except the second-vote passerelle
-    // (art. 25-1/26-1) which may still inscribe a resolution during the séance.
     let exists: bool = sqlx::query_scalar(
         "SELECT EXISTS(SELECT 1 FROM general_meeting WHERE id = $1 AND building_id = $2 AND status IN ($3::text::meeting_status,$4::text::meeting_status))",
     )
@@ -1446,8 +1438,6 @@ pub async fn reorder_resolutions(
         ));
     }
 
-    // Two-phase renumber: first negate every number (UNIQUE (meeting_id,
-    // number) can never collide), then assign the final 1..N positions.
     sqlx::query!(
         "UPDATE resolution SET number = -number WHERE meeting_id = $1",
         meeting_id
@@ -1522,9 +1512,6 @@ pub async fn cast_vote(
     user_id: Uuid,
     input: VoteInput,
 ) -> AppResult<()> {
-    // Session guard: votes are writable only while the meeting is `ongoing`,
-    // checked inside the write transaction (FOR UPDATE) so a concurrent
-    // `/close` cannot interleave.
     let mut tx = pool.begin().await?;
     lock_meeting_for_session(&mut tx, meeting_id, building_id).await?;
 
@@ -1764,9 +1751,6 @@ pub async fn start(
         ));
     }
 
-    // Complete attendance: insert absent records for any active unit not yet submitted.
-    // Ensures SUM(shares_represented) over all attendance rows = total active tantièmes
-    // at lock time, used as the frozen denominator for ongoing/closed tallies (EP-003-S07).
     sqlx::query!(
         r#"
         INSERT INTO general_meeting_attendance

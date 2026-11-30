@@ -12,32 +12,27 @@ import { useAutoClose } from '@/composables/useAutoClose'
 import { toErrorMessage } from '@/composables/usePageLoader'
 import type { Resolution } from '@/types/domain'
 import { useUiStore } from '@/stores/ui'
-
 const props = defineProps<{
   open: boolean
   meetingId: string
   meetingStatus: string
   resolution: Resolution | null
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'updated': []
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const saving = ref(false)
 const form = ref({ description: '' })
-
 watch(() => props.open, (open) => {
   if (!open) { forceClose(); return }
   form.value = { description: props.resolution?.description ?? '' }
   feedback.reset()
 })
-
 async function handleSubmit() {
   if (feedback.status.value === 'success') { forceClose(); return }
   if (!props.resolution) return
@@ -68,7 +63,6 @@ async function handleSubmit() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"
@@ -117,7 +111,6 @@ async function handleSubmit() {
     </template>
   </CModal>
 </template>
-
 <style scoped>
 .resolution-locked-notice {
   grid-column: 1 / -1;
@@ -125,7 +118,6 @@ async function handleSubmit() {
   background: var(--color-surface-container-low);
   border-radius: var(--radius-lg);
 }
-
 .form-static {
   font-size: var(--text-sm);
   color: var(--color-on-surface);

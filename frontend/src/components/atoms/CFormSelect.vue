@@ -6,9 +6,7 @@ import {
   SelectRoot, SelectTrigger, SelectValue, SelectPortal,
   SelectContent, SelectViewport, SelectItem, SelectItemText,
 } from 'radix-vue'
-
 defineOptions({ inheritAttrs: false })
-
 const props = withDefaults(defineProps<{
   modelValue?: string | number
   label?: string
@@ -33,37 +31,26 @@ const props = withDefaults(defineProps<{
   id: undefined,
   name: undefined,
 })
-
 const emit = defineEmits<{
   'update:modelValue': [value: string]
   'blur': [event: FocusEvent]
 }>()
-
 const { t } = useI18n()
-// Stable ID for aria associations — random suffix avoids collisions when multiple selects are on page
 const inputId = computed(() => props.id ?? `c-select-${Math.random().toString(36).slice(2, 7)}`)
-
-// Radix SelectItem rejects empty-string values — use a sentinel internally
 const EMPTY_SENTINEL = '__empty__'
-
-// Radix works with strings; coerce numeric values to string for the SelectRoot binding
 const stringValue = computed(() => {
   if (props.modelValue === undefined || props.modelValue === null) return undefined
   const s = String(props.modelValue)
   return s === '' ? EMPTY_SENTINEL : s
 })
-
-// Resolve the display label for readonly mode
 const readonlyLabel = computed(() =>
   props.options.find(o => String(o.value) === String(props.modelValue))?.label ?? props.modelValue,
 )
-
 const isRequiredMissing = computed(() => {
   if (!props.required) return false
   const val = stringValue.value
   return val === undefined || val === EMPTY_SENTINEL
 })
-
 const { displayError, onFieldBlur, onFieldInput } = useFieldValidation({
   externalError: () => props.error,
   readonly: () => props.readonly,
@@ -74,24 +61,20 @@ const { displayError, onFieldBlur, onFieldInput } = useFieldValidation({
     () => stringValue.value,
   ],
 })
-
 const nativeProxyValue = computed(() => {
   const val = stringValue.value
   if (val === undefined || val === EMPTY_SENTINEL) return ''
   return val
 })
-
 function handleUpdate(val: string) {
   emit('update:modelValue', val === EMPTY_SENTINEL ? '' : val)
   onFieldInput()
 }
-
 function handleBlur(event: FocusEvent) {
   onFieldBlur()
   emit('blur', event)
 }
 </script>
-
 <template>
   <div class="flex flex-col gap-1">
     <label
@@ -106,16 +89,12 @@ function handleBlur(event: FocusEvent) {
         :aria-label="t('common.requiredAria')"
       >*</span>
     </label>
-
-    <!-- Read-only display — mirrors existing behaviour -->
     <span
       v-if="props.readonly"
       :id="inputId"
       class="flex items-center h-[var(--control-height)] px-4 text-md text-on-surface
              bg-surface-container-low rounded-radius-md w-full box-border"
     >{{ readonlyLabel }}</span>
-
-    <!-- Interactive select via Radix -->
     <SelectRoot
       v-else
       :model-value="stringValue"
@@ -140,7 +119,6 @@ function handleBlur(event: FocusEvent) {
         @blur="handleBlur"
       >
         <SelectValue :placeholder="props.placeholder ?? t('common.select')" />
-        <!-- Chevron icon — inline SVG to avoid external dependency -->
         <svg
           class="icon-sm text-on-surface-variant shrink-0 ml-2"
           viewBox="0 0 24 24"
@@ -154,7 +132,6 @@ function handleBlur(event: FocusEvent) {
           <path d="M6 9l6 6 6-6" />
         </svg>
       </SelectTrigger>
-
       <SelectPortal>
         <SelectContent
           position="popper"
@@ -181,7 +158,6 @@ function handleBlur(event: FocusEvent) {
         </SelectContent>
       </SelectPortal>
     </SelectRoot>
-
     <CFormFieldProxyFeedback
       :readonly="props.readonly"
       :name="props.name"
@@ -200,4 +176,3 @@ function handleBlur(event: FocusEvent) {
     </p>
   </div>
 </template>
-

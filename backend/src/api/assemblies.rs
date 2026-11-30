@@ -25,7 +25,6 @@ use crate::{
     errors::{AppError, AppResult},
 };
 
-// ── DTOs ─────────────────────────────────────────────────────────
 
 #[derive(Debug, Deserialize, Validate, ToSchema)]
 pub struct CreateMeetingInput {
@@ -56,7 +55,6 @@ pub struct MeetingResponse {
     pub created_at: DateTime<Utc>,
     pub resolution_count: i64,
     pub passed_count: i64,
-    // EP-013-S02 — session roles (set on /start, frozen at /close)
     pub president_name: Option<String>,
     pub president_user_id: Option<Uuid>,
     pub secretary_name: Option<String>,
@@ -125,7 +123,7 @@ pub struct CreateResolutionInput {
     #[validate(length(min = 1, max = 500))]
     pub title: String,
     pub description: Option<String>,
-    pub vote_type: String, // "simple_majority" | "absolute_majority" | "double_majority" | "unanimity"
+    pub vote_type: String,
     pub number: i32,
 }
 
@@ -138,7 +136,7 @@ pub struct ReorderResolutionsInput {
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct VoteInput {
     pub unit_id: Uuid,
-    pub position: String, // "in_favor" | "against" | "abstain"
+    pub position: String,
     pub proxy_for: Option<Uuid>,
 }
 
@@ -202,7 +200,6 @@ pub struct SaveMeetingAttendanceInput {
     pub entries: Vec<MeetingAttendanceInputEntry>,
 }
 
-// ── Handlers ─────────────────────────────────────────────────────
 
 pub async fn list(
     auth: AuthUser,

@@ -34,43 +34,29 @@ import { consultationsApi } from '@/api'
 import { useBuildingStore } from '@/stores/building'
 import type { Consultation, PollStatus } from '@/types/domain'
 import { ALL_FILTER, POLL_STATUS_CLOSED, POLL_STATUS_DRAFT, POLL_STATUS_OPEN } from '@/utils/constants'
-
 const { t } = useI18n()
 const { formatDate, formatRelative } = useFormatters()
 const authStore = useAuthStore()
 const perms = usePermissions()
 const { confirm } = useConfirm()
-
-// Managers and board members manage consultations (close, remind, delete others).
 const canManage = perms.canManageConsultation
-// Any authenticated user can create a consultation (EP-010: initiable par tout resident).
 const canCreate = computed(() => authStore.isAuthenticated)
-
 const buildingName = ref('')
 const allConsultations = ref<Consultation[]>([])
 const statusFilter = ref<typeof ALL_FILTER | PollStatus>(ALL_FILTER)
 const pageError = ref('')
-
-// ── Create / edit modal ──
-
-// ── Create modal ───────────────────────────────────────────────────
 const showCreateModal = ref(false)
 const editingConsultation = ref<Consultation | null>(null)
-
-// ── Non-respondents: per-consultation count for open cards ──
 const nonRespondentsCount = ref<Record<string, number>>({})
 const remindingId = ref<string | null>(null)
-
-// ── Inline vote state (per consultation ID) ────────────────────────
 interface InlineVote {
-  selections: string[]   // choice IDs currently checked
+  selections: string[]
   comment: string
   submitting: boolean
   error: string
-  unlocked: boolean      // true while the user is editing a previous vote
+  unlocked: boolean
 }
 const inlineVotes = ref<Record<string, InlineVote>>({})
-
 function getInline(c: Consultation): InlineVote {
   if (!inlineVotes.value[c.id]) {
     inlineVotes.value[c.id] = {
@@ -83,37 +69,26 @@ function getInline(c: Consultation): InlineVote {
   }
   return inlineVotes.value[c.id]
 }
-
 function hasVoted(c: Consultation): boolean {
   return (c.my_choice_ids ?? []).length > 0
 }
-
 function isVoteLocked(c: Consultation): boolean {
   return hasVoted(c) && !getInline(c).unlocked
 }
-
 function getTotalVotes(c: Consultation): number {
   return consultationTotalVotes.value[c.id] ?? 0
 }
-
 function barWidth(c: Consultation, votes: number): number {
-  // Only show filled bars if user has already voted OR consultation is closed
   if (!(hasVoted(c) || c.status === POLL_STATUS_CLOSED)) return 0
   const totalVotes = getTotalVotes(c)
   if (totalVotes === 0) return 0
   return Math.round(votes * 100 / totalVotes)
 }
-
 function unlockVote(c: Consultation) {
   getInline(c).unlocked = true
 }
-
-// ── Close modal ────────────────────────────────────────────────────
 const closingConsultation = ref<Consultation | null>(null)
-
-// ── Delete modal ───────────────────────────────────────────────────
 const deletingConsultation = ref<Consultation | null>(null)
-
 async function loadData() {
   const [building, listRes] = await Promise.all([
     useBuildingStore().fetch(),
@@ -121,8 +96,6 @@ async function loadData() {
   ])
   buildingName.value = building.name
   allConsultations.value = listRes.data.consultations ?? []
-
-  // Non-respondents counters for open consultations (managers only)
   if (canManage.value) {
     const counts: Record<string, number> = {}
     await Promise.all(
@@ -139,8 +112,6 @@ async function loadData() {
     )
     nonRespondentsCount.value = counts
   }
-
-  // Re-initialize inline vote state for existing consultations
   for (const c of allConsultations.value) {
     inlineVotes.value[c.id] = {
       selections: [...(c.my_choice_ids ?? [])],
@@ -151,11 +122,8 @@ async function loadData() {
     }
   }
 }
-
 const { loading, error, reload } = usePageLoader(loadData)
 onMounted(reload)
-
-// Clear inline error messages when switching tabs
 watch(statusFilter, () => {
   for (const c of allConsultations.value) {
     if (inlineVotes.value[c.id]) {
@@ -163,7 +131,6 @@ watch(statusFilter, () => {
     }
   }
 })
-
 const consultations = computed(() =>
   allConsultations.value.filter(c => statusFilter.value === ALL_FILTER || c.status === statusFilter.value)
     .slice().sort((left, right) => right.updated_at.localeCompare(left.updated_at)),
@@ -177,9 +144,7 @@ const myDrafts = computed(() =>
 const draftCount = computed(() =>
   canManage.value ? allConsultations.value.filter(c => c.status === POLL_STATUS_DRAFT).length : myDrafts.value.length,
 )
-// The draft tab is shown to managers/board members or anyone owning at least one draft.
 const showDraftTab = computed(() => canManage.value || myDrafts.value.length > 0)
-// A draft is editable/openable/deletable by a manager or by its creator.
 function canManageDraft(c: Consultation): boolean {
   return canManage.value || c.created_by === authStore.user?.user_id
 }
@@ -190,7 +155,6 @@ const consultationTotalVotes = computed(() => {
   }
   return map
 })
-
 const legalCardLinks = computed(() => [
   {
     label: t('consultations.legalCard.article17LinkLabel'),
@@ -201,17 +165,14 @@ const legalCardLinks = computed(() => [
     href: t('consultations.legalCard.article24LinkHref'),
   },
 ])
-
 function openCreateModal() {
   editingConsultation.value = null
   showCreateModal.value = true
 }
-
 function openEditModal(c: Consultation) {
   editingConsultation.value = c
   showCreateModal.value = true
 }
-
 async function openDraft(c: Consultation) {
   const ok = await confirm({
     title: t('consultations.confirmOpenTitle'),
@@ -226,7 +187,6 @@ async function openDraft(c: Consultation) {
     pageError.value = toErrorMessage(err)
   }
 }
-
 async function remindNonRespondents(c: Consultation) {
   const count = nonRespondentsCount.value[c.id] ?? 0
   const ok = await confirm({
@@ -246,7 +206,6 @@ async function remindNonRespondents(c: Consultation) {
     remindingId.value = null
   }
 }
-
 async function submitVote(c: Consultation) {
   const iv = getInline(c)
   if (!iv.selections.length) return
@@ -260,16 +219,13 @@ async function submitVote(c: Consultation) {
     iv.submitting = false
   }
 }
-
 function openCloseModal(c: Consultation) {
   closingConsultation.value = c
 }
-
 function openDeleteModal(c: Consultation) {
   deletingConsultation.value = c
 }
 </script>
-
 <template>
   <div class="view-page">
     <CTopbar>
@@ -293,7 +249,6 @@ function openDeleteModal(c: Consultation) {
         />
       </template>
     </CTopbar>
-
     <div class="view-container">
       <CPageError
         v-if="error"
@@ -307,14 +262,12 @@ function openDeleteModal(c: Consultation) {
           :title="t('nav.consultations')"
           :meta="t('consultations.allCount', { count: allCount })"
         />
-
         <CAlert
           v-if="pageError"
           variant="error"
         >
           {{ pageError }}
         </CAlert>
-
         <CTabs
           v-model="statusFilter"
           variant="filter"
@@ -330,7 +283,7 @@ function openDeleteModal(c: Consultation) {
             :title="statusFilter === ALL_FILTER ? t('consultations.noAll') : statusFilter === POLL_STATUS_DRAFT ? t('consultations.noDraft') : statusFilter === POLL_STATUS_OPEN ? t('consultations.noOpen') : t('consultations.noClosed')"
             size="page"
           >
-            <template 
+            <template
               #actions
             >
               <CBtn
@@ -339,7 +292,6 @@ function openDeleteModal(c: Consultation) {
                 :icon="CIconPlus"
                 :title="t('consultations.create')"
                 shrink="sm"
-              
                 @click="openCreateModal"
               />
             </template>
@@ -369,21 +321,17 @@ function openDeleteModal(c: Consultation) {
                   </CBadge>
                 </template>
               </CCardHeader>
-  
               <p
                 v-if="c.description"
               >
                 {{ c.description }}
               </p>
-  
-              <!-- Choices + live result bars (CSS grid — 3 columns per choice row) -->
               <div class="choices-results">
                 <div
                   v-for="choice in c.choices"
                   :key="choice.id"
                   class="choice-row"
                 >
-                  <!-- Column 1: checkbox (open) or plain label (closed/draft) -->
                   <CFormCheckbox
                     v-if="c.status === POLL_STATUS_OPEN"
                     v-model="getInline(c).selections"
@@ -397,8 +345,6 @@ function openDeleteModal(c: Consultation) {
                     v-else
                     class="choice-label"
                   >{{ choice.label }}</span>
-  
-                  <!-- Column 2: result bar -->
                   <div class="result-bar-bg">
                     <div
                       class="result-bar"
@@ -406,8 +352,6 @@ function openDeleteModal(c: Consultation) {
                       :style="{ width: barWidth(c, choice.votes) + '%' }"
                     ></div>
                   </div>
-  
-                  <!-- Column 3: percentage -->
                   <CDataText
                     class="choice-percent text-end"
                     size="xs"
@@ -416,16 +360,12 @@ function openDeleteModal(c: Consultation) {
                   </CDataText>
                 </div>
               </div>
-  
-              <!-- Response count -->
               <p
                 v-if="hasVoted(c) || c.status === POLL_STATUS_CLOSED"
                 class="body-xs response-count"
               >
                 {{ t('consultations.responseCount', { count: c.total_responses }) }}
               </p>
-  
-              <!-- Inline vote form: comment + submit appear when ≥1 choice selected AND not locked -->
               <div
                 v-if="c.status === POLL_STATUS_OPEN && getInline(c).selections.length > 0 && !isVoteLocked(c)"
                 class="inline-vote-form"
@@ -453,8 +393,6 @@ function openDeleteModal(c: Consultation) {
                   />
                 </div>
               </div>
-  
-              <!-- Locked state: show "Modifier" button when already voted -->
               <div
                 v-if="c.status === POLL_STATUS_OPEN && isVoteLocked(c)"
                 class="vote-locked-actions"
@@ -468,8 +406,6 @@ function openDeleteModal(c: Consultation) {
                   @click="unlockVote(c)"
                 />
               </div>
-  
-              <!-- Date hint -->
               <p class="body-xs footer-meta">
                 {{ c.status === POLL_STATUS_DRAFT
                   ? t('consultations.draftedAt', { date: formatRelative(c.updated_at) })
@@ -477,8 +413,6 @@ function openDeleteModal(c: Consultation) {
                     ? t('consultations.openedAt', { date: formatRelative(c.created_at) })
                     : t('consultations.closedAt', { date: formatDate(c.closed_at!) }) }}
               </p>
-
-              <!-- Non-respondents info (open consultations, managers only) -->
               <p
                 v-if="c.status === POLL_STATUS_OPEN && canManage"
                 class="body-xs response-count remind-info"
@@ -488,8 +422,6 @@ function openDeleteModal(c: Consultation) {
                   · {{ t('consultations.lastReminder', { date: formatRelative(c.last_reminder_at) }) }}
                 </template>
               </p>
-
-              <!-- Draft actions: edit / open / delete -->
               <div
                 v-if="c.status === POLL_STATUS_DRAFT && canManageDraft(c)"
                 class="card-actions"
@@ -500,7 +432,6 @@ function openDeleteModal(c: Consultation) {
                   :icon="CIconEdit"
                   :title="t('common.edit')"
                   shrink="sm"
-                
                   @click="openEditModal(c)"
                 />
                 <CBtn
@@ -509,7 +440,6 @@ function openDeleteModal(c: Consultation) {
                   :icon="CIconCheckCircle"
                   :title="t('consultations.openAction')"
                   shrink="sm"
-                
                   @click="openDraft(c)"
                 />
                 <CBtn
@@ -518,12 +448,9 @@ function openDeleteModal(c: Consultation) {
                   :icon="CIconTrash"
                   :title="t('common.delete')"
                   shrink="sm"
-                
                   @click="openDeleteModal(c)"
                 />
               </div>
-  
-              <!-- Manager actions (open consultations): remind + close -->
               <div
                 v-if="c.status === POLL_STATUS_OPEN && canManage"
                 class="card-actions"
@@ -544,12 +471,9 @@ function openDeleteModal(c: Consultation) {
                   :icon="CIconCheckCircle"
                   :title="t('consultations.close')"
                   shrink="sm"
-                
                   @click="openCloseModal(c)"
                 />
               </div>
-  
-              <!-- Manager delete action (closed consultations) -->
               <div
                 v-if="c.status === POLL_STATUS_CLOSED && canManage"
                 class="card-actions"
@@ -560,14 +484,12 @@ function openDeleteModal(c: Consultation) {
                   :icon="CIconTrash"
                   :title="t('common.delete')"
                   shrink="sm"
-                
                   @click="openDeleteModal(c)"
                 />
               </div>
             </CCard>
           </div>
         </template>
-
         <CLegalCard>
           <CLegalNotice :links="legalCardLinks">
             <CLegalDescription
@@ -578,21 +500,18 @@ function openDeleteModal(c: Consultation) {
         </CLegalCard>
       </template>
     </div>
-
     <CreateConsultationModal
       v-model:open="showCreateModal"
       :consultation="editingConsultation"
       @created="reload"
       @updated="reload"
     />
-
     <CloseConsultationModal
       :open="!!closingConsultation"
       :consultation="closingConsultation"
       @update:open="v => !v && (closingConsultation = null)"
       @closed="reload"
     />
-
     <DeleteConsultationModal
       :open="!!deletingConsultation"
       :consultation="deletingConsultation"
@@ -601,21 +520,13 @@ function openDeleteModal(c: Consultation) {
     />
   </div>
 </template>
-
 <style scoped>
 .consultation-list { display: flex; flex-direction: column; gap: var(--space-3); }
-
 .status-badge { margin-bottom: var(--space-2); }
 .footer-meta { font-size: var(--text-2xs); color: var(--color-on-surface-variant); margin-top: var(--space-3); }
 .card-actions { display: flex; gap: 6px; margin-top: var(--space-3); }
 .remind-info { margin-top: var(--space-2); }
 .response-count { color: var(--color-on-surface-variant); margin-top: var(--space-1); }
-
-/* ── Choices + result bars (CSS grid) ─────────────────────────── */
-/* Desktop: 3-col grid — label | bar | result%
-   .choice-row uses display:contents so children participate in the parent grid.
-   Mobile: .choices-results becomes a flex column; each .choice-row is its own
-   2-row mini-grid — label+result% on row 1, bar full-width on row 2. */
 .choices-results {
   display: grid;
   grid-template-columns: fit-content(50%) 1fr var(--space-9);
@@ -624,11 +535,10 @@ function openDeleteModal(c: Consultation) {
   row-gap: var(--space-2);
   margin-bottom: var(--space-2);
 }
-.choice-row { 
+.choice-row {
   width: 100%;
-  display: contents; 
+  display: contents;
 }
-
 @media (max-width: 768px) {
   .choices-results {
     display: flex;
@@ -647,7 +557,6 @@ function openDeleteModal(c: Consultation) {
   .choice-row .choice-percent { grid-column: 2; grid-row: 1; }
   .choice-row .result-bar-bg  { grid-column: 1 / -1; grid-row: 2; }
 }
-
 .choice-label {
   font-size: var(--text-sm);
   overflow-wrap: break-word;
@@ -655,11 +564,9 @@ function openDeleteModal(c: Consultation) {
   white-space: normal;
   min-width: 0;
 }
-
 .choice-label--locked {
   opacity: 0.6;
 }
-
 .result-bar-bg {
   background: var(--color-surface-container);
   border-radius: var(--radius-full);
@@ -673,8 +580,6 @@ function openDeleteModal(c: Consultation) {
   transition: width 0.3s ease;
 }
 .result-bar--dim { background: var(--color-outline-variant); }
-
-/* ── Inline vote form ──────────────────────────────────────────── */
 .vote-locked-actions {
   margin-top: var(--space-2);
 }
@@ -692,5 +597,4 @@ function openDeleteModal(c: Consultation) {
   gap: var(--space-2);
 }
 .error-text { color: var(--color-error); flex: 1; }
-
 </style>

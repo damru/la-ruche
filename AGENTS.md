@@ -178,8 +178,11 @@ cargo sqlx prepare                 # regenerate .sqlx/ (needs DATABASE_URL, not 
 
 ## Language
 
-- **Code + comments** → English only. This applies to all literal values (enum values, constants, string literals), variable names, function names, and all comments (inline, doc, module-level). No French in code — not even in comments or string literals.
+- **Code + comments** → English only. This applies to all literal values (enum values, constants, string literals), variable names, function names, and the remaining doc comments. No French in code — not even in comments or string literals.
+- **Comments are documentation only.** A comment may document an item (`///`, `//!` in Rust) or a public API (JSDoc on an exported symbol). Everything else is removed: inline `//`, trailing `//`, `/* */` blocks, and `<!-- -->` in Vue templates.
+- **Complex code gets extracted, not annotated.** When a block needs an explanation, the answer is a well-named function that carries the reason in its doc comment — not a comment above the block. A function that exists to name one step of an algorithm is legitimate; a `//` describing what the next three lines do is not.
 - **No epic/story/ticket references in code comments** (no `EP-XXX-SYY`, no story IDs) — those belong in `docs/EPICS.md`, specs, and commit messages only.
+- **Enforced by `scripts/lint_sources.py`**, run as the `Lint — source rules` CI job. Adding a rule means appending to its `RULES` table; `scripts/strip_comments.py` removes what the comment rules refuse.
 - **Docs** (PRD, DESIGN, ARCHITECTURE, ADR, DDR) → French. Code identifiers stay English inside docs.
 - **User-facing strings** (i18n labels, PDF content, error messages shown to users) → French, via i18n keys or dedicated label functions. Never hardcode French display text in code logic.
 

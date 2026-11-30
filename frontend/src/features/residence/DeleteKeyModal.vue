@@ -10,24 +10,20 @@ import { useFormFeedback } from '@/composables/useFormFeedback'
 import { useAutoClose } from '@/composables/useAutoClose'
 import type { AllocationKey } from '@/types/domain'
 import { useUiStore } from '@/stores/ui'
-
 const props = defineProps<{
   open: boolean
   keyToDelete: AllocationKey | null
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'deleted': [id: string]
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const deleting = ref(false)
 const justification = ref('')
-
 watch(() => props.open, (open) => {
   if (!open) {
     forceClose()
@@ -35,7 +31,6 @@ watch(() => props.open, (open) => {
     justification.value = ''
   }
 })
-
 async function confirm() {
   if (feedback.status.value === 'success') { forceClose(); return }
   if (!props.keyToDelete) return
@@ -54,7 +49,6 @@ async function confirm() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"

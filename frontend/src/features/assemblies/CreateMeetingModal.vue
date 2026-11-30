@@ -16,22 +16,18 @@ import CBtn from '@/components/atoms/CBtn.vue'
 import CIconPlus from '@/components/atoms/CIconPlus.svg'
 import CIconTrash from '@/components/atoms/CIconTrash.svg'
 import { useUiStore } from '@/stores/ui'
-
 const props = defineProps<{
   open: boolean
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'created': [meetingId: string]
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const saving = ref(false)
-
 function defaultForm() {
   return {
     meeting_type: DEFAULT_MEETING_TYPE,
@@ -39,21 +35,17 @@ function defaultForm() {
     location: '',
   }
 }
-
 const form = ref(defaultForm())
 const agendaItems = ref<string[]>([''])
-
 watch(() => props.open, (open) => {
   if (!open) { forceClose(); return }
   form.value = defaultForm()
   agendaItems.value = ['']
   feedback.reset()
 })
-
 function addAgendaItem() {
   agendaItems.value.push('')
 }
-
 function removeAgendaItem(index: number) {
   if (agendaItems.value.length <= 1) {
     agendaItems.value = ['']
@@ -61,25 +53,20 @@ function removeAgendaItem(index: number) {
   }
   agendaItems.value.splice(index, 1)
 }
-
 async function handleSubmit() {
   if (feedback.status.value === 'success') {
     forceClose()
     return
   }
-
   if (!form.value.meeting_date) {
     feedback.setError(t('common.error'))
     return
   }
-
   saving.value = true
   feedback.reset()
-
   const normalizedAgenda = agendaItems.value
     .map(item => item.trim())
     .filter(Boolean)
-
   try {
     const response = await meetingsApi.create({
       meeting_type: form.value.meeting_type,
@@ -87,7 +74,6 @@ async function handleSubmit() {
       location: form.value.location || undefined,
       agenda: normalizedAgenda.length ? normalizedAgenda.join('\n') : undefined,
     })
-
     feedback.setSuccess(t('common.saved'))
     scheduleClose(async () => {
       emit('update:open', false)
@@ -100,7 +86,6 @@ async function handleSubmit() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"
@@ -160,7 +145,6 @@ async function handleSubmit() {
         </div>
       </div>
     </CForm>
-
     <template #footer>
       <CFormActions
         :status="feedback.status.value"
@@ -184,14 +168,12 @@ async function handleSubmit() {
     </template>
   </CModal>
 </template>
-
 <style scoped>
 .agenda-editor {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
-
 .agenda-editor__row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

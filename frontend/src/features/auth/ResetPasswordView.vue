@@ -6,20 +6,14 @@ import AuthBrandPanel from '@/components/organisms/AuthBrandPanel.vue'
 import CAlert from '@/components/atoms/CAlert.vue'
 import CFormInput from '@/components/atoms/CFormInput.vue'
 import CBtn from '@/components/atoms/CBtn.vue'
-
 const { t } = useI18n()
 const router = useRouter()
-
 const loading = ref(false)
 const done = ref(false)
 const error = ref('')
-
 const form = reactive({ password: '', confirm: '' })
-
 const isValid = computed(() => form.password.length >= 8 && form.password === form.confirm)
 const mismatch = computed(() => !!form.confirm && form.password !== form.confirm)
-
-// Mock — no backend call
 async function handleSubmit() {
   if (!isValid.value) return
   loading.value = true
@@ -28,7 +22,6 @@ async function handleSubmit() {
   done.value = true
 }
 </script>
-
 <template>
   <div class="auth-root">
     <AuthBrandPanel
@@ -37,7 +30,6 @@ async function handleSubmit() {
       :title="t('auth.brandTitle')"
       :sub="t('auth.brandSub')"
     />
-
     <main class="auth-panel">
       <div class="auth-form-wrap">
         <CAlert
@@ -47,8 +39,6 @@ async function handleSubmit() {
         >
           {{ error }}
         </CAlert>
-
-        <!-- ── Formulaire ──────────────────────────────────────── -->
         <template v-if="!done">
           <div class="form-header">
             <h2 class="form-title">
@@ -58,7 +48,6 @@ async function handleSubmit() {
               {{ t('auth.resetNewSub') }}
             </p>
           </div>
-
           <form
             class="flex flex-col gap-4"
             novalidate
@@ -92,7 +81,6 @@ async function handleSubmit() {
                 {{ t('auth.passwordMismatch') }}
               </p>
             </div>
-
             <CBtn
               type="submit"
               variant="primary"
@@ -103,7 +91,6 @@ async function handleSubmit() {
               style="width: 100%"
             />
           </form>
-
           <button
             class="btn-text"
             @click="router.push({ name: 'login' })"
@@ -111,8 +98,6 @@ async function handleSubmit() {
             {{ t('auth.backToLogin') }}
           </button>
         </template>
-
-        <!-- ── Succès ──────────────────────────────────────────── -->
         <template v-else>
           <div class="success-state">
             <div
@@ -139,7 +124,6 @@ async function handleSubmit() {
     </main>
   </div>
 </template>
-
 <style scoped>
 .auth-root {
   min-height: 100dvh;
@@ -218,13 +202,11 @@ async function handleSubmit() {
   height: var(--icon-lg);
   stroke: var(--color-success);
 }
-
 @media (max-width: 768px) {
   .auth-panel {
     align-items: flex-start;
     padding: 0 var(--space-4) var(--space-5);
   }
-
   .auth-form-wrap {
     padding-top: var(--space-3);
   }

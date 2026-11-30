@@ -8,7 +8,6 @@ import { useFormatters } from '@/composables/useFormatters'
 import type { UnitChargesLevy, UnitChargesLevyBreakdownItem } from '@/types/domain'
 import type { Column } from '@/components/molecules/CDataTable.vue'
 import CDataText from '@/components/atoms/CDataText.vue'
-
 interface ConsolidatedUnitChargeRow {
   id: string
   fiscal_year: number
@@ -20,26 +19,21 @@ interface ConsolidatedUnitChargeRow {
   status: UnitChargesLevy['status']
   breakdown: UnitChargesLevyBreakdownItem[]
 }
-
 const props = defineProps<{
   open: boolean
   levy: ConsolidatedUnitChargeRow | null
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
 }>()
-
 const { t } = useI18n()
 const { formatCurrency } = useFormatters()
-
 const breakdownColumns = computed<Column<Record<string, unknown>>[]>(() => [
   { key: 'line_label', label: t('budget.lineLabel') },
   { key: 'key_name', label: t('allocationKeys.title') },
   { key: 'shares', label: t('units.shares'), align: 'right', numeric: true },
   { key: 'amount', label: t('common.amount'), align: 'right', numeric: true },
 ])
-
 const breakdownRows = computed<Record<string, unknown>[]>(
   () => (props.levy?.breakdown ?? []).map(d => ({
     ...d,
@@ -51,12 +45,10 @@ const breakdownRows = computed<Record<string, unknown>[]>(
       : null,
   })) as unknown as Record<string, unknown>[],
 )
-
 const breakdownTotal = computed(() =>
   (props.levy?.breakdown ?? []).reduce((sum, d) => sum + Number(d.amount), 0),
 )
 </script>
-
 <template>
   <CModal
     :open="open"

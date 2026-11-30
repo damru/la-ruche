@@ -1,9 +1,3 @@
-// ── api/consultations.rs — Informal consultations ────
-//
-// LEGAL: These consultations are informal and have no decision-making
-// legal value under the law of 10 July 1965 (arts. 17 and 24).
-// They do not replace votes in the general assembly.
-// A mandatory notice is included in every response.
 use axum::{
     Json,
     extract::{Path, State},
@@ -248,12 +242,10 @@ pub async fn respond(
         ));
     }
 
-    // Only co-owners and tenants may vote in a consultation.
     if !permissions::can_vote_consultation(&auth) {
         return Err(AppError::Forbidden);
     }
 
-    // visible_to_roles check: fetch consultation and verify caller role is allowed
     let c = db::consultation::get_with_choices(&state.pool, id, auth.building_id, auth.user_id)
         .await?
         .ok_or(AppError::NotFound)?;
@@ -310,7 +302,6 @@ pub async fn delete(
 ) -> AppResult<StatusCode> {
     let can_manage = permissions::can_manage_consultation(&auth);
     if !can_manage {
-        // A non-manager may only delete their own draft.
         let c = db::consultation::get_with_choices(&state.pool, id, auth.building_id, auth.user_id)
             .await?
             .ok_or(AppError::NotFound)?;

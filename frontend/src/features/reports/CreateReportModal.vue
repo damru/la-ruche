@@ -15,27 +15,22 @@ import { useFormFeedback } from '@/composables/useFormFeedback'
 import { useAutoClose } from '@/composables/useAutoClose'
 import { toErrorMessage } from '@/composables/usePageLoader'
 import { useUiStore } from '@/stores/ui'
-
 const props = defineProps<{
   open: boolean
   unitOptions: { value: string; label: string }[]
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'created': []
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const saving = ref(false)
 const uploadingPhotos = ref(false)
-
 const form = ref({ title: '', description: '', unit_id: '', is_anonymous: false })
 const selectedPhotos = ref<File[]>([])
-
 watch(() => props.open, (open) => {
   if (open) {
     form.value = { title: '', description: '', unit_id: '', is_anonymous: false }
@@ -45,11 +40,9 @@ watch(() => props.open, (open) => {
     forceClose()
   }
 })
-
 function photoPreview(file: File): string {
   return URL.createObjectURL(file)
 }
-
 async function uploadPhoto(reportId: string, file: File): Promise<void> {
   const ext = file.name.split('.').pop() ?? 'jpg'
   const mimeType = file.type || 'image/jpeg'
@@ -66,7 +59,6 @@ async function uploadPhoto(reportId: string, file: File): Promise<void> {
   })
   await reportsApi.attachDocument(reportId, docRes.data.id)
 }
-
 async function submit() {
   if (feedback.status.value === 'success') { forceClose(); return }
   if (!form.value.title.trim()) return
@@ -107,7 +99,6 @@ async function submit() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"
@@ -145,7 +136,6 @@ async function submit() {
           {{ t('reports.anonymousHint') }}
         </p>
       </div>
-
       <div class="flex flex-col gap-1">
         <label class="text-sm font-medium text-on-surface-variant">{{ t('reports.photos') }}</label>
         <CFileDropzone
@@ -207,7 +197,6 @@ async function submit() {
     </template>
   </CModal>
 </template>
-
 <style scoped>
 .photo-preview-strip {
   display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2);

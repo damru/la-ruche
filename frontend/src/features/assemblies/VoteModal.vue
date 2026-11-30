@@ -13,49 +13,40 @@ import { useAutoClose } from '@/composables/useAutoClose'
 import { toErrorMessage } from '@/composables/usePageLoader'
 import type { MeetingAttendanceEntry, MeetingAttendanceMode, Resolution, VotePosition, VoteResult } from '@/types/domain'
 import { VOTE_POSITION_AGAINST, VOTE_POSITION_IN_FAVOR, VOTE_POSITIONS } from '@/utils/constants'
-
 type BadgeVariant = 'open' | 'pending' | 'closed' | 'disabled' | 'valid' | 'err' | 'primary' | 'default'
-
 const props = defineProps<{
   open: boolean
   meetingId: string
   resolution: Resolution | null
   attendingUnits: MeetingAttendanceEntry[]
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'saved': [payload: { resolutionId: string; result: VoteResult | null; finalized: boolean; eligibleForSecondVote: string | null }]
 }>()
-
 const { t } = useI18n()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const saving = ref(false)
 const unitVotes = ref<Record<string, string>>({})
-
 const votePositionOptions = computed(() => [
   { value: '', label: t('meetings.vote.notSet') },
   ...VOTE_POSITIONS.slice(0, 3).map(p => ({ value: p, label: t(`meetings.vote.${p}`) })),
 ])
-
 function attendanceModeLabel(mode: MeetingAttendanceMode): string {
   return t(`meetings.attendanceModes.${mode}`)
 }
-
 function attendanceModeVariant(mode: MeetingAttendanceMode): BadgeVariant {
   if (mode === 'present') return 'valid'
   if (mode === 'proxy') return 'pending'
   if (mode === 'correspondence') return 'primary'
   return 'disabled'
 }
-
 function fillAllVotes(position: Extract<VotePosition, 'in_favor' | 'against'>) {
   for (const entry of props.attendingUnits) {
     unitVotes.value[entry.unit_id] = position
   }
 }
-
 watch(() => props.open, async (open) => {
   if (!open) { forceClose(); return }
   unitVotes.value = {}
@@ -67,10 +58,8 @@ watch(() => props.open, async (open) => {
       unitVotes.value[v.unit_id] = v.position
     }
   } catch {
-    // pre-fill failure non-blocking — manager can still enter votes
   }
 })
-
 async function handleSubmit() {
   if (!props.resolution) return
   saving.value = true
@@ -84,12 +73,10 @@ async function handleSubmit() {
           position: unitVotes.value[e.unit_id],
         })),
     )
-
     const finalizeRes = await meetingsApi.finalizeResolution(
       props.meetingId,
       props.resolution.id,
     )
-
     if (finalizeRes.data.finalized && finalizeRes.data.result) {
       const msgKey = finalizeRes.data.eligible_for_second_vote === 'art_25_1'
         ? 'meetings.vote.eligibleSecondVote25_1'
@@ -115,7 +102,6 @@ async function handleSubmit() {
         eligibleForSecondVote: null,
       })
     }
-
     scheduleClose(() => { emit('update:open', false) })
   } catch (err) {
     feedback.setError(toErrorMessage(err))
@@ -124,7 +110,6 @@ async function handleSubmit() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"
@@ -212,20 +197,17 @@ async function handleSubmit() {
     </template>
   </CModal>
 </template>
-
 <style scoped>
 .vote-quick-actions {
   display: flex;
   gap: var(--space-2);
   margin-bottom: var(--space-3);
 }
-
 .vote-table {
   width: 100%;
   border-collapse: collapse;
   font-size: var(--text-sm);
 }
-
 .vote-table th {
   text-align: left;
   padding: var(--space-2) var(--space-3);
@@ -234,17 +216,14 @@ async function handleSubmit() {
   color: var(--color-on-surface-variant);
   border-bottom: 1px solid var(--color-outline-variant);
 }
-
 .vote-table td {
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--color-outline-variant);
   vertical-align: middle;
 }
-
 .vote-table tbody tr:last-child td {
   border-bottom: none;
 }
-
 .vote-table__select--empty :deep(select) {
   box-shadow: var(--shadow-error-ring);
 }

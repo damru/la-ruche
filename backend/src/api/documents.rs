@@ -145,7 +145,6 @@ pub async fn get_upload_url(
         .validate()
         .map_err(|_| AppError::validation_code("errors.documents.invalid_upload_request"))?;
 
-    // Sanitize extension (prevent path traversal)
     let ext = input.extension.trim_start_matches('.').to_lowercase();
     if ext.contains('/') || ext.contains('\\') {
         return Err(AppError::validation_code(
@@ -153,9 +152,6 @@ pub async fn get_upload_url(
         ));
     }
 
-    // Ensure bucket exists — idempotent, handles seeded data or transient S3 failures.
-    // Non-fatal: a dispatch error here must not block the presigned URL generation;
-    // the bucket may already exist and the PUT will succeed regardless.
     if let Err(e) = state.storage.ensure_bucket(auth.building_id).await {
         tracing::warn!(building_id = %auth.building_id, error = %e, "Could not ensure S3 bucket — proceeding anyway");
     }
@@ -187,7 +183,6 @@ pub async fn confirm_upload(
         .validate()
         .map_err(|_| AppError::validation_code("errors.documents.invalid_confirm_request"))?;
 
-    // Verify the key belongs to the building's bucket
     let expected_bucket = state.storage.bucket_name(auth.building_id);
     if input.bucket != expected_bucket {
         return Err(AppError::Forbidden);
@@ -271,7 +266,6 @@ pub async fn list(
     auth: AuthUser,
     State(state): State<Arc<AppState>>,
 ) -> AppResult<Json<Vec<DocumentListItem>>> {
-    // Filter by current user's roles
     let roles: Vec<String> = auth.roles.iter().map(ToString::to_string).collect();
     let rows = db::document::list(&state.pool, auth.building_id, &roles).await?;
 

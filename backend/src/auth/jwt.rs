@@ -10,11 +10,11 @@ use crate::{
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Claims {
-    pub sub: Uuid, // user_id
+    pub sub: Uuid,
     pub building_id: Uuid,
     pub roles: Vec<Role>,
-    pub exp: i64, // expiration UNIX timestamp
-    pub iat: i64, // issued at
+    pub exp: i64,
+    pub iat: i64,
 }
 
 pub fn generate_access_token(

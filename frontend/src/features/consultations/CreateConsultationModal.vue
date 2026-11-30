@@ -16,30 +16,23 @@ import { toErrorMessage } from '@/composables/usePageLoader'
 import type { Consultation } from '@/types/domain'
 import { ROLES } from '@/utils/roles'
 import { useUiStore } from '@/stores/ui'
-
 const props = defineProps<{
   open: boolean
-  /** When set, the modal edits this draft instead of creating a new one. */
   consultation?: Consultation | null
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'created': []
   'updated': []
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const saving = ref(false)
-
 const isEdit = computed(() => !!props.consultation)
-
 const defaultForm = () => ({ title: '', description: '', choices: ['', ''] })
 const form = ref(defaultForm())
-
 watch(() => props.open, (open) => {
   if (!open) { forceClose(); return }
   if (props.consultation) {
@@ -55,12 +48,10 @@ watch(() => props.open, (open) => {
   }
   feedback.reset()
 })
-
 function addChoice() { form.value.choices.push('') }
 function removeChoice(idx: number) {
   if (form.value.choices.length > 2) form.value.choices.splice(idx, 1)
 }
-
 async function handleSubmit() {
   if (feedback.status.value === 'success') { forceClose(); return }
   if (!form.value.title.trim() || form.value.choices.filter(c => c.trim()).length < 2) return
@@ -90,7 +81,6 @@ async function handleSubmit() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"
@@ -166,4 +156,3 @@ async function handleSubmit() {
     </template>
   </CModal>
 </template>
-

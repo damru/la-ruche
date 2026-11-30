@@ -7,26 +7,21 @@ import CBtn from '@/components/atoms/CBtn.vue'
 import { adminApi } from '@/api'
 import { useFormFeedback } from '@/composables/useFormFeedback'
 import { useAutoClose } from '@/composables/useAutoClose'
-
 const props = defineProps<{
   open: boolean
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'reset': []
 }>()
-
 const { t } = useI18n()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const loading = ref(false)
-
 watch(() => props.open, (open) => {
   if (!open) { forceClose(); return }
   feedback.reset()
 })
-
 async function confirm() {
   loading.value = true
   feedback.reset()
@@ -42,7 +37,6 @@ async function confirm() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"

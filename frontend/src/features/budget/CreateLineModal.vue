@@ -10,29 +10,24 @@ import CBtn from '@/components/atoms/CBtn.vue'
 import { budgetApi } from '@/api'
 import { useFormFeedback } from '@/composables/useFormFeedback'
 import { useAutoClose } from '@/composables/useAutoClose'
-
 const props = defineProps<{
   open: boolean
   budgetId: string
   keyOptions: Array<{ value: string; label: string }>
   accountingCodeOptions?: Array<{ value: string; label: string }>
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'created': []
 }>()
-
 const { t } = useI18n()
 const feedback = useFormFeedback()
 const { forceExpire: forceClose } = useAutoClose()
 const saving = ref(false)
 const form = reactive({ label: '', key_id: '', budgeted_amount: '', account_code: '' })
-
 const isValid = computed(() =>
   !!form.label.trim() && !!form.key_id && parseFloat(form.budgeted_amount) > 0
 )
-
 watch(() => props.open, (open) => {
   if (!open) { forceClose(); return }
   form.label = ''
@@ -41,7 +36,6 @@ watch(() => props.open, (open) => {
   form.account_code = ''
   feedback.reset()
 })
-
 async function handleSubmit() {
   if (!isValid.value) {
     feedback.setError(t('common.required'))
@@ -65,7 +59,6 @@ async function handleSubmit() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"

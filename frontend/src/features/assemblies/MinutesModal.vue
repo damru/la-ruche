@@ -7,24 +7,20 @@ import { useFormFeedback } from '@/composables/useFormFeedback'
 import { useAutoClose } from '@/composables/useAutoClose'
 import { toErrorMessage } from '@/composables/usePageLoader'
 import { DEFAULT_DOCUMENT_VISIBLE_ROLES } from '@/utils/roles'
-
 const props = defineProps<{
   open: boolean
   meetingId: string
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'saved': []
 }>()
-
 const { t } = useI18n()
 const minutesFeedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const minutesForm = ref<{ file: File | null }>({ file: null })
 const savingMinutes = ref(false)
 const downloadingMinutesDraft = ref(false)
-
 watch(() => props.open, (open) => {
   if (open) {
     minutesForm.value = { file: null }
@@ -33,7 +29,6 @@ watch(() => props.open, (open) => {
     forceClose()
   }
 })
-
 async function downloadMinutesDraft() {
   downloadingMinutesDraft.value = true
   try {
@@ -53,7 +48,6 @@ async function downloadMinutesDraft() {
     downloadingMinutesDraft.value = false
   }
 }
-
 async function saveMinutes() {
   if (!minutesForm.value.file) return
   savingMinutes.value = true
@@ -84,7 +78,6 @@ async function saveMinutes() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"

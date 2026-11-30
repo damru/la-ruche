@@ -2,7 +2,6 @@
 import CEyebrow from '@/components/atoms/CEyebrow.vue'
 import CHeading from '@/components/atoms/CHeading.vue'
 import CMetaItem from '@/components/molecules/CMetaItem.vue'
-
 withDefaults(defineProps<{
   eyebrow?: string
   title?: string
@@ -13,7 +12,6 @@ withDefaults(defineProps<{
   meta: undefined,
 })
 </script>
-
 <template>
   <header class="c-page-header flex items-start justify-between gap-3 min-w-0">
     <div class="flex flex-col items-start gap-2 min-w-0">

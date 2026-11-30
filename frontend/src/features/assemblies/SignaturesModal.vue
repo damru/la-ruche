@@ -6,18 +6,15 @@ import { useFormFeedback } from '@/composables/useFormFeedback'
 import { useAutoClose } from '@/composables/useAutoClose'
 import { toErrorMessage } from '@/composables/usePageLoader'
 import type { Meeting } from '@/types/domain'
-
 const props = defineProps<{
   open: boolean
   meetingId: string
   meeting: Meeting
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'saved': []
 }>()
-
 const { t } = useI18n()
 const signaturesFeedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
@@ -27,7 +24,6 @@ const signaturesForm = ref({
   secretary_signed: false,
   scrutineers_signed: [] as string[],
 })
-
 function initForm() {
   signaturesForm.value = {
     president_signed: !!props.meeting.minutes_president_signed_at,
@@ -35,12 +31,10 @@ function initForm() {
     scrutineers_signed: (props.meeting.minutes_scrutineers_signed ?? []).map(s => s.name),
   }
 }
-
 watch(() => props.open, (open) => {
   if (open) initForm()
   else forceClose()
 })
-
 async function saveSignatures() {
   savingSignatures.value = true
   signaturesFeedback.reset()
@@ -58,7 +52,6 @@ async function saveSignatures() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"

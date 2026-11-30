@@ -14,20 +14,16 @@ import { useFormatters } from '@/composables/useFormatters'
 import { toErrorMessage } from '@/composables/usePageLoader'
 import type { Meeting } from '@/types/domain'
 import { MEETING_STATUS_CLOSED } from '@/utils/constants'
-
 const props = defineProps<{
   open: boolean
   budgetId: string
   fiscalYear: number
-  /** True when approving a rectificatif: approval also closes the amended budget. */
   isRectificatif?: boolean
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'approved': []
 }>()
-
 const { t } = useI18n()
 const { formatDate } = useFormatters()
 const feedback = useFormFeedback()
@@ -35,18 +31,12 @@ const { forceExpire: forceClose } = useAutoClose()
 const saving = ref(false)
 const meetings = ref<Meeting[]>([])
 const form = reactive({ approval_meeting_id: '' })
-
-// Only a held (closed) AG can be the legal basis of an approval — art. 24
-// loi 1965. The backend enforces this too; filtering here avoids offering a
-// choice that would be rejected.
 const meetingOptions = computed(() =>
   meetings.value
     .filter(m => m.status === MEETING_STATUS_CLOSED)
     .map(m => ({ value: m.id, label: `${formatDate(m.meeting_date)} — ${t(`meetings.typeLabel.${m.meeting_type}`)}` })),
 )
-
 const isValid = computed(() => !!form.approval_meeting_id)
-
 watch(() => props.open, async (open) => {
   if (!open) { forceClose(); return }
   form.approval_meeting_id = ''
@@ -58,7 +48,6 @@ watch(() => props.open, async (open) => {
     feedback.setError(toErrorMessage(err))
   }
 })
-
 async function handleSubmit() {
   if (!isValid.value) {
     feedback.setError(t('common.required'))
@@ -77,7 +66,6 @@ async function handleSubmit() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"

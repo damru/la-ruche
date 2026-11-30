@@ -11,17 +11,14 @@ import { useFormFeedback } from '@/composables/useFormFeedback'
 import { useAutoClose } from '@/composables/useAutoClose'
 import { toErrorMessage } from '@/composables/usePageLoader'
 import type { Meeting } from '@/types/domain'
-
 const props = defineProps<{
   open: boolean
   meeting: Meeting
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'updated': []
 }>()
-
 const { t } = useI18n()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
@@ -31,7 +28,6 @@ const form = ref({
   secretary_signed: false,
   scrutineers_signed: [] as string[],
 })
-
 watch(() => props.open, (open) => {
   if (!open) { forceClose(); return }
   form.value = {
@@ -41,7 +37,6 @@ watch(() => props.open, (open) => {
   }
   feedback.reset()
 })
-
 async function handleSubmit() {
   saving.value = true
   feedback.reset()
@@ -59,7 +54,6 @@ async function handleSubmit() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"

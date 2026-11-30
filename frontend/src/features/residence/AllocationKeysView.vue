@@ -20,26 +20,19 @@ import DeleteKeyModal from '@/features/residence/DeleteKeyModal.vue'
 import KeyAuditModal from '@/features/residence/KeyAuditModal.vue'
 import EddTab from '@/features/residence/EddTab.vue'
 import type { AllocationKey } from '@/types/domain'
-
 const { t } = useI18n()
-
 const activeTab = ref('keys')
 const tabs = computed(() => [
   { value: 'keys', label: t('allocationKeys.tabs.keys') },
   { value: 'edd', label: t('allocationKeys.tabs.edd') },
 ])
-
 const eddTabRef = ref<InstanceType<typeof EddTab> | null>(null)
-
 function openEddForm() {
   eddTabRef.value?.openForm()
 }
-
 const keys = ref<AllocationKey[]>([])
-
 type KeyBalance = { shares_sum: number; shares_total: number; delta: number }
 const keyBalance = ref<Record<string, KeyBalance>>({})
-
 const columns = computed(() => [
   { key: 'name', label: t('lastName') },
   { key: 'description', label: t('common.description') },
@@ -47,35 +40,28 @@ const columns = computed(() => [
   { key: 'balance', label: t('status') },
   { key: 'actions', label: '', width: '1%' },
 ])
-
-// ── Modal state ───────────────────────────────────────────────────
 const showKeyModal = ref(false)
 const keyToEdit = ref<AllocationKey | null>(null)
 const showDeleteKeyModal = ref(false)
 const keyToDelete = ref<AllocationKey | null>(null)
 const showAuditModal = ref(false)
 const keyToShowAudit = ref<AllocationKey | null>(null)
-
 function openCreateModal() {
   keyToEdit.value = null
   showKeyModal.value = true
 }
-
 function openEditModal(key: AllocationKey) {
   keyToEdit.value = key
   showKeyModal.value = true
 }
-
 function openDeleteKeyModal(key: AllocationKey) {
   keyToDelete.value = key
   showDeleteKeyModal.value = true
 }
-
 function openAuditModal(key: AllocationKey) {
   keyToShowAudit.value = key
   showAuditModal.value = true
 }
-
 async function handleKeySaved(key: AllocationKey) {
   const idx = keys.value.findIndex(k => k.id === key.id)
   if (idx >= 0) keys.value[idx] = key
@@ -83,31 +69,24 @@ async function handleKeySaved(key: AllocationKey) {
   try {
     const b = await allocationKeysApi.balance(key.id)
     keyBalance.value[key.id] = { shares_sum: b.data.shares_sum, shares_total: b.data.shares_total, delta: b.data.delta }
-  } catch { /* non-blocking */ }
+  } catch { }
 }
-
 function handleKeyDeleted(id: string) {
   keys.value = keys.value.filter(k => k.id !== id)
 }
-
-// ── Load ──────────────────────────────────────────────────────────
-
 async function loadKeys() {
   const res = await allocationKeysApi.list()
   keys.value = res.data
-  // EP-001-S07: fetch balance for each key (non-blocking, best-effort)
   await Promise.all(res.data.map(async (k) => {
     try {
       const b = await allocationKeysApi.balance(k.id)
       keyBalance.value[k.id] = { shares_sum: b.data.shares_sum, shares_total: b.data.shares_total, delta: b.data.delta }
-    } catch { /* non-blocking */ }
+    } catch { }
   }))
 }
-
 const { loading, error, reload } = usePageLoader(loadKeys)
 onMounted(reload)
 </script>
-
 <template>
   <div class="view-page">
     <CTopbar>
@@ -138,7 +117,6 @@ onMounted(reload)
         />
       </template>
     </CTopbar>
-
     <div class="view-container">
       <CPageError
         v-if="error"
@@ -152,7 +130,6 @@ onMounted(reload)
           :title="t('allocationKeys.title')"
           :meta="t('allocationKeys.header.totalCount', { count: keys.length })"
         />
-
         <CTabs
           v-model="activeTab"
           :tabs="tabs"
@@ -269,21 +246,18 @@ onMounted(reload)
         </CTabs>
       </template>
     </div>
-
     <KeyFormModal
       :open="showKeyModal"
       :key-to-edit="keyToEdit"
       @update:open="showKeyModal = $event"
       @saved="handleKeySaved"
     />
-
     <DeleteKeyModal
       :open="showDeleteKeyModal"
       :key-to-delete="keyToDelete"
       @update:open="showDeleteKeyModal = $event"
       @deleted="handleKeyDeleted"
     />
-
     <KeyAuditModal
       :open="showAuditModal"
       :key-to-show="keyToShowAudit"
@@ -291,17 +265,14 @@ onMounted(reload)
     />
   </div>
 </template>
-
 <style scoped>
 .dim { color: var(--color-on-surface-variant); }
-
 .action-btns {
   display: flex;
   gap: var(--space-1);
   justify-content: flex-end;
   align-items: center;
 }
-
 .general-key-lock {
   display: inline-flex;
   align-items: center;

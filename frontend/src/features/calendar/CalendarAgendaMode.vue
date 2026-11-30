@@ -1,6 +1,4 @@
 <script setup lang="ts">
-// CalendarAgendaMode — chronological agenda grouped by day (EP-014-S01, AC-CAL-001-C).
-
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -9,20 +7,15 @@ import CBadge from '@/components/atoms/CBadge.vue'
 import CEmptyState from '@/components/atoms/CEmptyState.vue'
 import type { CalendarEvent } from '@/types/domain'
 import { SOURCE_BADGE_VARIANT } from './sources'
-
 const props = defineProps<{
   events: CalendarEvent[]
 }>()
-
 const router = useRouter()
 const { t } = useI18n()
-
-
 interface DayGroup {
   date: string
   events: CalendarEvent[]
 }
-
 const groups = computed<DayGroup[]>(() => {
   const map = new Map<string, CalendarEvent[]>()
   for (const event of props.events) {
@@ -34,7 +27,6 @@ const groups = computed<DayGroup[]>(() => {
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([date, events]) => ({ date, events }))
 })
-
 function formatDay(date: string): string {
   return new Date(`${date}T00:00:00`).toLocaleDateString('fr-FR', {
     weekday: 'long',
@@ -43,12 +35,10 @@ function formatDay(date: string): string {
     year: 'numeric',
   })
 }
-
 function onEventClick(event: CalendarEvent) {
   router.push(event.link)
 }
 </script>
-
 <template>
   <CEmptyState
     v-if="groups.length === 0"

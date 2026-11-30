@@ -14,17 +14,14 @@ import { useFormFeedback } from '@/composables/useFormFeedback'
 import { useAutoClose } from '@/composables/useAutoClose'
 import { toErrorMessage } from '@/composables/usePageLoader'
 import type { ConvocationChannel, ConvocationChecklist } from '@/types/domain'
-
 const props = defineProps<{
   open: boolean
   meetingId: string
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'called': []
 }>()
-
 const { t } = useI18n()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
@@ -35,7 +32,6 @@ const form = ref<{ channel: ConvocationChannel; sent_at: string }>({
   channel: 'lrar',
   sent_at: '',
 })
-
 watch(() => props.open, async (open) => {
   if (!open) { forceClose(); return }
   form.value = { channel: 'lrar', sent_at: '' }
@@ -51,7 +47,6 @@ watch(() => props.open, async (open) => {
     loadingChecklist.value = false
   }
 })
-
 async function handleSubmit() {
   if (!checklist.value?.ready_to_send) {
     feedback.setError(t('meetings.convocation.checklist_incomplete'))
@@ -76,7 +71,6 @@ async function handleSubmit() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"

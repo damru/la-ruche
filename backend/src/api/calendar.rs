@@ -1,7 +1,3 @@
-// ── api/calendar.rs — Calendrier copropriété ────────────────
-//
-// Handler with no business logic: validates the query range, resolves the
-// visible sources for the caller's roles, and delegates to `db::calendar`.
 
 use axum::{
     Json,
@@ -47,7 +43,6 @@ fn parse_types(types: Option<&str>) -> AppResult<Option<Vec<CalendarSource>>> {
         .map(CalendarSource::from_str)
         .collect::<Result<Vec<_>, _>>()
         .map_err(|()| AppError::validation_code("errors.calendar.invalid_type"))?;
-    // `types=` (empty value) is treated as absent.
     Ok((!requested.is_empty()).then_some(requested))
 }
 

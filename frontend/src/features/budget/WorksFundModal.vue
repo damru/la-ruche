@@ -10,33 +10,27 @@ import { budgetApi } from '@/api'
 import { useFormFeedback } from '@/composables/useFormFeedback'
 import { useAutoClose } from '@/composables/useAutoClose'
 import { toErrorMessage } from '@/composables/usePageLoader'
-
 const props = defineProps<{
   open: boolean
   fiscalYear: number
   currentRate: number
   minimumRate: number
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'saved': []
 }>()
-
 const { t } = useI18n()
 const feedback = useFormFeedback()
 const { forceExpire: forceClose } = useAutoClose()
 const saving = ref(false)
 const form = ref({ contribution_rate_pct: '' })
-
 const rateFormatter = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-
 watch(() => props.open, (open) => {
   if (!open) { forceClose(); return }
   form.value = { contribution_rate_pct: props.currentRate.toFixed(2) }
   feedback.reset()
 })
-
 async function handleSubmit() {
   const contributionRatePct = Number.parseFloat(form.value.contribution_rate_pct)
   if (!Number.isFinite(contributionRatePct) || contributionRatePct < 0 || contributionRatePct > 100) {
@@ -56,7 +50,6 @@ async function handleSubmit() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"

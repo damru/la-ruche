@@ -16,17 +16,14 @@ import { toErrorMessage } from '@/composables/usePageLoader'
 import type {Meeting} from '@/types/domain'
 import { DEFAULT_MEETING_TYPE, MEETING_TYPES } from '@/utils/constants'
 import { useUiStore } from '@/stores/ui'
-
 const props = defineProps<{
   open: boolean
   meeting: Meeting
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'updated': []
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const feedback = useFormFeedback()
@@ -34,7 +31,6 @@ const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const saving = ref(false)
 const form = ref(defaultForm())
 const agendaItems = ref<string[]>([''])
-
 function defaultForm() {
   return {
     meeting_type: DEFAULT_MEETING_TYPE,
@@ -42,17 +38,14 @@ function defaultForm() {
     location: '',
   }
 }
-
 function toDateTimeLocal(value: string): string {
   const date = new Date(value)
   const offsetMs = date.getTimezoneOffset() * 60_000
   return new Date(date.getTime() - offsetMs).toISOString().slice(0, 16)
 }
-
 const meetingTypeOptions = computed(() =>
   MEETING_TYPES.map(v => ({ value: v, label: t(`meetings.types.${v}`) })),
 )
-
 watch(() => props.open, (open) => {
   if (!open) { forceClose(); return }
   const agenda = (props.meeting.agenda ?? '')
@@ -67,11 +60,9 @@ watch(() => props.open, (open) => {
   agendaItems.value = agenda.length ? agenda : ['']
   feedback.reset()
 })
-
 function addAgendaItem() {
   agendaItems.value.push('')
 }
-
 function removeAgendaItem(index: number) {
   if (agendaItems.value.length <= 1) {
     agendaItems.value = ['']
@@ -79,7 +70,6 @@ function removeAgendaItem(index: number) {
   }
   agendaItems.value.splice(index, 1)
 }
-
 async function handleSubmit() {
   if (feedback.status.value === 'success') { forceClose(); return }
   if (!form.value.meeting_date) return
@@ -105,7 +95,6 @@ async function handleSubmit() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"
@@ -162,7 +151,6 @@ async function handleSubmit() {
         </div>
       </div>
     </CForm>
-
     <template #footer>
       <CFormActions
         :status="feedback.status.value"
@@ -186,14 +174,12 @@ async function handleSubmit() {
     </template>
   </CModal>
 </template>
-
 <style scoped>
 .agenda-editor {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
-
 .agenda-editor__row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

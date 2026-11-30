@@ -26,20 +26,14 @@ import { usePageLoader, toErrorMessage } from '@/composables/usePageLoader'
 import { useFormFeedback } from '@/composables/useFormFeedback'
 import type { Unit, AllocationKey, EddReference, EddDiscrepancy, Document } from '@/types/domain'
 import { MANAGER_ROLES } from '@/utils/roles'
-
 const { t } = useI18n()
-
-// ── Reference data (units × keys, for the entry form and label lookups) ──
 const units = ref<Unit[]>([])
 const keys = ref<AllocationKey[]>([])
 const unitLabel = (id: string) => units.value.find(u => u.id === id)?.unit_number ?? id
 const keyLabel = (id: string) => keys.value.find(k => k.id === id)?.name ?? id
-
-// ── Report state ──────────────────────────────────────────────────
 const references = ref<EddReference[]>([])
 const discrepancies = ref<EddDiscrepancy[]>([])
 const hasReference = ref(false)
-
 async function loadAll() {
   const [unitsRes, keysRes, refsRes] = await Promise.all([
     unitsApi.list(),
@@ -49,13 +43,11 @@ async function loadAll() {
   units.value = unitsRes.data
   keys.value = keysRes.data
   references.value = refsRes.data
-
   try {
     const checkRes = await eddApi.check()
     discrepancies.value = checkRes.data.discrepancies
     hasReference.value = true
   } catch (e: unknown) {
-    // Non-blocking: no EDD reference yet is an expected empty state, not a page error.
     if ((e as { response?: { status?: number } })?.response?.status === 404) {
       hasReference.value = false
       discrepancies.value = []
@@ -64,22 +56,17 @@ async function loadAll() {
     }
   }
 }
-
 const { loading, error, reload } = usePageLoader(loadAll)
 onMounted(reload)
-
-// ── Entry form ────────────────────────────────────────────────────
 const showForm = ref(false)
 const feedback = useFormFeedback()
 const saving = ref(false)
 const selectedFiles = ref<File[]>([])
-
 const form = ref<{
   label: string
   edd_date: string
   shares: { unit_id: string; unit_number: string; allocation_key_id: string; share_value: number; archived: boolean }[]
 }>({ label: '', edd_date: '', shares: [] })
-
 function openForm() {
   feedback.reset()
   selectedFiles.value = []
@@ -93,7 +80,6 @@ function openForm() {
   }
   showForm.value = true
 }
-
 async function uploadEddDocument(file: File): Promise<string> {
   const extension = extractFileExtension(file.name)
   const mimeType = file.type || 'application/octet-stream'
@@ -110,7 +96,6 @@ async function uploadEddDocument(file: File): Promise<string> {
   })
   return document.data.id
 }
-
 async function saveReference() {
   if (!form.value.label.trim() || !form.value.edd_date) {
     feedback.setError(t('common.required'))
@@ -139,11 +124,8 @@ async function saveReference() {
     saving.value = false
   }
 }
-
 const latestReference = computed(() => references.value[0])
-
 defineExpose({ openForm, showForm })
-
 async function downloadDocument(documentId: string) {
   try {
     const response = await documentsApi.getDownloadUrl(documentId)
@@ -152,8 +134,6 @@ async function downloadDocument(documentId: string) {
     feedback.setError(toErrorMessage(e, t('settings.edd.downloadError')))
   }
 }
-
-// ── History modal ────────────────────────────────────────────────
 const showHistory = ref(false)
 const historyDocuments = computed<Document[]>(() =>
   references.value
@@ -167,11 +147,9 @@ const historyDocuments = computed<Document[]>(() =>
       created_at: r.created_at,
     })),
 )
-
 function openHistory() {
   showHistory.value = true
 }
-
 function discrepancyLabel(d: EddDiscrepancy): string {
   switch (d.kind) {
     case 'missing_in_edd': return t('settings.edd.discrepancy.missingInEdd', { unit: unitLabel(d.unit_id), key: keyLabel(d.allocation_key_id) })
@@ -180,12 +158,10 @@ function discrepancyLabel(d: EddDiscrepancy): string {
     case 'total_mismatch': return t('settings.edd.discrepancy.totalMismatch', { key: keyLabel(d.allocation_key_id), expected: d.expected, actual: d.actual })
   }
 }
-
 function discrepancyVariant(d: EddDiscrepancy): 'warn' | 'err' {
   return d.kind === 'total_mismatch' ? 'err' : 'warn'
 }
 </script>
-
 <template>
   <div>
     <CPageError
@@ -203,7 +179,6 @@ function discrepancyVariant(d: EddDiscrepancy): 'warn' | 'err' {
           {{ t('settings.edd.subtitle') }}
         </p>
       </header>
-
       <div
         v-if="!showForm && references.length > 0"
         class="flex justify-end mb-3"
@@ -216,7 +191,6 @@ function discrepancyVariant(d: EddDiscrepancy): 'warn' | 'err' {
           @click="openHistory"
         />
       </div>
-
       <template v-if="!showForm">
         <template v-if="!hasReference">
           <CCard>
@@ -258,7 +232,6 @@ function discrepancyVariant(d: EddDiscrepancy): 'warn' | 'err' {
               />
             </div>
           </CCard>
-
           <CCard>
             <CHeading
               type="card"
@@ -266,7 +239,6 @@ function discrepancyVariant(d: EddDiscrepancy): 'warn' | 'err' {
             >
               {{ t('settings.edd.reportTitle') }}
             </CHeading>
-
             <CEmptyState
               v-if="discrepancies.length === 0"
               :title="t('settings.edd.reportEmpty')"
@@ -290,7 +262,6 @@ function discrepancyVariant(d: EddDiscrepancy): 'warn' | 'err' {
           </CCard>
         </template>
       </template>
-
       <CCard v-else>
         <CHeading
           type="card"
@@ -316,7 +287,6 @@ function discrepancyVariant(d: EddDiscrepancy): 'warn' | 'err' {
             required
             class="flex flex-col gap-1"
           />
-
           <div class="flex flex-col gap-1">
             <label class="text-sm font-semibold">{{ t('settings.edd.documentField') }}</label>
             <CFileDropzone
@@ -326,7 +296,6 @@ function discrepancyVariant(d: EddDiscrepancy): 'warn' | 'err' {
               :hint="t('settings.edd.documentFieldHint')"
             />
           </div>
-
           <div class="pt-2">
             <h3 class="text-md font-semibold mb-3">
               {{ t('settings.edd.sharesField') }}
@@ -362,7 +331,6 @@ function discrepancyVariant(d: EddDiscrepancy): 'warn' | 'err' {
               </div>
             </div>
           </div>
-
           <template #actions>
             <CBtn
               variant="ghost"
@@ -380,7 +348,6 @@ function discrepancyVariant(d: EddDiscrepancy): 'warn' | 'err' {
           </template>
         </CForm>
       </CCard>
-
       <CLegalCard class="mt-8">
         <CLegalNotice>
           <CLegalDescription
@@ -390,7 +357,6 @@ function discrepancyVariant(d: EddDiscrepancy): 'warn' | 'err' {
         </CLegalNotice>
       </CLegalCard>
     </template>
-
     <CLinkedDocumentsModal
       :open="showHistory"
       :title="t('common.history')"

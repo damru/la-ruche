@@ -6,14 +6,10 @@ import { useFormatters } from '@/composables/useFormatters'
 import { toErrorMessage } from '@/composables/usePageLoader'
 import { vendorApi } from '@/api'
 import type { VendorTask } from '@/types/domain'
-
 const route = useRoute()
 const { t } = useI18n()
 const { formatDate } = useFormatters()
-
 const token = route.params.token as string
-
-// State
 const loading = ref(true)
 const error = ref('')
 const task = ref<VendorTask | null>(null)
@@ -22,7 +18,6 @@ const success = ref(false)
 const comment = ref('')
 const cost = ref('')
 const selectedFiles = ref<File[]>([])
-
 async function loadTask() {
   loading.value = true
   error.value = ''
@@ -35,16 +30,12 @@ async function loadTask() {
     loading.value = false
   }
 }
-
 onMounted(loadTask)
-
 async function submit() {
   uploading.value = true
   error.value = ''
-
   try {
     const documents: { key: string; original_name: string; mime_type: string; size_bytes: number }[] = []
-
     for (const file of selectedFiles.value) {
       const ext = file.name.split('.').pop() ?? 'bin'
       const urlRes = await vendorApi.getUploadUrl(token, ext, file.type || 'application/octet-stream')
@@ -57,8 +48,6 @@ async function submit() {
         size_bytes: file.size,
       })
     }
-
-    // 2. Submit with all document keys + comment
     await vendorApi.submit(token, {
       comment: comment.value || undefined,
       cost: cost.value ? Number(cost.value) : undefined,
@@ -72,7 +61,6 @@ async function submit() {
   }
 }
 </script>
-
 <template>
   <div class="contractor-page">
     <header class="contractor-header">
@@ -88,9 +76,7 @@ async function submit() {
         <span class="body-xs building-address">{{ task.building_address }}</span>
       </div>
     </header>
-
     <main class="contractor-main">
-      <!-- Loading -->
       <div
         v-if="loading"
         class="state-card"
@@ -98,8 +84,6 @@ async function submit() {
         <CIconSpinner class="spinner" />
         <p>{{ t('common.loading') }}</p>
       </div>
-
-      <!-- Success -->
       <div
         v-else-if="success"
         class="state-card state-card--success"
@@ -112,8 +96,6 @@ async function submit() {
           {{ t('contractor.success') }}
         </p>
       </div>
-
-      <!-- Error (expired / invalid token) -->
       <div
         v-else-if="error && !task"
         class="state-card state-card--error"
@@ -126,8 +108,6 @@ async function submit() {
           {{ error }}
         </p>
       </div>
-
-      <!-- Task form -->
       <div
         v-else-if="task"
         class="contractor-content"
@@ -150,17 +130,13 @@ async function submit() {
               {{ t('contractor.expiresAt', { date: formatDate(task.token_expires_at) }) }}
             </p>
           </div>
-
           <p class="body-md">
             {{ t('contractor.subtitle') }}
           </p>
-
-          <!-- Dropzone + selected files -->
           <CFileDropzone
             v-model:files="selectedFiles"
             :hint="t('contractor.dropzone')"
           />
-
           <CFormTextarea
             v-model="comment"
             :label="t('contractor.comment')"
@@ -175,16 +151,12 @@ async function submit() {
             :step="0.01"
             :placeholder="t('common.optional')"
           />
-
-          <!-- Error inline -->
           <p
             v-if="error"
             class="error-msg body-xs"
           >
             {{ error }}
           </p>
-
-          <!-- Submit -->
           <CBtn
             variant="primary"
             size="lg"
@@ -195,8 +167,6 @@ async function submit() {
             @click="submit"
           />
         </div>
-
-        <!-- Contact card -->
         <div class="contact-card">
           <h3 class="body-md font-semibold text-on-surface">
             {{ t('contractor.contactTitle') }}
@@ -227,7 +197,6 @@ async function submit() {
     </main>
   </div>
 </template>
-
 <style scoped>
 .contractor-page {
   min-height: 100dvh;
@@ -235,7 +204,6 @@ async function submit() {
   flex-direction: column;
   background: var(--color-background);
 }
-
 .contractor-header {
   display: flex;
   align-items: center;
@@ -253,7 +221,6 @@ async function submit() {
 }
 .contractor-logo { width: 28px; height: 28px; }
 .brand-name { font-weight: var(--fw-semibold); color: var(--color-on-surface); }
-
 .contractor-header-building {
   display: flex;
   flex-direction: column;
@@ -261,7 +228,6 @@ async function submit() {
   text-align: right;
 }
 .building-address { color: var(--color-on-surface-variant); }
-
 .contractor-main {
   flex: 1;
   display: flex;
@@ -269,7 +235,6 @@ async function submit() {
   justify-content: center;
   padding: var(--space-8) var(--space-4);
 }
-
 .state-card {
   display: flex;
   flex-direction: column;
@@ -279,7 +244,6 @@ async function submit() {
   text-align: center;
 }
 .state-icon { width: 48px; height: 48px; }
-
 .contractor-content {
   width: 100%;
   max-width: 560px;
@@ -287,7 +251,6 @@ async function submit() {
   flex-direction: column;
   gap: var(--space-4);
 }
-
 .contractor-card {
   background: var(--color-surface);
   border: 1px solid var(--color-outline-variant);
@@ -297,7 +260,6 @@ async function submit() {
   flex-direction: column;
   gap: var(--space-5);
 }
-
 .task-info {
   display: flex;
   flex-direction: column;
@@ -305,10 +267,7 @@ async function submit() {
   padding-bottom: var(--space-4);
   border-bottom: 1px solid var(--color-outline-variant);
 }
-
 .error-msg { color: var(--color-error); }
-
-/* Contact card */
 .contact-card {
   background: var(--color-surface);
   border: 1px solid var(--color-outline-variant);
@@ -323,7 +282,6 @@ async function submit() {
 .contact-value { color: var(--color-on-surface); }
 a.contact-value { color: var(--color-primary); text-decoration: none; }
 a.contact-value:hover { text-decoration: underline; }
-
 .spinner { width: var(--icon-lg); height: var(--icon-lg); animation: spin 1s linear infinite; }
 @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 </style>

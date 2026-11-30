@@ -21,25 +21,21 @@ import { contractorsApi, maintenanceApi, tasksApi } from '@/api'
 import { useBuildingStore } from '@/stores/building'
 import type { Contractor, MaintenanceEntry, Task } from '@/types/domain'
 import { TASK_STATUS_CLOSED } from '@/utils/constants'
-
 const { t } = useI18n()
 const { formatDate, formatRelative, formatCurrency } = useFormatters()
 const route = useRoute()
 const router = useRouter()
-
 const taskId = ref(route.params.id as string)
 const buildingName = ref('')
 const task = ref<Task | null>(null)
 const contractor = ref<Contractor | null>(null)
 const interventions = ref<MaintenanceEntry[]>([])
-
 const {
   events: timeline,
   loading: timelineLoading,
   error: timelineError,
   reload: reloadTimeline,
 } = useTimelineFeed(async () => (await tasksApi.timeline(taskId.value)).data)
-
 async function loadData() {
   const [building, taskRes, entriesRes] = await Promise.all([
     useBuildingStore().fetch(),
@@ -48,33 +44,27 @@ async function loadData() {
   ])
   buildingName.value = building.name
   task.value = taskRes.data
-
   if (taskRes.data.contractor_id) {
     const contractorRes = await contractorsApi.get(taskRes.data.contractor_id)
     contractor.value = contractorRes.data
   } else {
     contractor.value = null
   }
-
   interventions.value = entriesRes.data
     .filter(entry => entry.task_id === taskId.value)
     .sort((left, right) => left.intervention_date.localeCompare(right.intervention_date))
 }
-
 const { loading, error, reload } = usePageLoader(loadData)
 onMounted(() => {
   reload()
   reloadTimeline()
 })
-
 watch(() => route.params.id, id => {
   taskId.value = id as string
   reload()
   reloadTimeline()
 })
-
 </script>
-
 <template>
   <div class="view-page">
     <CTopbar>
@@ -97,7 +87,6 @@ watch(() => route.params.id, id => {
         />
       </template>
     </CTopbar>
-
     <div class="view-container">
       <CPageError
         v-if="error"
@@ -145,11 +134,9 @@ watch(() => route.params.id, id => {
             </span>
           </div>
         </CPageHeader>
-
         <h2 class="text-xl font-semibold text-on-surface-variant mt-0 mb-4">
           {{ t('tasks.lifecycle.title') }}
         </h2>
-
         <CTimelineSection
           :events="timeline"
           :loading="timelineLoading"
@@ -157,7 +144,6 @@ watch(() => route.params.id, id => {
           :current-task-id="taskId"
           @retry="reloadTimeline"
         />
-
         <section
           v-if="interventions.length"
           class="mt-6"
@@ -195,7 +181,6 @@ watch(() => route.params.id, id => {
             </CCard>
           </div>
         </section>
-
         <div
           v-if="task.status === TASK_STATUS_CLOSED"
           class="flex items-center gap-1 text-xs text-on-surface-variant mt-2"

@@ -7,50 +7,40 @@ import { useFormFeedback } from '@/composables/useFormFeedback'
 import { useAutoClose } from '@/composables/useAutoClose'
 import type { Claim } from '@/types/domain'
 import { useUiStore } from '@/stores/ui'
-
 const props = defineProps<{
   open: boolean
   claim: Claim | null
 }>()
-
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'declared': []
 }>()
-
 const { t } = useI18n()
 const ui = useUiStore()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
-
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10)
 }
-
 const declaring = ref(false)
 const form = ref({ declared_at: todayIso() })
-
 watch(() => props.open, (open) => {
   if (!open) { forceClose(); return }
   form.value = { declared_at: todayIso() }
   feedback.reset()
 })
-
 async function handleSubmit() {
   if (feedback.status.value === 'success') {
     forceClose()
     return
   }
-
   if (!props.claim) return
   if (!form.value.declared_at) {
     feedback.setError(t('common.required'))
     return
   }
-
   declaring.value = true
   feedback.reset()
-
   try {
     await claimsApi.declare(props.claim.id, { declared_at: form.value.declared_at })
     feedback.setSuccess(t('claims.declareSuccess'))
@@ -63,7 +53,6 @@ async function handleSubmit() {
   }
 }
 </script>
-
 <template>
   <CModal
     :open="open"
@@ -85,7 +74,6 @@ async function handleSubmit() {
         required
       />
     </CForm>
-
     <template #footer>
       <CFormActions
         :status="feedback.status.value"

@@ -7,27 +7,17 @@ type ThemePreference = 'light' | 'dark' | 'auto'
 
 const THEME_STORAGE_KEY = 'laruche-theme'
 
-// ── Notification preferences ────────────────────────────────────
-// ponytail: no notification dispatch exists yet, so prefs have no sending effect.
-// Values are persisted server-side; localStorage is only a fallback cache
-// for offline/network-error situations.
 const NOTIF_STORAGE_KEY = 'laruche-notif-prefs'
 const NOTIF_MIGRATED_KEY = 'laruche-notif-prefs-migrated'
 
 export interface NotifEvent {
   id: string
-  /** Mandatory events are always on and cannot be disabled (legal / security). */
+
   mandatory: boolean
-  /** First-visit default for optional events (S06). */
+
   default: boolean
 }
 
-// Catalogue of notification events (order = display order).
-// Labels live under i18n `settings.notifications.events.<id>` / `<id>Desc`.
-// Mirrored from the backend canonical catalog
-// (`backend/src/domain/notification_catalog.rs`): keys, mandatory flags and
-// defaults must stay identical on both sides — the server remains the source
-// of truth for values, this list drives display order and i18n.
 export const NOTIF_EVENTS: NotifEvent[] = [
   { id: 'ag_convocation', mandatory: true, default: true },
   { id: 'levy_call_issued', mandatory: true, default: true },
@@ -67,7 +57,6 @@ function readNotifPrefs(): Record<string, boolean> {
       }
     }
   } catch {
-    // Corrupt storage → fall back to defaults.
   }
   return base
 }
@@ -79,7 +68,6 @@ function persistNotifPrefs(prefs: Record<string, boolean>) {
   localStorage.setItem(NOTIF_STORAGE_KEY, JSON.stringify(prefs))
 }
 
-// ── Modal auto-close delay ────────────────────────────────────────────────────
 const AUTO_CLOSE_DELAY_STORAGE_KEY = 'laruche-auto-close-delay'
 export const AUTO_CLOSE_DELAY_DEFAULT_SEC = 3
 export const AUTO_CLOSE_DELAY_MIN_SEC = 0
@@ -129,7 +117,6 @@ function persistThemePreference(preference: ThemePreference) {
 export const useUiStore = defineStore('ui', () => {
   const prefersDark = usePreferredDark()
 
-  // ── Theme ────────────────────────────────────────────────────────
   const themePreference = ref<ThemePreference>(readThemePreference())
 
   const theme = computed<'light' | 'dark'>(() =>
@@ -140,11 +127,9 @@ export const useUiStore = defineStore('ui', () => {
 
   const isDark = computed(() => theme.value === 'dark')
 
-  // ── Runtime flags ───────────────────────────────────────────────
   const demoMode = ref(false)
   const runtimeLoaded = ref(false)
 
-  // Apply data-theme whenever the resolved theme changes (including system changes)
   watch(theme, (resolvedTheme) => {
     if (typeof document !== 'undefined') {
       document.documentElement.setAttribute('data-theme', resolvedTheme)
@@ -156,13 +141,10 @@ export const useUiStore = defineStore('ui', () => {
     persistThemePreference(preference)
   }
 
-  // ── Notification preferences ───────────────────────────────────
   const notifPrefs = ref<Record<string, boolean>>(readNotifPrefs())
   const notifPrefsLoaded = ref(false)
 
   function applyNotifPrefs(events: { key: string; enabled: boolean }[]) {
-    // Intersection: only events known to the frontend catalog are applied;
-    // unknown server keys are ignored.
     const next = defaultNotifPrefs()
     for (const event of events) {
       const known = NOTIF_EVENTS.find((e) => e.id === event.key)
@@ -196,12 +178,10 @@ export const useUiStore = defineStore('ui', () => {
         return known != null && !known.mandatory && e.enabled !== known.default
       })
     } catch {
-      // Network error → keep the localStorage fallback values.
       return
     }
     applyNotifPrefs(serverEvents)
 
-    // One-shot migration of pre-existing localStorage values.
     if (typeof window !== 'undefined' && !localStorage.getItem(NOTIF_MIGRATED_KEY) && !serverHasOverrides) {
       const local = readNotifPrefs()
       const defaults = defaultNotifPrefs()
@@ -216,7 +196,6 @@ export const useUiStore = defineStore('ui', () => {
           const { data } = await notificationPreferencesApi.update(diff)
           applyNotifPrefs(data.events)
         } catch {
-          // Migration failed — retried on next visit (flag not set).
           return
         }
       }
@@ -230,11 +209,9 @@ export const useUiStore = defineStore('ui', () => {
       return
     }
     const previous = notifPrefs.value[id]
-    // Optimistic local update + cache write.
     notifPrefs.value[id] = value
     persistNotifPrefs(notifPrefs.value)
     notificationPreferencesApi.update({ [id]: value }).catch(() => {
-      // Rollback on failure.
       notifPrefs.value[id] = previous
       persistNotifPrefs(notifPrefs.value)
     })
@@ -244,31 +221,26 @@ export const useUiStore = defineStore('ui', () => {
     const defaults = defaultNotifPrefs()
     notifPrefs.value = defaults
     persistNotifPrefs(defaults)
-    // Drop all server overrides (multi-device coherence): absence of rows
-    // means catalog defaults, so no per-key PUT is needed.
     try {
       const { data } = await notificationPreferencesApi.reset()
       applyNotifPrefs(data.events)
     } catch {
-      // Network error → local reset stands (localStorage fallback).
     }
   }
 
-  // ── Global preferences reset ──────────────────────────────────────────────────
 
-  /** Restores appearance defaults: theme preference back to 'auto'. */
+
   function resetAppearance() {
     setThemePreference('auto')
     setAutoCloseDelay(AUTO_CLOSE_DELAY_DEFAULT_SEC)
   }
 
-  /** Global reset: notifications + appearance in one action. */
+
   async function resetAllPrefs() {
     await resetNotifPrefs()
     resetAppearance()
   }
 
-  // ── Modal auto-close delay ────────────────────────────────────────────────
   const autoCloseDelaySec = ref<number>(readAutoCloseDelay())
 
   function setAutoCloseDelay(seconds: number) {
@@ -279,7 +251,7 @@ export const useUiStore = defineStore('ui', () => {
     persistAutoCloseDelay(seconds)
   }
 
-  /** Delay in ms for timers/animations; 0 disables the success window entirely. */
+
   const autoCloseDelayMs = computed(() => autoCloseDelaySec.value * 1000)
 
   async function loadRuntimeStatus() {
@@ -296,15 +268,12 @@ export const useUiStore = defineStore('ui', () => {
     }
   }
 
-  // ── Sidebar mobile (bottom nav) ────────────────────────────────
   const activeNavItem = ref<string>('dashboard')
 
   function setActiveNavItem(item: string) {
     activeNavItem.value = item
   }
 
-  // ── Toast notifications (post-MVP: voir DDR future) ────────────
-  // Placeholder — implemented when notifications are added
 
   return {
     themePreference,

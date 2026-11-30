@@ -99,10 +99,8 @@ impl VoteTally {
     /// Art. 25-1: if rejected but for_votes > 1/3 of total shares,
     /// the assembly may immediately re-vote under art. 24.
     fn absolute_majority(&self) -> VoteResult {
-        // strictly more than half of total shares
         let threshold = self.shares_total / 2 + 1;
         let passed = self.for_votes >= threshold;
-        // art. 25-1: strictly more than one third of total shares
         let eligible_for_second_vote = if !passed && self.for_votes * 3 > self.shares_total {
             Some(SecondVoteType::Art25_1)
         } else {
@@ -130,7 +128,6 @@ impl VoteTally {
         let shares_threshold_met = self.for_votes >= threshold;
         let owners_threshold_met = self.favorable_owners * 3 >= self.total_owners * 2;
         let passed = shares_threshold_met && owners_threshold_met;
-        // art. 26-1: strictly more than half of total shares in favour
         let eligible_for_second_vote = if !passed && self.for_votes * 2 > self.shares_total {
             Some(SecondVoteType::Art26_1)
         } else {
@@ -208,7 +205,6 @@ mod tests {
 
     #[test]
     fn art25_requires_absolute_majority() {
-        // 400/1000 < 500 → rejected even if majority of present
         let d = tally(1000, 700, 400, 300);
         let result = d.compute(&VoteRule::AbsoluteMajority);
         assert!(!result.passed);
@@ -217,7 +213,6 @@ mod tests {
 
     #[test]
     fn art25_1_eligible_when_rejected_above_one_third() {
-        // 340/1000 > 333 → eligible for second vote under art. 24
         let d = tally(1000, 700, 340, 360);
         let result = d.compute(&VoteRule::AbsoluteMajority);
         assert!(!result.passed);
@@ -229,7 +224,6 @@ mod tests {
 
     #[test]
     fn art25_1_not_eligible_when_rejected_at_or_below_one_third() {
-        // 333/1000 = exactly 1/3 → not strictly more than 1/3, no second vote
         let d = tally(1000, 700, 333, 367);
         let result = d.compute(&VoteRule::AbsoluteMajority);
         assert!(!result.passed);
@@ -238,7 +232,6 @@ mod tests {
 
     #[test]
     fn art25_1_not_eligible_when_passed() {
-        // 501/1000 → passed, no second vote flag
         let d = tally(1000, 700, 501, 199);
         let result = d.compute(&VoteRule::AbsoluteMajority);
         assert!(result.passed);
@@ -255,7 +248,6 @@ mod tests {
 
     #[test]
     fn art26_1_eligible_when_rejected_above_half() {
-        // for=5100/9000 > 4500 (50%) but < 6001 (2/3) → rejected at art. 26, eligible for art. 26-1
         let d = VoteTally {
             shares_total: 9000,
             shares_present: 8000,
@@ -276,7 +268,6 @@ mod tests {
 
     #[test]
     fn art26_1_not_eligible_when_rejected_at_or_below_half() {
-        // for=4500/9000 = exactly 1/2 → not strictly more than 1/2, no second vote
         let d = VoteTally {
             shares_total: 9000,
             shares_present: 8000,
@@ -332,14 +323,9 @@ mod tests {
         assert!(!d.compute(&VoteRule::Unanimity).passed);
     }
 
-    // EP-003-S07: archived lots must be excluded from shares_total.
-    // The DB layer (compute_active_shares_total) enforces this; these tests
-    // document the impact of using the wrong base on majority outcomes.
 
     #[test]
     fn ep003_s07_art25_passes_with_active_base_only() {
-        // Building: 1000 total, 200 from archived lot → active = 800.
-        // For votes: 401. With active base: threshold = 401 → passes.
         let d = tally(800, 600, 401, 199);
         let result = d.compute(&VoteRule::AbsoluteMajority);
         assert!(result.passed);
@@ -348,8 +334,6 @@ mod tests {
 
     #[test]
     fn ep003_s07_art25_fails_when_archived_included_in_base() {
-        // Same votes but shares_total erroneously includes archived lot (1000).
-        // threshold = 501, 401 < 501 → incorrectly rejected.
         let d = tally(1000, 600, 401, 199);
         let result = d.compute(&VoteRule::AbsoluteMajority);
         assert!(!result.passed);
@@ -358,8 +342,6 @@ mod tests {
 
     #[test]
     fn ep003_s07_art26_threshold_shifts_with_active_base() {
-        // Active 800 shares: art.26 threshold = (800*2+2)/3 = 534.
-        // 540 in favour → passes with correct base.
         let d = VoteTally {
             shares_total: 800,
             shares_present: 700,
@@ -377,8 +359,6 @@ mod tests {
 
     #[test]
     fn ep003_s07_art26_1_eligibility_shifts_with_active_base() {
-        // Active 800: for_votes = 410 > 800/2 → eligible for art.26-1 re-vote.
-        // With inflated 1000 base: 410 <= 500 → NOT eligible (wrong).
         let active_base = tally(800, 700, 410, 290);
         let inflated_base = tally(1000, 700, 410, 290);
         let active_result = active_base.compute(&VoteRule::DoubleMajority);
@@ -390,11 +370,9 @@ mod tests {
         assert_eq!(inflated_result.eligible_for_second_vote, None);
     }
 
-    // ── Additional edge-case unit tests ────────────────────────────────────────
 
     #[test]
     fn unanimity_passes_when_all_shares_vote_in_favor() {
-        // 1000/1000 in favour, no against, no abstentions → unanimity
         let d = tally(1000, 1000, 1000, 0);
         let result = d.compute(&VoteRule::Unanimity);
         assert!(result.passed);
@@ -404,7 +382,6 @@ mod tests {
 
     #[test]
     fn art24_fails_on_exact_tie_between_for_and_against() {
-        // 300 for vs 300 against → shares_counted = 600, threshold = 301 → not strictly more
         let d = tally(1000, 600, 300, 300);
         let result = d.compute(&VoteRule::SimpleMajority);
         assert!(!result.passed);
@@ -415,7 +392,6 @@ mod tests {
 
     #[test]
     fn art25_passes_at_exact_absolute_majority_threshold() {
-        // 501/1000 → threshold = 501, 501 >= 501 → passes
         let d = tally(1000, 800, 501, 299);
         let result = d.compute(&VoteRule::AbsoluteMajority);
         assert!(result.passed);
@@ -425,9 +401,6 @@ mod tests {
 
     #[test]
     fn art26_fails_when_owners_condition_not_met_but_eligible_for_second_vote() {
-        // Shares: 700/1000 ≥ 2/3 threshold (667), so shares condition is met.
-        // Owners: 5 in favour out of 9 total → 5*3=15 < 9*2=18 → owners condition NOT met.
-        // → overall rejected, but for_votes*2 (1400) > shares_total (1000) → Art.26-1 eligible.
         let d = VoteTally {
             shares_total: 1000,
             shares_present: 900,
@@ -450,7 +423,6 @@ mod tests {
 
     #[test]
     fn art26_fails_when_only_shares_not_met_below_half_not_eligible_for_second_vote() {
-        // for_votes = 490/1000 < 500 (half) → NOT eligible for Art.26-1
         let d = VoteTally {
             shares_total: 1000,
             shares_present: 900,
@@ -468,8 +440,6 @@ mod tests {
 
     #[test]
     fn art25_fails_just_below_absolute_majority_threshold() {
-        // 500/1000 → threshold = 501, 500 < 501 → fails
-        // 500 * 3 = 1500 > 1000 → eligible for Art.25-1 (> 1/3)
         let d = tally(1000, 800, 500, 300);
         let result = d.compute(&VoteRule::AbsoluteMajority);
         assert!(!result.passed);

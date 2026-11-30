@@ -738,7 +738,6 @@ mod tests {
 
     #[test]
     fn target_amount_is_exact_for_round_inputs() {
-        // 5 % of 10 000 = 500.00
         assert_eq!(
             works_fund_target_amount(Decimal::new(10_000, 0), Decimal::new(5, 0)),
             Decimal::new(50_000, 2)
@@ -747,7 +746,6 @@ mod tests {
 
     #[test]
     fn target_amount_rounds_to_two_decimals() {
-        // 5 % of 333.33 = 16.6665 -> 16.67 at 2 dp
         assert_eq!(
             works_fund_target_amount(Decimal::new(33_333, 2), Decimal::new(5, 0)),
             Decimal::new(1_667, 2)

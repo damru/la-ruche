@@ -4,9 +4,7 @@ withDefaults(defineProps<{
 }>(), {
   as: 'p',
 })
-
 </script>
-
 <template>
   <component
     :is="as"
@@ -15,7 +13,6 @@ withDefaults(defineProps<{
     <slot></slot>
   </component>
 </template>
-
 <style scoped>
 .c-eyebrow {
   display: flex;

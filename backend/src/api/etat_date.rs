@@ -207,14 +207,7 @@ async fn build_header(
     let unit = db::unit::get(pool, unit_id, building_id)
         .await?
         .ok_or(AppError::NotFound)?;
-    // Syndic name comes from the active governance mandate; SIRET comes from
-    // `building.manager_siret` (governance_mandate has no SIRET column). This is
-    // a known data-model coupling: a syndic change must also update manager_siret
-    // (documented in ADR-011 amendment).
     let syndic_name = db::governance_mandate::current_syndic_name(pool, building_id).await?;
-    // Extra context for the questionnaire annex (all pre-existing queries):
-    // current owner of the lot, syndic mandate start, last/next general
-    // meeting, last works-fund levy of the building.
     let owner_name = db::unit::list_owners(pool, unit_id, building_id)
         .await?
         .into_iter()

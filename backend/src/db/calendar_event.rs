@@ -1,4 +1,3 @@
-// ── db/calendar_event.rs — Événements manuels du calendrier (EP-014-S03) ──
 
 use chrono::{DateTime, NaiveDate, NaiveTime, Utc};
 use serde::{Deserialize, Serialize};

@@ -3,7 +3,6 @@
     <slot></slot>
   </div>
 </template>
-
 <style scoped>
 .c-card-note {
   display: flex;
@@ -16,7 +15,6 @@
   font-size: var(--text-xs);
   line-height: 1.4;
 }
-
 .c-card-note :deep(svg) {
   width: var(--icon-xs);
   height: var(--icon-xs);

@@ -1,22 +1,15 @@
 <script setup lang="ts">
-// DashboardAgendaCard — EP-014-S05. Reads the same `/calendar/events` feed as
-// S01, truncated to the next 5 events over 30 days. Fetch is delegated to the
-// parent (DashboardView's `Promise.allSettled`, same `valueOr` pattern as the
-// other cards) — this component only renders `events`.
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useFormatters } from '@/composables/useFormatters'
 import type { CalendarEvent, CalendarSource } from '@/types/domain'
-
 const props = defineProps<{
   events: CalendarEvent[]
 }>()
-
 const router = useRouter()
 const { t } = useI18n()
 const { formatRelative } = useFormatters()
-
 const SOURCE_BADGE_VARIANT: Record<CalendarSource, 'primary' | 'accent' | 'warn' | 'err' | 'default' | 'valid'> = {
   meeting: 'primary',
   contract: 'warn',
@@ -25,18 +18,15 @@ const SOURCE_BADGE_VARIANT: Record<CalendarSource, 'primary' | 'accent' | 'warn'
   maintenance: 'accent',
   manual: 'default',
 }
-
 const sorted = computed(() =>
   [...props.events].sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? '')),
 )
 const visibleEvents = computed(() => sorted.value.slice(0, 5))
 const extraCount = computed(() => Math.max(0, sorted.value.length - 5))
-
 function onEventClick(event: CalendarEvent) {
   router.push(event.link)
 }
 </script>
-
 <template>
   <CCard>
     <CSectionHeader>
@@ -49,7 +39,6 @@ function onEventClick(event: CalendarEvent) {
         </CSectionLink>
       </template>
     </CSectionHeader>
-
     <CEmptyState
       v-if="visibleEvents.length === 0"
       :title="t('calendar.empty.title')"
