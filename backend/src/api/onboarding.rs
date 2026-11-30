@@ -120,6 +120,21 @@ pub async fn status(State(state): State<Arc<AppState>>) -> AppResult<Response> {
 /// (cookies access_token + refresh_token).
 ///
 /// Returns 409 if the instance is already initialised (at least one user exists).
+/// The wizard runs once per instance. The check is inside the bootstrap
+/// transaction so two concurrent first runs cannot both pass it and create two
+/// buildings.
+async fn ensure_first_run(tx: &mut sqlx::PgConnection) -> AppResult<()> {
+    let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM user_account")
+        .fetch_one(&mut *tx)
+        .await?;
+    if count > 0 {
+        return Err(AppError::conflict_code(
+            "errors.onboarding.already_initialized",
+        ));
+    }
+    Ok(())
+}
+
 pub async fn bootstrap(
     State(state): State<Arc<AppState>>,
     Json(input): Json<BootstrapInput>,
@@ -138,15 +153,7 @@ pub async fn bootstrap(
 
     let mut tx = state.pool.begin().await?;
 
-    let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM user_account")
-        .fetch_one(&mut *tx)
-        .await?;
-
-    if count > 0 {
-        return Err(AppError::conflict_code(
-            "errors.onboarding.already_initialized",
-        ));
-    }
+    ensure_first_run(&mut tx).await?;
 
     let building_row = sqlx::query(
         "INSERT INTO building (name, address_line1, postal_code, city, shares_total) \
