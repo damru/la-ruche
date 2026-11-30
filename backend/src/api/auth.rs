@@ -19,7 +19,6 @@ use crate::{
     errors::{AppError, AppResult},
 };
 
-
 #[derive(Deserialize, Validate, ToSchema)]
 pub struct LoginInput {
     #[validate(email)]
@@ -64,7 +63,6 @@ pub struct LoginResponse {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub phone: Option<String>,
 }
-
 
 fn set_cookie(name: &str, value: &str, max_age_secs: u64, secure: bool) -> String {
     let secure_flag = if secure { "; Secure" } else { "" };
@@ -125,7 +123,6 @@ fn parse_roles(raw_roles: &[String]) -> AppResult<Vec<Role>> {
         })
         .collect()
 }
-
 
 /// POST /auth/login
 pub async fn login(
@@ -541,7 +538,6 @@ pub async fn update_me(
         phone: input.phone,
     }))
 }
-
 
 pub async fn passkey_register_start(
     State(_state): State<Arc<AppState>>,

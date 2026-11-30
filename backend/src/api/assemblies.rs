@@ -25,7 +25,6 @@ use crate::{
     errors::{AppError, AppResult},
 };
 
-
 #[derive(Debug, Deserialize, Validate, ToSchema)]
 pub struct CreateMeetingInput {
     #[validate(length(min = 1))]
@@ -199,7 +198,6 @@ pub struct MeetingAttendanceInputEntry {
 pub struct SaveMeetingAttendanceInput {
     pub entries: Vec<MeetingAttendanceInputEntry>,
 }
-
 
 pub async fn list(
     auth: AuthUser,

@@ -378,7 +378,6 @@ pub async fn close_linked_to_task(
     Ok(())
 }
 
-
 #[derive(Debug, serde::Deserialize)]
 pub struct UpdateReportInput {
     pub title: String,
@@ -439,7 +438,6 @@ pub async fn delete(pool: &PgPool, id: Uuid, building_id: Uuid) -> AppResult<()>
     tx.commit().await?;
     Ok(())
 }
-
 
 /// List documents attached to a report (id, original_name, mime_type, size_bytes, created_at).
 pub async fn list_documents(
@@ -518,7 +516,6 @@ pub async fn detach_document(
 
     Ok(result.rows_affected() > 0)
 }
-
 
 /// Comment row enriched with author name (JOIN user_account).
 /// Append-only: never updated nor deleted (cascade on report delete only).

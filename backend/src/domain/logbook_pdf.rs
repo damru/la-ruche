@@ -130,7 +130,6 @@ pub fn render_logbook(data: &LogbookPdfData) -> Result<Vec<u8>, String> {
     tpl::compile_template("logbook", &build_payload(data))
 }
 
-
 #[derive(Serialize)]
 struct LogbookPayload {
     title: String,

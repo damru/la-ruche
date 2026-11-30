@@ -19,7 +19,6 @@ use crate::{
     errors::{AppError, AppResult},
 };
 
-
 #[derive(Serialize, ToSchema)]
 pub struct BuildingResponse {
     pub id: Uuid,
@@ -61,7 +60,6 @@ pub struct UpdateBuildingInput {
     pub shares_total: i32,
     pub bylaws_date: Option<chrono::NaiveDate>,
 }
-
 
 /// GET /building
 pub async fn get(
@@ -152,7 +150,6 @@ pub async fn update(
         created_at: row.created_at,
     }))
 }
-
 
 #[derive(Serialize, ToSchema)]
 pub struct AllocationKeyResponse {
@@ -411,7 +408,6 @@ pub async fn set_key_shares(
     Ok(StatusCode::NO_CONTENT)
 }
 
-
 #[derive(Serialize, ToSchema)]
 pub struct EddReferenceResponse {
     pub id: Uuid,
@@ -554,7 +550,6 @@ pub async fn key_audit(
         db::audit::list_by_entity(&state.pool, auth.building_id, "allocation_key", id).await?;
     Ok(Json(entries))
 }
-
 
 /// GET /building/registry
 /// Returns building info + all active units + all allocation keys + shares matrix

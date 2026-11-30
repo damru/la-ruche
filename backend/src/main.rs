@@ -1,4 +1,3 @@
-
 use std::{env, path::Path, sync::Arc};
 
 use laruche::{
@@ -112,11 +111,15 @@ async fn main() -> anyhow::Result<()> {
 
     let app = Router::new()
         .merge(api::router(Arc::clone(&state), webauthn))
-        .layer(SetSensitiveHeadersLayer::new([axum::http::header::AUTHORIZATION]))
+        .layer(SetSensitiveHeadersLayer::new([
+            axum::http::header::AUTHORIZATION,
+        ]))
         .layer(TraceLayer::new_for_http())
-        .layer(TimeoutLayer::with_status_code(axum::http::StatusCode::REQUEST_TIMEOUT, std::time::Duration::from_secs(30)))
-        .layer(CorsLayer::new())
-        ;
+        .layer(TimeoutLayer::with_status_code(
+            axum::http::StatusCode::REQUEST_TIMEOUT,
+            std::time::Duration::from_secs(30),
+        ))
+        .layer(CorsLayer::new());
 
     let state_jobs = Arc::clone(&state);
     tokio::spawn(async move {

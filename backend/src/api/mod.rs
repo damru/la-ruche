@@ -448,7 +448,6 @@ async fn notice() -> &'static str {
     NOTICE_TEXT
 }
 
-
 #[derive(OpenApi)]
 #[openapi(
     info(

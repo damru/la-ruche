@@ -18,7 +18,6 @@ use crate::{
     errors::{AppError, AppResult},
 };
 
-
 #[derive(Serialize, ToSchema)]
 pub struct OwnerSummary {
     pub id: Uuid,
@@ -114,7 +113,6 @@ fn require_manager(auth: &AuthUser) -> AppResult<()> {
         Err(AppError::Forbidden)
     }
 }
-
 
 /// GET /units
 pub async fn list(

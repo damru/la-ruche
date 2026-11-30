@@ -10,13 +10,8 @@ use crate::{
 
 pub fn hash_password(password: &str, cfg: &AuthSettings) -> AppResult<String> {
     let salt = generate_salt();
-    let params = Params::new(
-        cfg.argon2_memory_kb,
-        cfg.argon2_iterations,
-        1,
-        None,
-    )
-    .map_err(|_| AppError::Internal(anyhow::anyhow!("Invalid Argon2 params")))?;
+    let params = Params::new(cfg.argon2_memory_kb, cfg.argon2_iterations, 1, None)
+        .map_err(|_| AppError::Internal(anyhow::anyhow!("Invalid Argon2 params")))?;
 
     let argon2 = Argon2::new(Algorithm::Argon2id, Version::V0x13, params);
 

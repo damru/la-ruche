@@ -157,7 +157,6 @@ pub async fn delete(
     Ok(StatusCode::NO_CONTENT)
 }
 
-
 /// GET /reports/{id}/documents — list documents attached to a report.
 /// All authenticated roles can list documents.
 pub async fn list_documents(
@@ -213,7 +212,6 @@ pub async fn detach_document(
     }
     Ok(StatusCode::NO_CONTENT)
 }
-
 
 #[derive(Deserialize)]
 pub struct AddCommentInput {

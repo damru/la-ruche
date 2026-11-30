@@ -24,4 +24,3 @@ pub fn build_webauthn(cfg: &AppSettings) -> AppResult<Webauthn> {
         .build()
         .map_err(|e| AppError::Internal(anyhow::anyhow!("WebAuthn build: {}", e)))
 }
-

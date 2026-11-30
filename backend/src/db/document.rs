@@ -501,7 +501,6 @@ pub async fn delete_orphaned_tx(
     Ok(())
 }
 
-
 /// All building ids — used by the S3 orphan-cleanup job to iterate per
 /// building bucket (EP-005-S09).
 pub async fn all_building_ids(pool: &PgPool) -> AppResult<Vec<Uuid>> {

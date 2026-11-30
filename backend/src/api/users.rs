@@ -26,7 +26,6 @@ fn parse_role(raw: &str) -> AppResult<Role> {
         .map_err(|_| AppError::validation_code("errors.users.invalid_role"))
 }
 
-
 #[derive(Deserialize, Validate)]
 pub struct InviteInput {
     #[validate(email)]
@@ -120,7 +119,6 @@ fn require_manager(auth: &AuthUser) -> AppResult<()> {
 fn require_manager_or_board(auth: &AuthUser) -> AppResult<()> {
     auth.require_any_role(&[Role::Manager, Role::BoardMember])
 }
-
 
 /// GET /users — list active users + pending invitations for the current building
 pub async fn list(

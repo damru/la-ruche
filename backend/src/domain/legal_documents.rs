@@ -57,7 +57,6 @@ pub struct LegalDocumentHeader {
     pub fonds_travaux_derniere_cotisation: Option<Decimal>,
 }
 
-
 /// One `label | amount` row of a regulatory table.
 #[derive(Serialize)]
 struct LignePayload {
@@ -277,7 +276,6 @@ struct QuestionnairePayload {
     opah: Option<bool>,
     icpe: Option<String>,
 }
-
 
 /// Residence + syndic + lot header lines, shared by both documents.
 fn base_header_lines(header: &LegalDocumentHeader) -> Vec<String> {

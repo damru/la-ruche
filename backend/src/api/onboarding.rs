@@ -18,7 +18,6 @@ use crate::{
     errors::{AppError, AppResult},
 };
 
-
 #[derive(Deserialize, Validate, ToSchema)]
 pub struct BootstrapInput {
     #[validate(email)]
@@ -55,7 +54,6 @@ pub struct BootstrapResponse {
     pub last_name: String,
     pub first_name: String,
 }
-
 
 fn set_cookie(name: &str, value: &str, max_age_secs: u64, secure: bool) -> String {
     let secure_flag = if secure { "; Secure" } else { "" };
@@ -94,7 +92,6 @@ fn build_auth_cookie_headers(
     )?;
     Ok(headers)
 }
-
 
 /// GET /onboarding/status
 ///

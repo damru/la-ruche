@@ -323,7 +323,6 @@ mod tests {
         assert!(!d.compute(&VoteRule::Unanimity).passed);
     }
 
-
     #[test]
     fn ep003_s07_art25_passes_with_active_base_only() {
         let d = tally(800, 600, 401, 199);
@@ -369,7 +368,6 @@ mod tests {
         );
         assert_eq!(inflated_result.eligible_for_second_vote, None);
     }
-
 
     #[test]
     fn unanimity_passes_when_all_shares_vote_in_favor() {

@@ -115,7 +115,6 @@ mod tests {
         ));
     }
 
-
     #[test]
     fn resident_creation_valid_names() {
         assert!(validate_resident_creation("Marie", "Dupont").is_ok());

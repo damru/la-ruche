@@ -1,4 +1,3 @@
-
 use crate::errors::AppResult;
 use axum::http::StatusCode;
 
@@ -110,7 +109,3 @@ pub mod claims {
     stub!(get);
     stub!(update);
 }
-
-
-
-
