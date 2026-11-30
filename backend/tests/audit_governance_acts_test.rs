@@ -41,6 +41,53 @@ async fn seed_unit(pool: &sqlx::PgPool, building_id: Uuid, number: &str) -> Uuid
     unit.id
 }
 
+async fn attach_notice_document(
+    pool: &sqlx::PgPool,
+    meeting_id: Uuid,
+    building_id: Uuid,
+    actor: Uuid,
+) {
+    let document_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO document (building_id, original_name, storage_path, bucket, mime_type,
+                               size_bytes, visible_to_roles, uploaded_by)
+         VALUES ($1, 'convocation.pdf', $2, 'test', 'application/pdf', 1, ARRAY['manager']::user_role[], $3)
+         RETURNING id",
+    )
+    .bind(building_id)
+    .bind(format!("{meeting_id}/convocation.pdf"))
+    .bind(actor)
+    .fetch_one(pool)
+    .await
+    .expect("document");
+    sqlx::query(
+        "INSERT INTO general_meeting_document (meeting_id, document_id, kind)
+         VALUES ($1, $2, 'notice')",
+    )
+    .bind(meeting_id)
+    .bind(document_id)
+    .execute(pool)
+    .await
+    .expect("meeting document");
+}
+
+/// A meeting must be `called` before its session can open: `start` refuses any
+/// other status, so every test that drives a session goes through this.
+async fn call_meeting(pool: &sqlx::PgPool, meeting_id: Uuid, building_id: Uuid, actor: Uuid) {
+    attach_notice_document(pool, meeting_id, building_id, actor).await;
+    laruche::db::assembly::call(
+        pool,
+        meeting_id,
+        building_id,
+        laruche::api::assemblies::CallMeetingInput {
+            channel: laruche::api::assemblies::ConvocationChannelDto::Lrar,
+            sent_at: None,
+        },
+        Some(actor),
+    )
+    .await
+    .expect("call");
+}
+
 async fn seed_meeting(pool: &sqlx::PgPool, building_id: Uuid, actor: Uuid) -> Uuid {
     let meeting = laruche::db::assembly::create(
         pool,
@@ -128,6 +175,7 @@ async fn calling_a_meeting_journals_the_notice_date_it_writes() {
     let (ctx, pool) = common::rbac_setup().await;
     let server = common::test_server().await;
     let meeting_id = seed_meeting(&pool, ctx.building_id, ctx.manager_id).await;
+    attach_notice_document(&pool, meeting_id, ctx.building_id, ctx.manager_id).await;
 
     let response = server
         .post(&format!("/api/v1/meetings/{meeting_id}/call"))
@@ -174,6 +222,7 @@ async fn attendance_is_journalled_with_the_state_before_and_after() {
     let (ctx, pool) = common::rbac_setup().await;
     let unit_id = seed_unit(&pool, ctx.building_id, "A1").await;
     let meeting_id = seed_meeting(&pool, ctx.building_id, ctx.manager_id).await;
+    call_meeting(&pool, meeting_id, ctx.building_id, ctx.manager_id).await;
     start_meeting(&pool, meeting_id, ctx.building_id, ctx.manager_id).await;
 
     save_attendance(
@@ -222,6 +271,7 @@ async fn a_vote_is_journalled_without_the_voter_identity() {
     let (ctx, pool) = common::rbac_setup().await;
     let unit_id = seed_unit(&pool, ctx.building_id, "A2").await;
     let meeting_id = seed_meeting(&pool, ctx.building_id, ctx.manager_id).await;
+    call_meeting(&pool, meeting_id, ctx.building_id, ctx.manager_id).await;
     start_meeting(&pool, meeting_id, ctx.building_id, ctx.manager_id).await;
     let resolution_id =
         seed_resolution(&pool, meeting_id, ctx.building_id, ctx.manager_id, 1).await;
