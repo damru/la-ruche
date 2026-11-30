@@ -426,8 +426,6 @@ pub async fn update(
         changed.insert("old_title".into(), serde_json::json!(old_title));
         changed.insert("new_title".into(), serde_json::json!(input.title));
     }
-    // The description text never enters the append-only frise: the timeline only
-    // needs to say it changed, and a free-text body would outlive any erasure.
     if old_description != input.description {
         changed.insert("description_changed".into(), serde_json::json!(true));
     }
@@ -646,9 +644,6 @@ pub async fn add_comment(
     .await?;
     let comment_id: Uuid = row.try_get("id")?;
 
-    // Only the comment id reaches the payload: the actor is already the event
-    // author, and repeating an id that survives anonymisation would let the
-    // timeline re-identify a reporter whose name was erased.
     journal::emit(
         &mut *tx,
         &journal::Event::activity(
