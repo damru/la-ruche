@@ -27,26 +27,33 @@ impl FromRequestParts<Arc<AppState>> for AuthUser {
     }
 }
 
+/// Reads the access token from the request. The cookie wins: two `Set-Cookie`
+/// values become two `Cookie` headers after a redirect, and each must be read
+/// separately — a single concatenated value would truncate the second one. The
+/// `Authorization: Bearer` header is the fallback for API clients that hold no
+/// cookie jar.
 fn extract_token(parts: &Parts) -> Option<String> {
+    token_from_cookies(parts).or_else(|| token_from_bearer(parts))
+}
+
+fn token_from_cookies(parts: &Parts) -> Option<String> {
     for cookie_header in parts.headers.get_all(header::COOKIE) {
-        if let Ok(cookies) = cookie_header.to_str() {
-            for cookie in cookies.split(';') {
-                let cookie = cookie.trim();
-                if let Some(val) = cookie.strip_prefix("access_token=") {
-                    return Some(val.to_string());
-                }
+        let Ok(cookies) = cookie_header.to_str() else {
+            continue;
+        };
+        for cookie in cookies.split(';') {
+            if let Some(value) = cookie.trim().strip_prefix("access_token=") {
+                return Some(value.to_string());
             }
         }
     }
-
-    if let Some(auth_header) = parts.headers.get(header::AUTHORIZATION) {
-        let val = auth_header.to_str().ok()?;
-        if let Some(token) = val.strip_prefix("Bearer ") {
-            return Some(token.to_string());
-        }
-    }
-
     None
+}
+
+fn token_from_bearer(parts: &Parts) -> Option<String> {
+    let header = parts.headers.get(header::AUTHORIZATION)?;
+    let value = header.to_str().ok()?;
+    value.strip_prefix("Bearer ").map(str::to_string)
 }
 
 /// Optional extractor — for mixed routes (auth or public)
