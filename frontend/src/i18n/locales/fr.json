@@ -1726,14 +1726,17 @@
       "closed": "Clôturé",
       "updated": "Signalement modifié",
       "comment_added": "Commentaire ajouté",
-      "document_detached": "Pièce jointe retirée",
+      "document_detached": "Document retiré",
       "link_revoked": "Lien prestataire révoqué",
       "unknown": "Événement : {action}"
     },
     "detail": {
       "fromReport": "issue du signalement",
       "expires": "Expire le {date}",
-      "statusTransition": "{old} → {new}"
+      "statusTransition": "{old} → {new}",
+      "titleChange": "Titre : {old} → {new}",
+      "descriptionChanged": "Description modifiée",
+      "unitChanged": "Lot modifié"
     }
   },
   "errors": {

@@ -84,6 +84,15 @@ function payloadText(event: TimelineEvent): string | null {
         : null
     case 'created':
       return payload.source_report_id ? t('timeline.detail.fromReport') : null
+    case 'updated': {
+      const changes: string[] = []
+      if (typeof payload.new_title === 'string' && typeof payload.old_title === 'string') {
+        changes.push(t('timeline.detail.titleChange', { old: payload.old_title, new: payload.new_title }))
+      }
+      if (typeof payload.new_description === 'string') changes.push(t('timeline.detail.descriptionChanged'))
+      if (typeof payload.new_unit_id === 'string') changes.push(t('timeline.detail.unitChanged'))
+      return changes.length > 0 ? changes.join(' · ') : null
+    }
     default:
       return null
   }
