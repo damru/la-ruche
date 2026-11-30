@@ -393,6 +393,21 @@ pub async fn update(
         None => return Ok(None),
     };
 
+    let before_diff = field_diff(&[
+        (
+            "meeting_type",
+            json_val(&before_type),
+            json_val(&meeting_type.to_string()),
+        ),
+        (
+            "meeting_date",
+            json_val(&before_date),
+            json_val(&input.meeting_date),
+        ),
+        ("location", json_opt(&before_location), json_opt(&location)),
+        ("agenda", json_opt(&before_agenda), json_opt(&agenda)),
+    ]);
+
     journal::emit(
         &mut *tx,
         &journal::Event::audit(
@@ -402,18 +417,8 @@ pub async fn update(
             journal::EntityType::Assembly,
             row.id,
             journal::Action::Update,
-            Some(serde_json::json!({
-                "meeting_type": before_type,
-                "meeting_date": before_date,
-                "location": before_location,
-                "agenda": before_agenda,
-            })),
-            Some(serde_json::json!({
-                "meeting_type": meeting_type,
-                "meeting_date": input.meeting_date,
-                "location": location,
-                "agenda": agenda,
-            })),
+            Some(before_diff.0),
+            Some(before_diff.1),
         ),
     )
     .await?;
@@ -587,15 +592,17 @@ pub async fn call(
 
     let mut tx = pool.begin().await?;
 
-    let old_status: Option<String> = sqlx::query_scalar(
-        "SELECT status::text FROM general_meeting WHERE id = $1 AND building_id = $2 FOR UPDATE",
+    let old_row: Option<(String, Option<chrono::NaiveDate>)> = sqlx::query_as(
+        "SELECT status::text, notice_date FROM general_meeting \
+         WHERE id = $1 AND building_id = $2 FOR UPDATE",
     )
     .bind(id)
     .bind(building_id)
     .fetch_optional(&mut *tx)
     .await?;
 
-    let Some(old_status) = old_status.filter(|s| s == meeting_status::DRAFT) else {
+    let Some((old_status, old_notice_date)) = old_row.filter(|(s, _)| s == meeting_status::DRAFT)
+    else {
         return Err(AppError::conflict_code(
             "errors.meetings.not_in_draft_status",
         ));
@@ -637,9 +644,13 @@ pub async fn call(
             journal::EntityType::Assembly,
             id,
             journal::Action::Call,
-            Some(serde_json::json!({ "status": old_status })),
+            Some(serde_json::json!({
+                "status": old_status,
+                "notice_date": old_notice_date.map(|d| d.to_string()),
+            })),
             Some(serde_json::json!({
                 "status": meeting_status::CALLED,
+                "notice_date": chrono::Utc::now().naive_utc().date().to_string(),
                 "convocation_sent_at": sent_at,
                 "convocation_channel": channel,
             })),
@@ -649,6 +660,44 @@ pub async fn call(
 
     tx.commit().await?;
     Ok(())
+}
+
+/// Serializes a value into a diff slot; an absent value becomes `null`.
+pub(crate) fn json_val<T: serde::Serialize>(value: &T) -> Option<serde_json::Value> {
+    Some(serde_json::to_value(value).unwrap_or(serde_json::Value::Null))
+}
+
+/// Serializes an optional value, keeping "absent" distinguishable from "null".
+pub(crate) fn json_opt<T: serde::Serialize>(value: &Option<T>) -> Option<serde_json::Value> {
+    value
+        .as_ref()
+        .map(|v| serde_json::to_value(v).unwrap_or(serde_json::Value::Null))
+}
+
+/// Field-scoped before/after maps: only the fields that actually changed
+/// appear, which is what makes a diff readable years later.
+pub(crate) fn field_diff(
+    fields: &[(&str, Option<serde_json::Value>, Option<serde_json::Value>)],
+) -> (serde_json::Value, serde_json::Value) {
+    let mut old = serde_json::Map::new();
+    let mut new = serde_json::Map::new();
+    for (name, before, after) in fields {
+        if before == after {
+            continue;
+        }
+        old.insert(
+            (*name).to_string(),
+            before.clone().unwrap_or(serde_json::Value::Null),
+        );
+        new.insert(
+            (*name).to_string(),
+            after.clone().unwrap_or(serde_json::Value::Null),
+        );
+    }
+    (
+        serde_json::Value::Object(old),
+        serde_json::Value::Object(new),
+    )
 }
 
 ///Evaluates the convocation completeness checklist for an AG.
@@ -1992,6 +2041,20 @@ pub async fn update_resolution(
         None => return Ok(None),
     };
 
+    let before_diff = field_diff(&[
+        ("title", json_val(&before_title), json_val(&title)),
+        (
+            "description",
+            json_val(&before_description),
+            json_val(&description),
+        ),
+        (
+            "vote_type",
+            json_val(&before_vote_type),
+            json_val(&vote_type),
+        ),
+    ]);
+
     journal::emit(
         &mut *tx,
         &journal::Event::audit(
@@ -2001,16 +2064,8 @@ pub async fn update_resolution(
             journal::EntityType::Resolution,
             resolution_id,
             journal::Action::Update,
-            Some(serde_json::json!({
-                "title": before_title,
-                "description": before_description,
-                "vote_type": before_vote_type,
-            })),
-            Some(serde_json::json!({
-                "title": title,
-                "description": description,
-                "vote_type": vote_type,
-            })),
+            Some(before_diff.0),
+            Some(before_diff.1),
         ),
     )
     .await?;

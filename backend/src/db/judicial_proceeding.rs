@@ -4,6 +4,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::{
+    db::assembly::{field_diff, json_val},
     domain::journal,
     errors::{AppError, AppResult},
 };
@@ -366,6 +367,43 @@ pub async fn update(
         return Ok(None);
     }
 
+    let before_diff = field_diff(&[
+        (
+            "proceeding_type",
+            json_val(&before_proceeding_type),
+            json_val(&proceeding_type),
+        ),
+        ("status", json_val(&before_status), json_val(&status)),
+        ("subject", json_val(&before_subject), json_val(&subject)),
+        ("claimant", json_val(&before_claimant), json_val(&claimant)),
+        (
+            "defendant",
+            json_val(&before_defendant),
+            json_val(&defendant),
+        ),
+        (
+            "jurisdiction",
+            json_val(&before_jurisdiction),
+            json_val(&jurisdiction),
+        ),
+        (
+            "case_reference",
+            json_val(&before_case_reference),
+            json_val(&case_reference),
+        ),
+        (
+            "opened_at",
+            json_val(&before_opened_at),
+            json_val(&input.opened_at),
+        ),
+        (
+            "closed_at",
+            json_val(&before_closed_at),
+            json_val(&input.closed_at),
+        ),
+        ("outcome", json_val(&before_outcome), json_val(&outcome)),
+    ]);
+
     journal::emit(
         &mut *tx,
         &journal::Event::audit(
@@ -375,30 +413,8 @@ pub async fn update(
             journal::EntityType::JudicialProceeding,
             id,
             journal::Action::Update,
-            Some(serde_json::json!({
-                "proceeding_type": before_proceeding_type,
-                "status": before_status,
-                "subject": before_subject,
-                "claimant": before_claimant,
-                "defendant": before_defendant,
-                "jurisdiction": before_jurisdiction,
-                "case_reference": before_case_reference,
-                "opened_at": before_opened_at,
-                "closed_at": before_closed_at,
-                "outcome": before_outcome,
-            })),
-            Some(serde_json::json!({
-                "proceeding_type": proceeding_type,
-                "status": status,
-                "subject": subject,
-                "claimant": claimant,
-                "defendant": defendant,
-                "jurisdiction": jurisdiction,
-                "case_reference": case_reference,
-                "opened_at": input.opened_at,
-                "closed_at": input.closed_at,
-                "outcome": outcome,
-            })),
+            Some(before_diff.0),
+            Some(before_diff.1),
         ),
     )
     .await?;

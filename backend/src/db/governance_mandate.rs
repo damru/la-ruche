@@ -4,6 +4,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::{
+    db::assembly::{field_diff, json_val},
     domain::journal,
     errors::{AppError, AppResult},
 };
@@ -289,6 +290,31 @@ pub async fn update(
     .execute(&mut *tx)
     .await?;
 
+    let before_diff = field_diff(&[
+        ("role", json_val(&before_role), json_val(&role)),
+        (
+            "holder_name",
+            json_val(&before_holder_name),
+            json_val(&holder_name),
+        ),
+        (
+            "user_id",
+            json_val(&before_user_id),
+            json_val(&input.user_id),
+        ),
+        (
+            "start_date",
+            json_val(&before_start_date),
+            json_val(&input.start_date),
+        ),
+        (
+            "end_date",
+            json_val(&before_end_date),
+            json_val(&input.end_date),
+        ),
+        ("notes", json_val(&before_notes), json_val(&notes)),
+    ]);
+
     journal::emit(
         &mut *tx,
         &journal::Event::audit(
@@ -298,22 +324,8 @@ pub async fn update(
             journal::EntityType::GovernanceMandate,
             id,
             journal::Action::Update,
-            Some(serde_json::json!({
-                "role": before_role,
-                "holder_name": before_holder_name,
-                "user_id": before_user_id,
-                "start_date": before_start_date,
-                "end_date": before_end_date,
-                "notes": before_notes,
-            })),
-            Some(serde_json::json!({
-                "role": role,
-                "holder_name": holder_name,
-                "user_id": input.user_id,
-                "start_date": input.start_date,
-                "end_date": input.end_date,
-                "notes": notes,
-            })),
+            Some(before_diff.0),
+            Some(before_diff.1),
         ),
     )
     .await?;
