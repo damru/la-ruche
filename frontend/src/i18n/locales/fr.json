@@ -1378,6 +1378,7 @@
     "emailOptional": "Adresse e-mail (optionnelle)",
     "emailOptionalHint": "Si renseignée, l'invitation peut être envoyée depuis la liste.",
     "emailAlreadyExists": "Cette adresse e-mail est déjà utilisée",
+    "anonymizedCannotReactivate": "Un compte anonymisé ne peut pas être réactivé",
     "userAlreadyHasAccess": "Cet utilisateur a déjà un accès",
     "sendInviteMessage": "Envoyer un lien d'invitation à {name}.",
     "archived": "Archivé",

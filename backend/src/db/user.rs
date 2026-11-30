@@ -211,9 +211,20 @@ pub async fn update_roles(
     .bind(building_id)
     .fetch_optional(&mut *tx)
     .await?;
-    let old_roles = row
-        .and_then(|r| r.try_get::<Option<Vec<String>>, _>("roles").ok().flatten())
+    let Some(row) = row else {
+        return Err(crate::errors::AppError::NotFound);
+    };
+    let old_roles: Vec<String> = row
+        .try_get::<Option<Vec<String>>, _>("roles")?
         .unwrap_or_default();
+    let mut old_sorted = old_roles.clone();
+    old_sorted.sort_unstable();
+    let mut new_sorted: Vec<String> = roles.to_vec();
+    new_sorted.sort_unstable();
+    if old_sorted == new_sorted {
+        tx.commit().await?;
+        return Ok(());
+    }
 
     sqlx::query!(
         r#"UPDATE user_building SET roles = $3::user_role[], updated_at = NOW()
@@ -702,6 +713,18 @@ pub async fn reactivate_user(
 ) -> crate::errors::AppResult<bool> {
     let mut tx = pool.begin().await?;
 
+    let erased: Option<bool> = sqlx::query_scalar(
+        "SELECT (password_hash IS NULL AND active = FALSE) FROM user_account WHERE id = $1",
+    )
+    .bind(user_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+    if erased.unwrap_or(false) {
+        return Err(crate::errors::AppError::conflict_code(
+            "errors.users.anonymized_cannot_reactivate",
+        ));
+    }
+
     let result = sqlx::query(
         r#"UPDATE user_building SET end_date = NULL, updated_at = NOW()
            WHERE user_id = $1 AND building_id = $2 AND end_date IS NOT NULL"#,
@@ -746,18 +769,25 @@ pub async fn update_resident(
 ) -> crate::errors::AppResult<()> {
     let mut tx = pool.begin().await?;
 
-    sqlx::query(
-        r#"UPDATE user_account
+    let updated = sqlx::query(
+        r#"UPDATE user_account a
            SET first_name = $2, last_name = $3, email = $4, phone = $5, updated_at = NOW()
-           WHERE id = $1"#,
+           FROM user_building b
+           WHERE a.id = $1 AND b.user_id = a.id AND b.building_id = $6"#,
     )
     .bind(user_id)
     .bind(first_name)
     .bind(last_name)
     .bind(email)
     .bind(phone)
+    .bind(building_id)
     .execute(&mut *tx)
-    .await?;
+    .await?
+    .rows_affected();
+
+    if updated == 0 {
+        return Err(crate::errors::AppError::NotFound);
+    }
 
     journal::emit(
         &mut *tx,
@@ -802,10 +832,13 @@ pub async fn anonymize_user(
     .execute(&mut *tx)
     .await?;
 
-    sqlx::query("UPDATE user_token SET used_at = NOW() WHERE user_id = $1 AND used_at IS NULL")
-        .bind(user_id)
-        .execute(&mut *tx)
-        .await?;
+    sqlx::query(
+        "UPDATE user_token SET used_at = NOW(), email = $2 WHERE user_id = $1 AND used_at IS NULL",
+    )
+    .bind(user_id)
+    .bind(anon_value)
+    .execute(&mut *tx)
+    .await?;
 
     sqlx::query(
         r#"UPDATE unit_owner
