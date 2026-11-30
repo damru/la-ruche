@@ -648,7 +648,9 @@ pub async fn add_comment(
     .await?;
     let comment_id: Uuid = row.try_get("id")?;
 
-    // The comment body is stored and anonymisable: only its id and author reach the journal.
+    // Only the comment id reaches the payload: the actor is already the event
+    // author, and repeating an id that survives anonymisation would let the
+    // timeline re-identify a reporter whose name was erased.
     journal::emit(
         &mut *tx,
         &journal::Event::activity(
@@ -658,7 +660,7 @@ pub async fn add_comment(
             journal::EntityType::Report,
             report_id,
             journal::Action::CommentAdded,
-            Some(serde_json::json!({ "comment_id": comment_id, "author_id": author_id })),
+            Some(serde_json::json!({ "comment_id": comment_id })),
         ),
     )
     .await?;

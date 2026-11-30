@@ -674,10 +674,10 @@ async fn report_comment_emits_comment_added_without_body_or_name() {
     assert_eq!(ev.len(), 2);
     assert_eq!(ev[1]["action"], json!("comment_added"));
     assert_eq!(ev[1]["payload"]["comment_id"], json!(comment_id));
-    assert_eq!(ev[1]["payload"]["author_id"], json!(ctx.manager_id));
-    // AC-3: the payload carries only the comment id and its author id — never
-    // the comment text nor a person's name.
-    assert_eq!(ev[1]["payload"].as_object().unwrap().len(), 2);
+    // The actor is already the event author; a second copy of the id would
+    // survive an anonymisation of the account it points to.
+    assert!(ev[1]["payload"].get("author_id").is_none());
+    assert_eq!(ev[1]["payload"].as_object().unwrap().len(), 1);
     let raw = serde_json::to_string(&ev[1]["payload"]).unwrap();
     assert!(
         !raw.contains(body),
