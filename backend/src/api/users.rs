@@ -169,6 +169,7 @@ pub async fn invite(
         role.as_str(),
         input.unit_id,
         expires_at,
+        Some(auth.user_id),
     )
     .await?;
 
@@ -335,7 +336,9 @@ pub async fn revoke_invite(
     Path(token_id): Path<Uuid>,
 ) -> AppResult<StatusCode> {
     require_manager(&auth)?;
-    let found = db::user::revoke_invite_by_id(&state.pool, token_id, auth.building_id).await?;
+    let found =
+        db::user::revoke_invite_by_id(&state.pool, token_id, auth.building_id, Some(auth.user_id))
+            .await?;
     if !found {
         return Err(AppError::NotFound);
     }
@@ -455,6 +458,7 @@ pub async fn send_invite(
         role,
         None,
         expires_at,
+        Some(auth.user_id),
     )
     .await?;
 

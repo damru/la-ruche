@@ -319,7 +319,9 @@ pub async fn create_invite_token(
     invited_role: &str,
     unit_id: Option<Uuid>,
     expires_at: DateTime<Utc>,
+    actor_id: Option<Uuid>,
 ) -> crate::errors::AppResult<Uuid> {
+    let mut tx = pool.begin().await?;
     let id: Uuid = sqlx::query_scalar(
         r#"INSERT INTO user_token (email, token_type, token_hash, building_id, invited_role, unit_id, expires_at)
            VALUES ($1, $2, $3, $4, $5::user_role, $6, $7)
@@ -332,8 +334,29 @@ pub async fn create_invite_token(
     .bind(invited_role)
     .bind(unit_id)
     .bind(expires_at)
-    .fetch_one(pool)
+    .fetch_one(&mut *tx)
     .await?;
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::user",
+            building_id,
+            actor_id,
+            journal::EntityType::UserAccount,
+            id,
+            journal::Action::Invite,
+            None,
+            Some(serde_json::json!({
+                "role": invited_role,
+                "unit_id": unit_id,
+                "expires_at": expires_at.to_rfc3339(),
+            })),
+        ),
+    )
+    .await?;
+
+    tx.commit().await?;
     Ok(id)
 }
 
@@ -583,7 +606,9 @@ pub async fn revoke_invite_by_id(
     pool: &PgPool,
     token_id: Uuid,
     building_id: Uuid,
+    actor_id: Option<Uuid>,
 ) -> crate::errors::AppResult<bool> {
+    let mut tx = pool.begin().await?;
     let result = sqlx::query(
         r#"UPDATE user_token SET used_at = NOW()
            WHERE id = $1 AND building_id = $2 AND token_type = $3 AND used_at IS NULL"#,
@@ -591,9 +616,30 @@ pub async fn revoke_invite_by_id(
     .bind(token_id)
     .bind(building_id)
     .bind(token_type::INVITATION)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
-    Ok(result.rows_affected() > 0)
+
+    if result.rows_affected() == 0 {
+        return Ok(false);
+    }
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::user",
+            building_id,
+            actor_id,
+            journal::EntityType::UserAccount,
+            token_id,
+            journal::Action::Invite,
+            Some(serde_json::json!({ "used": false })),
+            Some(serde_json::json!({ "used": true, "revoked": true })),
+        ),
+    )
+    .await?;
+
+    tx.commit().await?;
+    Ok(true)
 }
 
 /// Archive a user (revoke building access without deleting data).
@@ -872,7 +918,9 @@ pub async fn create_invite_for_existing_user(
     invited_role: &str,
     unit_id: Option<Uuid>,
     expires_at: DateTime<Utc>,
+    actor_id: Option<Uuid>,
 ) -> crate::errors::AppResult<Uuid> {
+    let mut tx = pool.begin().await?;
     let id: Uuid = sqlx::query_scalar(
         r#"INSERT INTO user_token
                (user_id, email, token_type, token_hash, building_id, invited_role, unit_id, expires_at)
@@ -887,8 +935,30 @@ pub async fn create_invite_for_existing_user(
     .bind(invited_role)
     .bind(unit_id)
     .bind(expires_at)
-    .fetch_one(pool)
+    .fetch_one(&mut *tx)
     .await?;
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::user",
+            building_id,
+            actor_id,
+            journal::EntityType::UserAccount,
+            id,
+            journal::Action::Invite,
+            None,
+            Some(serde_json::json!({
+                "role": invited_role,
+                "unit_id": unit_id,
+                "expires_at": expires_at.to_rfc3339(),
+                "resent_to": user_id,
+            })),
+        ),
+    )
+    .await?;
+
+    tx.commit().await?;
     Ok(id)
 }
 
