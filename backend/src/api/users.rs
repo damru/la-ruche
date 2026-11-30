@@ -261,6 +261,37 @@ pub async fn deactivate(
     Ok(StatusCode::NO_CONTENT)
 }
 
+/// Every role in the payload must be one the catalogue knows, refused before the
+/// write so a typo cannot reach the enum cast in SQL.
+fn ensure_roles_are_known(roles: &[String]) -> AppResult<()> {
+    for role in roles {
+        parse_role(role)?;
+    }
+    Ok(())
+}
+
+/// A manager cannot strip their own manager role: doing so locks the building
+/// out of its administrator with no way back, since only a manager may grant it.
+fn ensure_manager_role_retained(target: Uuid, actor: Uuid, roles: &[String]) -> AppResult<()> {
+    if target == actor && !roles.iter().any(|r| r == Role::Manager.as_str()) {
+        return Err(AppError::validation_code(
+            "errors.users.cannot_remove_own_manager_role",
+        ));
+    }
+    Ok(())
+}
+
+/// The unique partial index on `user_account.email` is the only thing that makes
+/// a duplicate address an error; translate it into a conflict the client can act
+/// on, and leave every other database error untranslated.
+fn map_email_conflict(error: AppError) -> AppError {
+    if error.to_string().contains("user_account_email_unique") {
+        AppError::Conflict("errors.users.email_already_exists".into())
+    } else {
+        error
+    }
+}
+
 /// PUT /users/{id}/roles — update user roles (EP-002-S06, US-GP-006)
 pub async fn update_roles(
     State(state): State<Arc<AppState>>,
@@ -269,16 +300,8 @@ pub async fn update_roles(
     Json(input): Json<UpdateRolesInput>,
 ) -> AppResult<StatusCode> {
     require_manager(&auth)?;
-
-    for role in &input.roles {
-        parse_role(role)?;
-    }
-
-    if id == auth.user_id && !input.roles.iter().any(|r| r == Role::Manager.as_str()) {
-        return Err(AppError::validation_code(
-            "errors.users.cannot_remove_own_manager_role",
-        ));
-    }
+    ensure_roles_are_known(&input.roles)?;
+    ensure_manager_role_retained(id, auth.user_id, &input.roles)?;
 
     db::user::update_roles(
         &state.pool,
@@ -371,13 +394,7 @@ pub async fn create(
         Some(auth.user_id),
     )
     .await
-    .map_err(|e| {
-        if e.to_string().contains("user_account_email_unique") {
-            AppError::Conflict("errors.users.email_already_exists".into())
-        } else {
-            e
-        }
-    })?;
+    .map_err(map_email_conflict)?;
 
     let mut conn = state.pool.acquire().await?;
     db::user::create_user_building(&mut conn, user_id, auth.building_id, role.as_str()).await?;

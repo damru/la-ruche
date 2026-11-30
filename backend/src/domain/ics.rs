@@ -2,6 +2,16 @@ use chrono::Utc;
 
 use crate::domain::calendar::CalendarEvent;
 
+/// Finds the last offset at or before `limit` that falls on a UTF-8 boundary, so
+/// a fold never splits a multi-byte character in the middle.
+fn boundary_at_or_before(line: &str, start: usize, limit: usize) -> usize {
+    let mut end = (start + limit).min(line.len());
+    while end > start && !line.is_char_boundary(end) {
+        end -= 1;
+    }
+    end
+}
+
 /// RFC 5545 line folding: lines must not exceed 75 octets: continuation
 /// lines start with a single space, joined by CRLF.
 fn fold_line(line: &str) -> String {
@@ -15,10 +25,7 @@ fn fold_line(line: &str) -> String {
     let mut first = true;
     while start < bytes.len() {
         let limit = if first { 75 } else { 74 };
-        let mut end = (start + limit).min(bytes.len());
-        while end < bytes.len() && !line.is_char_boundary(end) {
-            end -= 1;
-        }
+        let end = boundary_at_or_before(line, start, limit);
         if !first {
             folded.push_str("\r\n ");
         }
