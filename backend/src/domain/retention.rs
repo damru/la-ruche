@@ -3,13 +3,24 @@
 
 use chrono::{DateTime, Months, Utc};
 
-/// Legal retention duration in months for a document category, `None` when
-/// the category must be conserved indefinitely (founding documents, PV d'AG,
-/// carnet d'entretien — LEGAL §1.2, §3.4, §6.1).
+/// Document categories that must never be purged, whatever the elapsed time:
+/// the founding acts of the co-ownership (règlement, état descriptif de
+/// division), the general-assembly minutes that carry the decisions, and the
+/// maintenance logbook the decree keeps for the life of the building — LEGAL
+/// §1.2, §3.4, §6.1.
+const INDEFINITE_RETENTION: &[&str] =
+    &["reglement_copropriete", "edd", "pv_ag", "carnet_entretien"];
+
+/// Every other category is kept ten years, the accounting retention period.
+const ACCOUNTING_RETENTION_MONTHS: u32 = 120;
+
+/// Legal retention duration in months for a document category, `None` when the
+/// category must be conserved indefinitely.
 pub fn retention_months(category: &str) -> Option<u32> {
-    match category {
-        "reglement_copropriete" | "edd" | "pv_ag" | "carnet_entretien" => None,
-        _ => Some(120),
+    if INDEFINITE_RETENTION.contains(&category) {
+        None
+    } else {
+        Some(ACCOUNTING_RETENTION_MONTHS)
     }
 }
 

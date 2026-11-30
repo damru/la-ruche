@@ -169,6 +169,7 @@ pub async fn invite(
         role.as_str(),
         input.unit_id,
         expires_at,
+        Some(auth.user_id),
     )
     .await?;
 
@@ -246,11 +247,49 @@ pub async fn deactivate(
         .and_then(|b| b.departure_date)
         .unwrap_or_else(|| chrono::Utc::now().naive_utc().date());
 
-    let found = db::user::archive_user(&state.pool, id, auth.building_id, departure_date).await?;
+    let found = db::user::archive_user(
+        &state.pool,
+        id,
+        auth.building_id,
+        departure_date,
+        Some(auth.user_id),
+    )
+    .await?;
     if !found {
         return Err(AppError::NotFound);
     }
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// Every role in the payload must be one the catalogue knows, refused before the
+/// write so a typo cannot reach the enum cast in SQL.
+fn ensure_roles_are_known(roles: &[String]) -> AppResult<()> {
+    for role in roles {
+        parse_role(role)?;
+    }
+    Ok(())
+}
+
+/// A manager cannot strip their own manager role: doing so locks the building
+/// out of its administrator with no way back, since only a manager may grant it.
+fn ensure_manager_role_retained(target: Uuid, actor: Uuid, roles: &[String]) -> AppResult<()> {
+    if target == actor && !roles.iter().any(|r| r == Role::Manager.as_str()) {
+        return Err(AppError::validation_code(
+            "errors.users.cannot_remove_own_manager_role",
+        ));
+    }
+    Ok(())
+}
+
+/// The unique partial index on `user_account.email` is the only thing that makes
+/// a duplicate address an error; translate it into a conflict the client can act
+/// on, and leave every other database error untranslated.
+fn map_email_conflict(error: AppError) -> AppError {
+    if error.to_string().contains("user_account_email_unique") {
+        AppError::Conflict("errors.users.email_already_exists".into())
+    } else {
+        error
+    }
 }
 
 /// PUT /users/{id}/roles — update user roles (EP-002-S06, US-GP-006)
@@ -261,18 +300,17 @@ pub async fn update_roles(
     Json(input): Json<UpdateRolesInput>,
 ) -> AppResult<StatusCode> {
     require_manager(&auth)?;
+    ensure_roles_are_known(&input.roles)?;
+    ensure_manager_role_retained(id, auth.user_id, &input.roles)?;
 
-    for role in &input.roles {
-        parse_role(role)?;
-    }
-
-    if id == auth.user_id && !input.roles.iter().any(|r| r == Role::Manager.as_str()) {
-        return Err(AppError::validation_code(
-            "errors.users.cannot_remove_own_manager_role",
-        ));
-    }
-
-    db::user::update_roles(&state.pool, id, auth.building_id, &input.roles).await?;
+    db::user::update_roles(
+        &state.pool,
+        id,
+        auth.building_id,
+        &input.roles,
+        Some(auth.user_id),
+    )
+    .await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -302,7 +340,14 @@ pub async fn anonymize(
     let anon_id = Uuid::new_v4();
     let anon_value = owners::anonymized_value(anon_id);
 
-    db::user::anonymize_user(&state.pool, id, &anon_value).await?;
+    db::user::anonymize_user(
+        &state.pool,
+        id,
+        auth.building_id,
+        &anon_value,
+        Some(auth.user_id),
+    )
+    .await?;
 
     Ok(StatusCode::NO_CONTENT)
 }
@@ -314,7 +359,9 @@ pub async fn revoke_invite(
     Path(token_id): Path<Uuid>,
 ) -> AppResult<StatusCode> {
     require_manager(&auth)?;
-    let found = db::user::revoke_invite_by_id(&state.pool, token_id, auth.building_id).await?;
+    let found =
+        db::user::revoke_invite_by_id(&state.pool, token_id, auth.building_id, Some(auth.user_id))
+            .await?;
     if !found {
         return Err(AppError::NotFound);
     }
@@ -343,17 +390,14 @@ pub async fn create(
         &input.first_name,
         &input.last_name,
         email.as_deref(),
+        auth.building_id,
+        Some(auth.user_id),
     )
     .await
-    .map_err(|e| {
-        if e.to_string().contains("user_account_email_unique") {
-            AppError::Conflict("errors.users.email_already_exists".into())
-        } else {
-            e
-        }
-    })?;
+    .map_err(map_email_conflict)?;
 
-    db::user::create_user_building(&state.pool, user_id, auth.building_id, role.as_str()).await?;
+    let mut conn = state.pool.acquire().await?;
+    db::user::create_user_building(&mut conn, user_id, auth.building_id, role.as_str()).await?;
 
     Ok((
         StatusCode::CREATED,
@@ -432,6 +476,7 @@ pub async fn send_invite(
         role,
         None,
         expires_at,
+        Some(auth.user_id),
     )
     .await?;
 
@@ -475,6 +520,8 @@ pub async fn update_resident(
         input.last_name.trim(),
         email.as_deref(),
         phone,
+        auth.building_id,
+        Some(auth.user_id),
     )
     .await
     .map_err(|e| {
@@ -496,7 +543,8 @@ pub async fn reactivate(
 ) -> AppResult<StatusCode> {
     require_manager(&auth)?;
 
-    let found = db::user::reactivate_user(&state.pool, id, auth.building_id).await?;
+    let found =
+        db::user::reactivate_user(&state.pool, id, auth.building_id, Some(auth.user_id)).await?;
     if !found {
         return Err(AppError::NotFound);
     }

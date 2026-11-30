@@ -257,9 +257,10 @@ pub async fn update(
         .validate()
         .map_err(|_| AppError::validation_code("errors.meetings.invalid_meeting_payload"))?;
 
-    let meeting = crate::db::assembly::update(&state.pool, id, auth.building_id, input)
-        .await?
-        .ok_or(AppError::NotFound)?;
+    let meeting =
+        crate::db::assembly::update(&state.pool, id, auth.building_id, input, Some(auth.user_id))
+            .await?
+            .ok_or(AppError::NotFound)?;
     Ok(Json(meeting))
 }
 
@@ -270,7 +271,7 @@ pub async fn call(
     Json(input): Json<CallMeetingInput>,
 ) -> AppResult<StatusCode> {
     auth.require_role(&Role::Manager)?;
-    crate::db::assembly::call(&state.pool, id, auth.building_id, input).await?;
+    crate::db::assembly::call(&state.pool, id, auth.building_id, input, Some(auth.user_id)).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -281,7 +282,9 @@ pub async fn delete(
     Path(id): Path<Uuid>,
 ) -> AppResult<StatusCode> {
     auth.require_role(&Role::Manager)?;
-    let deleted = crate::db::assembly::delete_meeting(&state.pool, id, auth.building_id).await?;
+    let deleted =
+        crate::db::assembly::delete_meeting(&state.pool, id, auth.building_id, Some(auth.user_id))
+            .await?;
     if !deleted {
         return Err(AppError::NotFound);
     }
@@ -310,7 +313,7 @@ pub async fn close(
     Path(id): Path<Uuid>,
 ) -> AppResult<StatusCode> {
     auth.require_role(&Role::Manager)?;
-    crate::db::assembly::close(&state.pool, id, auth.building_id).await?;
+    crate::db::assembly::close(&state.pool, id, auth.building_id, Some(auth.user_id)).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -339,8 +342,14 @@ pub async fn create_resolution(
         .validate()
         .map_err(|_| AppError::validation_code("errors.meetings.invalid_resolution_payload"))?;
 
-    let resolution =
-        crate::db::assembly::create_resolution(&state.pool, id, auth.building_id, input).await?;
+    let resolution = crate::db::assembly::create_resolution(
+        &state.pool,
+        id,
+        auth.building_id,
+        input,
+        Some(auth.user_id),
+    )
+    .await?;
     Ok((StatusCode::CREATED, Json(resolution)))
 }
 
@@ -365,6 +374,7 @@ pub async fn update_resolution(
         resolution_id,
         auth.building_id,
         input,
+        Some(auth.user_id),
     )
     .await?
     .ok_or(AppError::NotFound)?;
@@ -383,6 +393,7 @@ pub async fn delete_resolution(
         meeting_id,
         resolution_id,
         auth.building_id,
+        Some(auth.user_id),
     )
     .await?;
     if !deleted {
@@ -404,6 +415,7 @@ pub async fn reorder_resolutions(
         id,
         auth.building_id,
         input.ordered_ids,
+        Some(auth.user_id),
     )
     .await?;
     Ok(Json(resolutions))
@@ -477,6 +489,7 @@ pub async fn finalize_resolution(
         resolution_id,
         auth.building_id,
         new_status,
+        Some(auth.user_id),
     )
     .await?;
 
@@ -564,7 +577,14 @@ pub async fn save_attendance(
     Json(input): Json<SaveMeetingAttendanceInput>,
 ) -> AppResult<StatusCode> {
     auth.require_role(&Role::Manager)?;
-    crate::db::assembly::save_attendance(&state.pool, id, auth.building_id, input.entries).await?;
+    crate::db::assembly::save_attendance(
+        &state.pool,
+        id,
+        auth.building_id,
+        input.entries,
+        Some(auth.user_id),
+    )
+    .await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -609,7 +629,8 @@ pub async fn start(
     input
         .validate()
         .map_err(|_| AppError::validation_code("errors.meetings.session_roles_required"))?;
-    crate::db::assembly::start(&state.pool, id, auth.building_id, input).await?;
+    crate::db::assembly::start(&state.pool, id, auth.building_id, input, Some(auth.user_id))
+        .await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -639,6 +660,7 @@ pub async fn patch_resolution(
         resolution_id,
         auth.building_id,
         input.description,
+        Some(auth.user_id),
     )
     .await?
     .ok_or(AppError::NotFound)?;
@@ -680,6 +702,7 @@ pub async fn attach_minutes(
         id,
         input.document_id,
         auth.building_id,
+        Some(auth.user_id),
     )
     .await?;
     Ok(StatusCode::NO_CONTENT)
@@ -693,7 +716,8 @@ pub async fn sign_minutes(
     Json(input): Json<SignMinutesInput>,
 ) -> AppResult<StatusCode> {
     auth.require_role(&Role::Manager)?;
-    crate::db::assembly::sign_minutes(&state.pool, id, auth.building_id, input).await?;
+    crate::db::assembly::sign_minutes(&state.pool, id, auth.building_id, input, Some(auth.user_id))
+        .await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -705,7 +729,8 @@ pub async fn notify_minutes(
     Path(id): Path<Uuid>,
 ) -> AppResult<StatusCode> {
     auth.require_role(&Role::Manager)?;
-    crate::db::assembly::notify_minutes(&state.pool, id, auth.building_id).await?;
+    crate::db::assembly::notify_minutes(&state.pool, id, auth.building_id, Some(auth.user_id))
+        .await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

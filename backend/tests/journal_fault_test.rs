@@ -14,7 +14,7 @@ async fn a_failing_activity_sink_keeps_the_mutation() {
     let report_id = insert_report(&mut tx, building_id, author_id).await;
 
     journal::emit(
-        &mut *tx,
+        &mut tx,
         &Event::activity(
             "tests::journal_fault",
             uuid::Uuid::new_v4(),
@@ -54,7 +54,7 @@ async fn a_failing_audit_sink_aborts_the_mutation() {
     let mut tx = pool.begin().await.expect("begin");
     let budget_id = uuid::Uuid::new_v4();
     let emitted = journal::emit(
-        &mut *tx,
+        &mut tx,
         &Event::audit(
             "tests::journal_fault",
             uuid::Uuid::new_v4(),

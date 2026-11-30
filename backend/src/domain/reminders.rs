@@ -52,6 +52,52 @@ pub struct ContractReminderSpec {
     pub start_date: NaiveDate,
 }
 
+/// Reminders derived from the contract's end date: the expiry itself, and — for
+/// an auto-renewing contract — both the notice deadline and the renewal date.
+/// A date already past is skipped rather than created late, except the expiry
+/// reminder which is clamped to today so a recently signed contract still warns.
+fn end_of_term_reminders(
+    contract: &ContractReminderSpec,
+    today: NaiveDate,
+) -> Vec<PendingReminder> {
+    let Some(end_date) = contract.end_date.filter(|date| *date > today) else {
+        return Vec::new();
+    };
+    let mut reminders = Vec::new();
+
+    if let Some(date) = end_date.checked_sub_days(Days::new(EXPIRATION_REMINDER_LEAD_DAYS)) {
+        reminders.push(PendingReminder {
+            kind: ReminderKind::Expiration,
+            reminder_date: date.max(today),
+        });
+    }
+
+    if contract.auto_renewal
+        && let Some(notice) = contract.notice_days
+    {
+        let termination_margin = notice as u64 + TERMINATION_REMINDER_MARGIN_DAYS;
+        if let Some(date) = end_date.checked_sub_days(Days::new(termination_margin))
+            && date > today
+        {
+            reminders.push(PendingReminder {
+                kind: ReminderKind::Termination,
+                reminder_date: date,
+            });
+        }
+
+        if let Some(date) = end_date.checked_sub_days(Days::new(notice as u64))
+            && date > today
+        {
+            reminders.push(PendingReminder {
+                kind: ReminderKind::Renewal,
+                reminder_date: date,
+            });
+        }
+    }
+
+    reminders
+}
+
 /// Generates all reminders to create/recreate for a contract.
 /// Called at contract creation and on every subsequent update.
 pub fn compute_reminders(
@@ -60,39 +106,7 @@ pub fn compute_reminders(
 ) -> Vec<PendingReminder> {
     let mut reminders = Vec::new();
 
-    if let Some(end_date) = contract.end_date
-        && end_date > today
-    {
-        if let Some(date) = end_date.checked_sub_days(Days::new(EXPIRATION_REMINDER_LEAD_DAYS)) {
-            reminders.push(PendingReminder {
-                kind: ReminderKind::Expiration,
-                reminder_date: date.max(today),
-            });
-        }
-
-        if contract.auto_renewal
-            && let Some(notice) = contract.notice_days
-        {
-            let margin = notice as u64 + TERMINATION_REMINDER_MARGIN_DAYS;
-            if let Some(date) = end_date.checked_sub_days(Days::new(margin))
-                && date > today
-            {
-                reminders.push(PendingReminder {
-                    kind: ReminderKind::Termination,
-                    reminder_date: date,
-                });
-            }
-
-            if let Some(date) = end_date.checked_sub_days(Days::new(notice as u64))
-                && date > today
-            {
-                reminders.push(PendingReminder {
-                    kind: ReminderKind::Renewal,
-                    reminder_date: date,
-                });
-            }
-        }
-    }
+    reminders.extend(end_of_term_reminders(contract, today));
 
     if let Some(freq_months) = contract.payment_frequency_months {
         let effective_end = contract.end_date.unwrap_or_else(|| {

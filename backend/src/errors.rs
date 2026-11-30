@@ -76,14 +76,22 @@ struct ErrorBody {
     message: String,
 }
 
-impl IntoResponse for AppError {
-    fn into_response(self) -> Response {
+impl AppError {
+    /// A 5xx is a bug or an outage: the detail goes to the log, the client only
+    /// gets a generic message. A 4xx is the caller's problem and is not logged.
+    fn log_if_internal(&self) {
         if matches!(
             self,
             AppError::Database(_) | AppError::Internal(_) | AppError::Storage(_)
         ) {
             tracing::error!(error = %self, "Internal error");
         }
+    }
+}
+
+impl IntoResponse for AppError {
+    fn into_response(self) -> Response {
+        self.log_if_internal();
 
         let (status, code, message) = match &self {
             AppError::Validation(msg) => (StatusCode::BAD_REQUEST, "validation_error", msg.clone()),

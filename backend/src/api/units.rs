@@ -306,8 +306,9 @@ pub async fn transfer(
     .fetch_optional(&state.pool)
     .await?;
 
+    let mut conn = state.pool.acquire().await?;
     db::unit::transfer_ownership(
-        &state.pool,
+        &mut conn,
         id,
         auth.building_id,
         input.user_id,
@@ -318,22 +319,44 @@ pub async fn transfer(
     if let Some(old_id) = old_owner_id
         && old_id != input.user_id
     {
-        let other_units: i64 = sqlx::query_scalar(
-            r#"SELECT COUNT(*) FROM unit_owner uo
-               JOIN unit u ON u.id = uo.unit_id
-               WHERE uo.user_id = $1 AND u.building_id = $2 AND uo.end_date IS NULL"#,
+        revoke_orphaned_owner_access(
+            &state.pool,
+            old_id,
+            auth.building_id,
+            input.start_date,
+            auth.user_id,
         )
-        .bind(old_id)
-        .bind(auth.building_id)
-        .fetch_one(&state.pool)
         .await?;
-
-        if other_units == 0 {
-            db::user::archive_user(&state.pool, old_id, auth.building_id, input.start_date).await?;
-        }
     }
 
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// Selling the last lot leaves the former owner with building access and no
+/// reason to keep it: their membership is archived on the transfer date. Anyone
+/// who still owns another lot keeps the access and the account.
+async fn revoke_orphaned_owner_access(
+    pool: &sqlx::PgPool,
+    owner_id: Uuid,
+    building_id: Uuid,
+    transfer_date: chrono::NaiveDate,
+    actor: Uuid,
+) -> AppResult<()> {
+    let remaining: i64 = sqlx::query_scalar(
+        r#"SELECT COUNT(*) FROM unit_owner uo
+           JOIN unit u ON u.id = uo.unit_id
+           WHERE uo.user_id = $1 AND u.building_id = $2 AND uo.end_date IS NULL"#,
+    )
+    .bind(owner_id)
+    .bind(building_id)
+    .fetch_one(pool)
+    .await?;
+
+    if remaining > 0 {
+        return Ok(());
+    }
+    db::user::archive_user(pool, owner_id, building_id, transfer_date, Some(actor)).await?;
+    Ok(())
 }
 
 /// GET /units/{id}/charges — EP-004-S06

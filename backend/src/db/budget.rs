@@ -542,6 +542,18 @@ pub async fn close(
     Ok(true)
 }
 
+/// A budget can only be amended once it has been voted in general assembly: a
+/// draft is edited directly, and a closed budget is history. Anything else is
+/// refused before a rectificatif is created.
+fn ensure_budget_can_be_amended(status: &str) -> crate::errors::AppResult<()> {
+    if status != budget_status::APPROVED {
+        return Err(crate::errors::AppError::unprocessable_entity_code(
+            "errors.budget.rectificatif_requires_approved",
+        ));
+    }
+    Ok(())
+}
+
 /// Creates a rectificatif (amendment) budget for an existing approved budget.
 ///
 /// Pattern B (ADR-009): a new `draft` budget is created with `parent_budget_id`
@@ -579,11 +591,7 @@ pub async fn create_rectificatif(
         None => return Err(crate::errors::AppError::NotFound),
     };
 
-    if original.status != budget_status::APPROVED {
-        return Err(crate::errors::AppError::unprocessable_entity_code(
-            "errors.budget.rectificatif_requires_approved",
-        ));
-    }
+    ensure_budget_can_be_amended(&original.status)?;
 
     let next_rectificatif_version: i32 = sqlx::query_scalar!(
         r#"SELECT COALESCE(MAX(rectificatif_version), 0) + 1 as "next!"
@@ -1089,6 +1097,23 @@ pub async fn delete_line(
 
 /// Generates one levy_call header, per-unit/per-budget-line entries in levy_call_unit,
 /// and aggregate totals in levy_call_line. Returns the count of distinct units levied.
+/// The works-fund share of a levy has no budget line of its own: it is carried
+/// by a `levy_call_unit` row with a NULL `budget_line_id`, which is what keeps it
+/// out of the per-line totals while still being billed to the unit.
+fn works_fund_rows(l: &LevyInsert) -> Vec<(Uuid, Option<Uuid>, Uuid, Decimal, i32, i32)> {
+    if l.works_fund_amount <= Decimal::ZERO {
+        return Vec::new();
+    }
+    vec![(
+        l.unit_id,
+        None,
+        l.key_id,
+        l.works_fund_amount,
+        l.shares_snapshot as i32,
+        l.shares_total_snapshot as i32,
+    )]
+}
+
 pub async fn generate_levies(
     pool: &PgPool,
     budget_id: Uuid,
@@ -1131,16 +1156,7 @@ pub async fn generate_levies(
             *line_totals.entry(line_alloc.budget_line_id).or_default() += line_alloc.amount;
         }
 
-        if l.works_fund_amount > Decimal::ZERO {
-            unit_rows.push((
-                l.unit_id,
-                None,
-                l.key_id,
-                l.works_fund_amount,
-                l.shares_snapshot as i32,
-                l.shares_total_snapshot as i32,
-            ));
-        }
+        unit_rows.extend(works_fund_rows(l));
     }
 
     for chunk in unit_rows.chunks(1000) {
