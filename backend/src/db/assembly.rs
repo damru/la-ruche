@@ -20,6 +20,7 @@ use crate::{
     domain::immutability::meeting_status,
     domain::{
         immutability::{self, Entity},
+        journal,
         vote::VoteTally,
     },
     errors::{AppError, AppResult},
@@ -262,6 +263,10 @@ pub async fn create(
         MeetingTypeDto::Annual => crate::db::calendar::meeting_type::ANNUAL,
         MeetingTypeDto::Extraordinary => crate::db::calendar::meeting_type::EXTRAORDINARY,
     };
+    let location = input.location.clone();
+    let agenda = input.agenda.clone();
+
+    let mut tx = pool.begin().await?;
 
     let row = sqlx::query_as::<_, MeetingRow>(
         r#"
@@ -287,9 +292,30 @@ pub async fn create(
     .bind(input.location)
     .bind(input.agenda)
     .bind(created_by)
-    .fetch_one(pool)
+    .fetch_one(&mut *tx)
     .await?;
 
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::assembly",
+            building_id,
+            Some(created_by),
+            journal::EntityType::Assembly,
+            row.id,
+            journal::Action::Create,
+            None,
+            Some(serde_json::json!({
+                "meeting_type": meeting_type,
+                "meeting_date": input.meeting_date,
+                "location": location,
+                "agenda": agenda,
+            })),
+        ),
+    )
+    .await?;
+
+    tx.commit().await?;
     Ok(row.into())
 }
 
@@ -298,11 +324,35 @@ pub async fn update(
     id: Uuid,
     building_id: Uuid,
     input: CreateMeetingInput,
+    actor_id: Option<Uuid>,
 ) -> AppResult<Option<MeetingResponse>> {
     let meeting_type = match input.meeting_type {
         MeetingTypeDto::Annual => crate::db::calendar::meeting_type::ANNUAL,
         MeetingTypeDto::Extraordinary => crate::db::calendar::meeting_type::EXTRAORDINARY,
     };
+
+    let mut tx = pool.begin().await?;
+
+    let before = sqlx::query_as::<_, (String, DateTime<Utc>, Option<String>, Option<String>)>(
+        r#"
+        SELECT meeting_type::text, meeting_date, location, agenda
+        FROM general_meeting
+        WHERE id = $1 AND building_id = $2 AND status = $3::text::meeting_status
+        FOR UPDATE
+        "#,
+    )
+    .bind(id)
+    .bind(building_id)
+    .bind(meeting_status::DRAFT)
+    .fetch_optional(&mut *tx)
+    .await?;
+
+    let Some((before_type, before_date, before_location, before_agenda)) = before else {
+        return Ok(None);
+    };
+
+    let location = input.location.clone();
+    let agenda = input.agenda.clone();
 
     let row = sqlx::query_as::<_, MeetingRow>(
         r#"
@@ -335,17 +385,72 @@ pub async fn update(
     .bind(input.location)
     .bind(input.agenda)
     .bind(meeting_status::DRAFT)
-    .fetch_optional(pool)
+    .fetch_optional(&mut *tx)
     .await?;
 
-    Ok(row.map(Into::into))
+    let row = match row {
+        Some(row) => row,
+        None => return Ok(None),
+    };
+
+    let before_diff = field_diff(&[
+        (
+            "meeting_type",
+            json_val(&before_type),
+            json_val(&meeting_type.to_string()),
+        ),
+        (
+            "meeting_date",
+            json_val(&before_date),
+            json_val(&input.meeting_date),
+        ),
+        ("location", json_opt(&before_location), json_opt(&location)),
+        ("agenda", json_opt(&before_agenda), json_opt(&agenda)),
+    ]);
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::assembly",
+            building_id,
+            actor_id,
+            journal::EntityType::Assembly,
+            row.id,
+            journal::Action::Update,
+            Some(before_diff.0),
+            Some(before_diff.1),
+        ),
+    )
+    .await?;
+
+    tx.commit().await?;
+    Ok(Some(row.into()))
 }
 
 /// Deletes a draft meeting and its children (votes, resolutions, attendance,
 /// documents) atomically. The `status = 'draft'` SQL filter yields no row for
 /// a non-draft, foreign or unknown meeting -> `Ok(false)` -> 404.
-pub async fn delete_meeting(pool: &PgPool, id: Uuid, building_id: Uuid) -> AppResult<bool> {
+pub async fn delete_meeting(
+    pool: &PgPool,
+    id: Uuid,
+    building_id: Uuid,
+    actor_id: Option<Uuid>,
+) -> AppResult<bool> {
     let mut tx = pool.begin().await?;
+
+    let before = sqlx::query_as::<_, (String, DateTime<Utc>, Option<String>, Option<String>)>(
+        "SELECT meeting_type::text, meeting_date, location, agenda FROM general_meeting \
+         WHERE id = $1 AND building_id = $2 AND status = $3::text::meeting_status FOR UPDATE",
+    )
+    .bind(id)
+    .bind(building_id)
+    .bind(meeting_status::DRAFT)
+    .fetch_optional(&mut *tx)
+    .await?;
+
+    let Some((before_type, before_date, before_location, before_agenda)) = before else {
+        return Ok(false);
+    };
 
     sqlx::query(
         r#"
@@ -425,6 +530,28 @@ pub async fn delete_meeting(pool: &PgPool, id: Uuid, building_id: Uuid) -> AppRe
     .await?
     .rows_affected();
 
+    if deleted > 0 {
+        journal::emit(
+            &mut *tx,
+            &journal::Event::audit(
+                "db::assembly",
+                building_id,
+                actor_id,
+                journal::EntityType::Assembly,
+                id,
+                journal::Action::Delete,
+                Some(serde_json::json!({
+                    "meeting_type": before_type,
+                    "meeting_date": before_date,
+                    "location": before_location,
+                    "agenda": before_agenda,
+                })),
+                None,
+            ),
+        )
+        .await?;
+    }
+
     tx.commit().await?;
     Ok(deleted > 0)
 }
@@ -434,6 +561,7 @@ pub async fn call(
     id: Uuid,
     building_id: Uuid,
     input: CallMeetingInput,
+    actor_id: Option<Uuid>,
 ) -> AppResult<()> {
     let has_notice_document = sqlx::query_scalar!(
         r#"
@@ -462,6 +590,24 @@ pub async fn call(
     let channel = convocation_channel_to_db(&input.channel);
     let sent_at = input.sent_at.unwrap_or_else(chrono::Utc::now);
 
+    let mut tx = pool.begin().await?;
+
+    let old_row: Option<(String, Option<chrono::NaiveDate>)> = sqlx::query_as(
+        "SELECT status::text, notice_date FROM general_meeting \
+         WHERE id = $1 AND building_id = $2 FOR UPDATE",
+    )
+    .bind(id)
+    .bind(building_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+
+    let Some((old_status, old_notice_date)) = old_row.filter(|(s, _)| s == meeting_status::DRAFT)
+    else {
+        return Err(AppError::conflict_code(
+            "errors.meetings.not_in_draft_status",
+        ));
+    };
+
     let affected = sqlx::query(
         r#"
         UPDATE general_meeting
@@ -479,7 +625,7 @@ pub async fn call(
     .bind(channel)
     .bind(meeting_status::CALLED)
     .bind(meeting_status::DRAFT)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?
     .rows_affected();
 
@@ -488,7 +634,70 @@ pub async fn call(
             "errors.meetings.not_in_draft_status",
         ));
     }
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::assembly",
+            building_id,
+            actor_id,
+            journal::EntityType::Assembly,
+            id,
+            journal::Action::Call,
+            Some(serde_json::json!({
+                "status": old_status,
+                "notice_date": old_notice_date.map(|d| d.to_string()),
+            })),
+            Some(serde_json::json!({
+                "status": meeting_status::CALLED,
+                "notice_date": chrono::Utc::now().naive_utc().date().to_string(),
+                "convocation_sent_at": sent_at,
+                "convocation_channel": channel,
+            })),
+        ),
+    )
+    .await?;
+
+    tx.commit().await?;
     Ok(())
+}
+
+/// Serializes a value into a diff slot; an absent value becomes `null`.
+pub(crate) fn json_val<T: serde::Serialize>(value: &T) -> Option<serde_json::Value> {
+    Some(serde_json::to_value(value).unwrap_or(serde_json::Value::Null))
+}
+
+/// Serializes an optional value, keeping "absent" distinguishable from "null".
+pub(crate) fn json_opt<T: serde::Serialize>(value: &Option<T>) -> Option<serde_json::Value> {
+    value
+        .as_ref()
+        .map(|v| serde_json::to_value(v).unwrap_or(serde_json::Value::Null))
+}
+
+/// Field-scoped before/after maps: only the fields that actually changed
+/// appear, which is what makes a diff readable years later.
+pub(crate) fn field_diff(
+    fields: &[(&str, Option<serde_json::Value>, Option<serde_json::Value>)],
+) -> (serde_json::Value, serde_json::Value) {
+    let mut old = serde_json::Map::new();
+    let mut new = serde_json::Map::new();
+    for (name, before, after) in fields {
+        if before == after {
+            continue;
+        }
+        old.insert(
+            (*name).to_string(),
+            before.clone().unwrap_or(serde_json::Value::Null),
+        );
+        new.insert(
+            (*name).to_string(),
+            after.clone().unwrap_or(serde_json::Value::Null),
+        );
+    }
+    (
+        serde_json::Value::Object(old),
+        serde_json::Value::Object(new),
+    )
 }
 
 ///Evaluates the convocation completeness checklist for an AG.
@@ -533,7 +742,28 @@ pub async fn load_convocation_checklist(
     }))
 }
 
-pub async fn close(pool: &PgPool, id: Uuid, building_id: Uuid) -> AppResult<()> {
+pub async fn close(
+    pool: &PgPool,
+    id: Uuid,
+    building_id: Uuid,
+    actor_id: Option<Uuid>,
+) -> AppResult<()> {
+    let mut tx = pool.begin().await?;
+
+    let old_status: Option<String> = sqlx::query_scalar(
+        "SELECT status::text FROM general_meeting WHERE id = $1 AND building_id = $2 FOR UPDATE",
+    )
+    .bind(id)
+    .bind(building_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+
+    let Some(old_status) = old_status.filter(|s| s == meeting_status::ONGOING) else {
+        return Err(AppError::conflict_code(
+            "errors.meetings.not_in_ongoing_status",
+        ));
+    };
+
     let affected = sqlx::query(
         r#"
         UPDATE general_meeting
@@ -545,7 +775,7 @@ pub async fn close(pool: &PgPool, id: Uuid, building_id: Uuid) -> AppResult<()> 
     .bind(building_id)
     .bind(meeting_status::CLOSED)
     .bind(meeting_status::ONGOING)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?
     .rows_affected();
 
@@ -555,6 +785,22 @@ pub async fn close(pool: &PgPool, id: Uuid, building_id: Uuid) -> AppResult<()> 
         ));
     }
 
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::assembly",
+            building_id,
+            actor_id,
+            journal::EntityType::Assembly,
+            id,
+            journal::Action::Close,
+            Some(serde_json::json!({ "status": old_status })),
+            Some(serde_json::json!({ "status": meeting_status::CLOSED })),
+        ),
+    )
+    .await?;
+
+    tx.commit().await?;
     Ok(())
 }
 
@@ -564,6 +810,7 @@ pub async fn attach_signed_minutes(
     meeting_id: Uuid,
     document_id: Uuid,
     building_id: Uuid,
+    actor_id: Option<Uuid>,
 ) -> AppResult<()> {
     let document_exists = sqlx::query_scalar!(
         "SELECT EXISTS(SELECT 1 FROM document WHERE id = $1 AND building_id = $2)",
@@ -577,6 +824,17 @@ pub async fn attach_signed_minutes(
     if !document_exists {
         return Err(AppError::NotFound);
     }
+
+    let mut tx = pool.begin().await?;
+
+    let old_document_id: Option<Uuid> = sqlx::query_scalar::<_, Option<Uuid>>(
+        "SELECT minutes_document_id FROM general_meeting WHERE id = $1 AND building_id = $2 FOR UPDATE",
+    )
+    .bind(meeting_id)
+    .bind(building_id)
+    .fetch_optional(&mut *tx)
+    .await?
+    .flatten();
 
     let affected = sqlx::query(
         r#"
@@ -592,7 +850,7 @@ pub async fn attach_signed_minutes(
     .bind(building_id)
     .bind(document_id)
     .bind(meeting_status::CLOSED)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?
     .rows_affected();
 
@@ -602,6 +860,22 @@ pub async fn attach_signed_minutes(
         ));
     }
 
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::assembly",
+            building_id,
+            actor_id,
+            journal::EntityType::Assembly,
+            meeting_id,
+            journal::Action::Update,
+            Some(serde_json::json!({ "document_id": old_document_id })),
+            Some(serde_json::json!({ "document_id": document_id })),
+        ),
+    )
+    .await?;
+
+    tx.commit().await?;
     Ok(())
 }
 
@@ -612,6 +886,7 @@ pub async fn sign_minutes(
     id: Uuid,
     building_id: Uuid,
     input: SignMinutesInput,
+    actor_id: Option<Uuid>,
 ) -> AppResult<()> {
     let now = chrono::Utc::now();
     let scrutineers_signed: Vec<ScrutineerSignature> = input
@@ -636,6 +911,23 @@ pub async fn sign_minutes(
         None
     };
 
+    let mut tx = pool.begin().await?;
+
+    let before = sqlx::query_as::<_, (Option<DateTime<Utc>>, Option<DateTime<Utc>>, serde_json::Value)>(
+        "SELECT minutes_president_signed_at, minutes_secretary_signed_at, minutes_scrutineers_signed \
+         FROM general_meeting WHERE id = $1 AND building_id = $2 FOR UPDATE",
+    )
+    .bind(id)
+    .bind(building_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+
+    let Some((before_president, before_secretary, before_scrutineers)) = before else {
+        return Err(AppError::conflict_code(
+            "errors.meetings.minutes_not_signed",
+        ));
+    };
+
     let affected = sqlx::query(
         r#"
         UPDATE general_meeting
@@ -653,9 +945,9 @@ pub async fn sign_minutes(
     .bind(building_id)
     .bind(president_at)
     .bind(secretary_at)
-    .bind(scrutineers_json)
+    .bind(scrutineers_json.clone())
     .bind(meeting_status::CLOSED)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?
     .rows_affected();
 
@@ -664,24 +956,70 @@ pub async fn sign_minutes(
             "errors.meetings.minutes_not_signed",
         ));
     }
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::assembly",
+            building_id,
+            actor_id,
+            journal::EntityType::Assembly,
+            id,
+            journal::Action::Sign,
+            Some(serde_json::json!({
+                "president_signed_at": before_president,
+                "secretary_signed_at": before_secretary,
+                "scrutineers_signed": before_scrutineers,
+            })),
+            Some(serde_json::json!({
+                // COALESCE keeps an existing signature when the flag is false: the
+                // row must describe what is stored, not what was requested.
+                "president_signed_at": president_at.or(before_president),
+                "secretary_signed_at": secretary_at.or(before_secretary),
+                "scrutineers_signed": scrutineers_json,
+            })),
+        ),
+    )
+    .await?;
+
+    tx.commit().await?;
     Ok(())
 }
 
-pub async fn notify_minutes(pool: &PgPool, id: Uuid, building_id: Uuid) -> AppResult<()> {
+pub async fn notify_minutes(
+    pool: &PgPool,
+    id: Uuid,
+    building_id: Uuid,
+    actor_id: Option<Uuid>,
+) -> AppResult<()> {
+    let now = chrono::Utc::now();
+
+    let mut tx = pool.begin().await?;
+
+    let before_notified_at: Option<DateTime<Utc>> = sqlx::query_scalar::<_, Option<DateTime<Utc>>>(
+        "SELECT minutes_notified_at FROM general_meeting WHERE id = $1 AND building_id = $2 FOR UPDATE",
+    )
+    .bind(id)
+    .bind(building_id)
+    .fetch_optional(&mut *tx)
+    .await?
+    .flatten();
+
     let affected = sqlx::query(
         r#"
         UPDATE general_meeting
-        SET minutes_notified_at = NOW(), updated_at = NOW()
+        SET minutes_notified_at = $3, updated_at = NOW()
         WHERE id = $1
           AND building_id = $2
-          AND status = $3::text::meeting_status
+          AND status = $4::text::meeting_status
           AND minutes_document_id IS NOT NULL
         "#,
     )
     .bind(id)
     .bind(building_id)
+    .bind(now)
     .bind(meeting_status::CLOSED)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?
     .rows_affected();
 
@@ -690,6 +1028,23 @@ pub async fn notify_minutes(pool: &PgPool, id: Uuid, building_id: Uuid) -> AppRe
             "errors.meetings.minutes_not_signed",
         ));
     }
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::assembly",
+            building_id,
+            actor_id,
+            journal::EntityType::Assembly,
+            id,
+            journal::Action::Update,
+            Some(serde_json::json!({ "minutes_notified_at": before_notified_at })),
+            Some(serde_json::json!({ "minutes_notified_at": now })),
+        ),
+    )
+    .await?;
+
+    tx.commit().await?;
     Ok(())
 }
 
@@ -1214,10 +1569,45 @@ pub async fn save_attendance(
     meeting_id: Uuid,
     building_id: Uuid,
     entries: Vec<MeetingAttendanceInputEntry>,
+    actor_id: Option<Uuid>,
 ) -> AppResult<()> {
     let mut tx = pool.begin().await?;
 
     lock_meeting_for_session(&mut tx, meeting_id, building_id).await?;
+
+    let before_rows: Vec<(Uuid, String, Option<String>)> = sqlx::query_as(
+        "SELECT unit_id, mode::text, representative_name FROM general_meeting_attendance \
+         WHERE meeting_id = $1 ORDER BY unit_id",
+    )
+    .bind(meeting_id)
+    .fetch_all(&mut *tx)
+    .await?;
+
+    let before_values = serde_json::json!(
+        before_rows
+            .iter()
+            .map(|(unit_id, mode, representative_name)| {
+                serde_json::json!({
+                    "unit_id": unit_id,
+                    "mode": mode,
+                    "representative_name": representative_name,
+                })
+            })
+            .collect::<Vec<_>>()
+    );
+
+    let entries_by_unit: std::collections::HashMap<Uuid, (String, Option<String>)> = entries
+        .iter()
+        .map(|entry| {
+            (
+                entry.unit_id,
+                (
+                    meeting_attendance_mode_to_db(&entry.mode).to_string(),
+                    entry.representative_name.clone(),
+                ),
+            )
+        })
+        .collect();
 
     for entry in entries {
         let updated = sqlx::query(
@@ -1243,6 +1633,41 @@ pub async fn save_attendance(
             ));
         }
     }
+
+    let new_values = serde_json::json!(
+        before_rows
+            .iter()
+            .map(|(unit_id, mode, representative_name)| {
+                match entries_by_unit.get(unit_id) {
+                    Some((new_mode, new_representative_name)) => serde_json::json!({
+                        "unit_id": unit_id,
+                        "mode": new_mode,
+                        "representative_name": new_representative_name,
+                    }),
+                    None => serde_json::json!({
+                        "unit_id": unit_id,
+                        "mode": mode,
+                        "representative_name": representative_name,
+                    }),
+                }
+            })
+            .collect::<Vec<_>>()
+    );
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::assembly",
+            building_id,
+            actor_id,
+            journal::EntityType::Assembly,
+            meeting_id,
+            journal::Action::Update,
+            Some(before_values),
+            Some(new_values),
+        ),
+    )
+    .await?;
 
     tx.commit().await?;
     Ok(())
@@ -1299,6 +1724,7 @@ pub async fn create_resolution(
     meeting_id: Uuid,
     building_id: Uuid,
     input: CreateResolutionInput,
+    actor_id: Option<Uuid>,
 ) -> AppResult<serde_json::Value> {
     let exists: bool = sqlx::query_scalar(
         "SELECT EXISTS(SELECT 1 FROM general_meeting WHERE id = $1 AND building_id = $2 AND status IN ($3::text::meeting_status,$4::text::meeting_status))",
@@ -1316,6 +1742,12 @@ pub async fn create_resolution(
         ));
     }
 
+    let title = input.title.clone();
+    let description = input.description.clone();
+    let vote_type = input.vote_type.clone();
+
+    let mut tx = pool.begin().await?;
+
     let row = sqlx::query(
         r#"
         INSERT INTO resolution (meeting_id, number, title, description, vote_type)
@@ -1328,11 +1760,35 @@ pub async fn create_resolution(
     .bind(input.title)
     .bind(input.description)
     .bind(&input.vote_type)
-    .fetch_one(pool)
+    .fetch_one(&mut *tx)
     .await?;
 
+    let resolution_id = row.try_get::<Uuid, _>("id").unwrap_or_default();
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::assembly",
+            building_id,
+            actor_id,
+            journal::EntityType::Resolution,
+            resolution_id,
+            journal::Action::Create,
+            None,
+            Some(serde_json::json!({
+                "number": input.number,
+                "title": title,
+                "description": description,
+                "vote_type": vote_type,
+            })),
+        ),
+    )
+    .await?;
+
+    tx.commit().await?;
+
     Ok(serde_json::json!({
-        "id": row.try_get::<Uuid, _>("id").unwrap_or_default(),
+        "id": resolution_id,
         "number": row.try_get::<i32, _>("number").unwrap_or(0),
         "title": row.try_get::<String, _>("title").unwrap_or_default(),
         "vote_type": row.try_get::<String, _>("vote_type").unwrap_or_default(),
@@ -1347,8 +1803,27 @@ pub async fn delete_resolution(
     meeting_id: Uuid,
     resolution_id: Uuid,
     building_id: Uuid,
+    actor_id: Option<Uuid>,
 ) -> AppResult<bool> {
     let mut tx = pool.begin().await?;
+
+    let before = sqlx::query_as::<_, (i32, String, Option<String>, String)>(
+        "SELECT r.number, r.title, r.description, r.vote_type::text \
+         FROM resolution r JOIN general_meeting gm ON gm.id = r.meeting_id \
+         WHERE r.id = $1 AND r.meeting_id = $2 AND gm.building_id = $3 \
+           AND gm.status = $4::text::meeting_status \
+         FOR UPDATE OF r",
+    )
+    .bind(resolution_id)
+    .bind(meeting_id)
+    .bind(building_id)
+    .bind(meeting_status::DRAFT)
+    .fetch_optional(&mut *tx)
+    .await?;
+
+    let Some((number, title, description, vote_type)) = before else {
+        return Ok(false);
+    };
 
     sqlx::query(
         r#"
@@ -1391,6 +1866,28 @@ pub async fn delete_resolution(
     .await?
     .rows_affected();
 
+    if deleted > 0 {
+        journal::emit(
+            &mut *tx,
+            &journal::Event::audit(
+                "db::assembly",
+                building_id,
+                actor_id,
+                journal::EntityType::Resolution,
+                resolution_id,
+                journal::Action::Delete,
+                Some(serde_json::json!({
+                    "number": number,
+                    "title": title,
+                    "description": description,
+                    "vote_type": vote_type,
+                })),
+                None,
+            ),
+        )
+        .await?;
+    }
+
     tx.commit().await?;
     Ok(deleted > 0)
 }
@@ -1402,6 +1899,7 @@ pub async fn reorder_resolutions(
     meeting_id: Uuid,
     building_id: Uuid,
     ordered_ids: Vec<Uuid>,
+    actor_id: Option<Uuid>,
 ) -> AppResult<serde_json::Value> {
     let mut tx = pool.begin().await?;
 
@@ -1438,6 +1936,13 @@ pub async fn reorder_resolutions(
         ));
     }
 
+    let old_order: Vec<Uuid> = sqlx::query_scalar::<_, Uuid>(
+        "SELECT id FROM resolution WHERE meeting_id = $1 ORDER BY number",
+    )
+    .bind(meeting_id)
+    .fetch_all(&mut *tx)
+    .await?;
+
     sqlx::query!(
         "UPDATE resolution SET number = -number WHERE meeting_id = $1",
         meeting_id
@@ -1459,6 +1964,21 @@ pub async fn reorder_resolutions(
     .execute(&mut *tx)
     .await?;
 
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::assembly",
+            building_id,
+            actor_id,
+            journal::EntityType::Assembly,
+            meeting_id,
+            journal::Action::Update,
+            Some(serde_json::json!({ "ordered_ids": old_order })),
+            Some(serde_json::json!({ "ordered_ids": ordered_ids })),
+        ),
+    )
+    .await?;
+
     tx.commit().await?;
 
     list_resolutions(pool, meeting_id, building_id).await
@@ -1470,7 +1990,30 @@ pub async fn update_resolution(
     resolution_id: Uuid,
     building_id: Uuid,
     input: CreateResolutionInput,
+    actor_id: Option<Uuid>,
 ) -> AppResult<Option<serde_json::Value>> {
+    let mut tx = pool.begin().await?;
+
+    let before = sqlx::query_as::<_, (String, Option<String>, String)>(
+        "SELECT r.title, r.description, r.vote_type::text \
+         FROM resolution r JOIN general_meeting gm ON gm.id = r.meeting_id \
+         WHERE r.id = $1 AND r.meeting_id = $2 AND gm.building_id = $3 \
+         FOR UPDATE OF r",
+    )
+    .bind(resolution_id)
+    .bind(meeting_id)
+    .bind(building_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+
+    let Some((before_title, before_description, before_vote_type)) = before else {
+        return Ok(None);
+    };
+
+    let title = input.title.clone();
+    let description = input.description.clone();
+    let vote_type = input.vote_type.clone();
+
     let row = sqlx::query(
         r#"
         UPDATE resolution
@@ -1490,18 +2033,52 @@ pub async fn update_resolution(
     .bind(input.description)
     .bind(&input.vote_type)
     .bind(building_id)
-    .fetch_optional(pool)
+    .fetch_optional(&mut *tx)
     .await?;
 
-    Ok(row.map(|r| {
-        serde_json::json!({
-            "id": r.try_get::<Uuid, _>("id").unwrap_or_default(),
-            "number": r.try_get::<i32, _>("number").unwrap_or(0),
-            "title": r.try_get::<String, _>("title").unwrap_or_default(),
-            "vote_type": r.try_get::<String, _>("vote_type").unwrap_or_default(),
-            "status": r.try_get::<String, _>("status").unwrap_or_default(),
-        })
-    }))
+    let row = match row {
+        Some(row) => row,
+        None => return Ok(None),
+    };
+
+    let before_diff = field_diff(&[
+        ("title", json_val(&before_title), json_val(&title)),
+        (
+            "description",
+            json_val(&before_description),
+            json_val(&description),
+        ),
+        (
+            "vote_type",
+            json_val(&before_vote_type),
+            json_val(&vote_type),
+        ),
+    ]);
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::assembly",
+            building_id,
+            actor_id,
+            journal::EntityType::Resolution,
+            resolution_id,
+            journal::Action::Update,
+            Some(before_diff.0),
+            Some(before_diff.1),
+        ),
+    )
+    .await?;
+
+    tx.commit().await?;
+
+    Ok(Some(serde_json::json!({
+        "id": row.try_get::<Uuid, _>("id").unwrap_or_default(),
+        "number": row.try_get::<i32, _>("number").unwrap_or(0),
+        "title": row.try_get::<String, _>("title").unwrap_or_default(),
+        "vote_type": row.try_get::<String, _>("vote_type").unwrap_or_default(),
+        "status": row.try_get::<String, _>("status").unwrap_or_default(),
+    })))
 }
 
 pub async fn cast_vote(
@@ -1524,6 +2101,14 @@ pub async fn cast_vote(
     if resolution_meeting != Some(meeting_id) {
         return Err(AppError::NotFound);
     }
+
+    let old_vote = sqlx::query_as::<_, (String, Option<Uuid>)>(
+        "SELECT position::text, proxy_for FROM vote WHERE resolution_id = $1 AND unit_id = $2 FOR UPDATE",
+    )
+    .bind(resolution_id)
+    .bind(input.unit_id)
+    .fetch_optional(&mut *tx)
+    .await?;
 
     let shares = crate::db::allocation_key::get_unit_general_share_in_tx(
         &mut tx,
@@ -1551,6 +2136,33 @@ pub async fn cast_vote(
     .bind(shares)
     .bind(input.proxy_for)
     .execute(&mut *tx)
+    .await?;
+
+    let old_values = old_vote.map(|(old_position, old_proxy_for)| {
+        serde_json::json!({
+            "unit_id": input.unit_id,
+            "position": old_position,
+            "proxy_for": old_proxy_for,
+        })
+    });
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::assembly",
+            building_id,
+            Some(user_id),
+            journal::EntityType::Resolution,
+            resolution_id,
+            journal::Action::Vote,
+            old_values,
+            Some(serde_json::json!({
+                "unit_id": input.unit_id,
+                "position": input.position.clone(),
+                "proxy_for": input.proxy_for,
+            })),
+        ),
+    )
     .await?;
 
     tx.commit().await?;
@@ -1713,11 +2325,30 @@ pub async fn start(
     id: Uuid,
     building_id: Uuid,
     input: StartMeetingInput,
+    actor_id: Option<Uuid>,
 ) -> AppResult<()> {
     let mut tx = pool.begin().await?;
 
+    let old_status: Option<String> = sqlx::query_scalar(
+        "SELECT status::text FROM general_meeting WHERE id = $1 AND building_id = $2 FOR UPDATE",
+    )
+    .bind(id)
+    .bind(building_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+
+    let Some(old_status) = old_status.filter(|s| s == meeting_status::CALLED) else {
+        return Err(AppError::conflict_code(
+            "errors.meetings.not_in_called_status",
+        ));
+    };
+
     let scrutineers_json = serde_json::to_value(&input.scrutineers)
         .map_err(|_| AppError::validation_code("errors.meetings.session_roles_required"))?;
+
+    let president_name = input.president_name.clone();
+    let secretary_name = input.secretary_name.clone();
+    let scrutineers_json_audit = scrutineers_json.clone();
 
     let affected = sqlx::query(
         r#"
@@ -1772,6 +2403,28 @@ pub async fn start(
         building_id,
     )
     .execute(&mut *tx)
+    .await?;
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::assembly",
+            building_id,
+            actor_id,
+            journal::EntityType::Assembly,
+            id,
+            journal::Action::Start,
+            Some(serde_json::json!({ "status": old_status })),
+            Some(serde_json::json!({
+                "status": meeting_status::ONGOING,
+                "president_name": president_name,
+                "president_user_id": input.president_user_id,
+                "secretary_name": secretary_name,
+                "secretary_user_id": input.secretary_user_id,
+                "scrutineers": scrutineers_json_audit,
+            })),
+        ),
+    )
     .await?;
 
     tx.commit().await?;
@@ -1845,6 +2498,7 @@ pub async fn finalize_resolution(
     resolution_id: Uuid,
     building_id: Uuid,
     new_status: &str,
+    actor_id: Option<Uuid>,
 ) -> AppResult<bool> {
     let attending: i64 = sqlx::query_scalar!(
         r#"
@@ -1882,6 +2536,22 @@ pub async fn finalize_resolution(
         return Ok(false);
     }
 
+    let mut tx = pool.begin().await?;
+
+    let old_status: Option<String> = sqlx::query_scalar(
+        "SELECT r.status::text FROM resolution r \
+         JOIN general_meeting gm ON gm.id = r.meeting_id \
+         WHERE r.id = $1 AND r.meeting_id = $2 AND gm.building_id = $3 \
+           AND gm.status = $4::text::meeting_status \
+         FOR UPDATE OF r",
+    )
+    .bind(resolution_id)
+    .bind(meeting_id)
+    .bind(building_id)
+    .bind(meeting_status::ONGOING)
+    .fetch_optional(&mut *tx)
+    .await?;
+
     sqlx::query(
         r#"
         UPDATE resolution
@@ -1899,9 +2569,27 @@ pub async fn finalize_resolution(
     .bind(meeting_id)
     .bind(building_id)
     .bind(meeting_status::ONGOING)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
 
+    if let Some(old_status) = old_status {
+        journal::emit(
+            &mut *tx,
+            &journal::Event::audit(
+                "db::assembly",
+                building_id,
+                actor_id,
+                journal::EntityType::Resolution,
+                resolution_id,
+                journal::Action::Update,
+                Some(serde_json::json!({ "status": old_status })),
+                Some(serde_json::json!({ "status": new_status })),
+            ),
+        )
+        .await?;
+    }
+
+    tx.commit().await?;
     Ok(true)
 }
 
@@ -1911,7 +2599,30 @@ pub async fn patch_resolution_description(
     resolution_id: Uuid,
     building_id: Uuid,
     description: Option<String>,
+    actor_id: Option<Uuid>,
 ) -> AppResult<Option<serde_json::Value>> {
+    let new_description = description.clone();
+
+    let mut tx = pool.begin().await?;
+
+    let before = sqlx::query_as::<_, (Option<String>,)>(
+        "SELECT r.description FROM resolution r \
+         JOIN general_meeting gm ON gm.id = r.meeting_id \
+         WHERE r.id = $1 AND r.meeting_id = $2 AND gm.building_id = $3 \
+           AND gm.status = $4::text::meeting_status \
+         FOR UPDATE OF r",
+    )
+    .bind(resolution_id)
+    .bind(meeting_id)
+    .bind(building_id)
+    .bind(meeting_status::ONGOING)
+    .fetch_optional(&mut *tx)
+    .await?;
+
+    let Some((before_description,)) = before else {
+        return Ok(None);
+    };
+
     let row = sqlx::query(
         r#"
         UPDATE resolution
@@ -1933,17 +2644,37 @@ pub async fn patch_resolution_description(
     .bind(description)
     .bind(building_id)
     .bind(meeting_status::ONGOING)
-    .fetch_optional(pool)
+    .fetch_optional(&mut *tx)
     .await?;
 
-    Ok(row.map(|r| {
-        serde_json::json!({
-            "id": r.try_get::<Uuid, _>("id").unwrap_or_default(),
-            "number": r.try_get::<i32, _>("number").unwrap_or(0),
-            "title": r.try_get::<String, _>("title").unwrap_or_default(),
-            "description": r.try_get::<Option<String>, _>("description").ok().flatten(),
-            "vote_type": r.try_get::<String, _>("vote_type").unwrap_or_default(),
-            "status": r.try_get::<String, _>("status").unwrap_or_default(),
-        })
-    }))
+    let row = match row {
+        Some(row) => row,
+        None => return Ok(None),
+    };
+
+    journal::emit(
+        &mut *tx,
+        &journal::Event::audit(
+            "db::assembly",
+            building_id,
+            actor_id,
+            journal::EntityType::Resolution,
+            resolution_id,
+            journal::Action::Update,
+            Some(serde_json::json!({ "description": before_description })),
+            Some(serde_json::json!({ "description": new_description })),
+        ),
+    )
+    .await?;
+
+    tx.commit().await?;
+
+    Ok(Some(serde_json::json!({
+        "id": row.try_get::<Uuid, _>("id").unwrap_or_default(),
+        "number": row.try_get::<i32, _>("number").unwrap_or(0),
+        "title": row.try_get::<String, _>("title").unwrap_or_default(),
+        "description": row.try_get::<Option<String>, _>("description").ok().flatten(),
+        "vote_type": row.try_get::<String, _>("vote_type").unwrap_or_default(),
+        "status": row.try_get::<String, _>("status").unwrap_or_default(),
+    })))
 }

@@ -68,7 +68,7 @@ async fn insert_and_list_for_entity_are_ordered_and_transactional() {
     // Insert inside a rolled-back transaction: nothing must persist.
     let mut tx = pool.begin().await.expect("begin");
     laruche::domain::journal::emit(
-        &mut *tx,
+        &mut tx,
         &laruche::domain::journal::Event::activity(
             "tests::activity_log",
             building_id,
@@ -99,7 +99,7 @@ async fn insert_and_list_for_entity_are_ordered_and_transactional() {
     ] {
         let mut tx = pool.begin().await.expect("begin");
         laruche::domain::journal::emit(
-            &mut *tx,
+            &mut tx,
             &laruche::domain::journal::Event::activity(
                 "tests::activity_log",
                 building_id,
