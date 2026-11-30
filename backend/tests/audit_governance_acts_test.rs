@@ -70,8 +70,6 @@ async fn attach_notice_document(
     .expect("meeting document");
 }
 
-/// A meeting must be `called` before its session can open: `start` refuses any
-/// other status, so every test that drives a session goes through this.
 async fn call_meeting(pool: &sqlx::PgPool, meeting_id: Uuid, building_id: Uuid, actor: Uuid) {
     attach_notice_document(pool, meeting_id, building_id, actor).await;
     laruche::db::assembly::call(
