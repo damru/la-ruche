@@ -324,7 +324,7 @@ async fn a_vote_is_journalled_without_the_voter_identity() {
         ctx.coowner_id,
         laruche::api::assemblies::VoteInput {
             unit_id,
-            position: "for".into(),
+            position: "in_favor".into(),
             proxy_for: None,
         },
     )
