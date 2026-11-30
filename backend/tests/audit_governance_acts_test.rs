@@ -119,7 +119,7 @@ async fn seed_resolution(
         laruche::api::assemblies::CreateResolutionInput {
             title: format!("Resolution {number}"),
             description: None,
-            vote_type: "simple".into(),
+            vote_type: "simple_majority".into(),
             number,
         },
         Some(actor),
@@ -130,6 +130,7 @@ async fn seed_resolution(
 }
 
 async fn start_meeting(pool: &sqlx::PgPool, meeting_id: Uuid, building_id: Uuid, actor: Uuid) {
+    call_meeting(pool, meeting_id, building_id, actor).await;
     laruche::db::assembly::start(
         pool,
         meeting_id,
@@ -181,7 +182,7 @@ async fn calling_a_meeting_journals_the_notice_date_it_writes() {
         .post(&format!("/api/v1/meetings/{meeting_id}/call"))
         .add_header("Authorization", &format!("Bearer {}", ctx.manager_jwt))
         .json(&json!({
-            "convocation_channel": "lrar",
+            "channel": "lrar",
             "sent_at": "2020-01-01T09:00:00Z",
         }))
         .await;
