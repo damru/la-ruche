@@ -647,6 +647,21 @@ async fn report_delete_emits_deleted_readable_after_entity_gone() {
     assert_eq!(ev[1]["action"], json!("deleted"));
     assert_eq!(ev[1]["payload"], json!({ "deleted": true }));
     assert!(ev[1]["actor_id"].is_string());
+
+    // And it stays readable through the API, not only through SQL.
+    let timeline = server
+        .get(&format!("/api/v1/reports/{report_id}/timeline"))
+        .add_header("Authorization", &manager)
+        .await;
+    assert_eq!(timeline.status_code(), StatusCode::OK);
+    let events = timeline.json::<Value>();
+    let actions: Vec<String> = events
+        .as_array()
+        .expect("timeline array")
+        .iter()
+        .map(|e| e["action"].as_str().unwrap_or_default().to_string())
+        .collect();
+    assert!(actions.contains(&"deleted".to_string()));
 }
 
 #[tokio::test]

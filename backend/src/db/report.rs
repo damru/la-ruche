@@ -426,12 +426,10 @@ pub async fn update(
         changed.insert("old_title".into(), serde_json::json!(old_title));
         changed.insert("new_title".into(), serde_json::json!(input.title));
     }
+    // The description text never enters the append-only frise: the timeline only
+    // needs to say it changed, and a free-text body would outlive any erasure.
     if old_description != input.description {
-        changed.insert("old_description".into(), serde_json::json!(old_description));
-        changed.insert(
-            "new_description".into(),
-            serde_json::json!(input.description),
-        );
+        changed.insert("description_changed".into(), serde_json::json!(true));
     }
     if old_unit_id != input.unit_id {
         changed.insert("old_unit_id".into(), serde_json::json!(old_unit_id));

@@ -125,7 +125,10 @@ impl Action {
     /// Actions whose existence leaks personal or contractual detail: only
     /// manager / board_member may read them in a timeline.
     pub fn is_sensitive(self) -> bool {
-        matches!(self, Action::AssigneeChanged | Action::VendorLinkGenerated)
+        matches!(
+            self,
+            Action::AssigneeChanged | Action::VendorLinkGenerated | Action::CommentAdded
+        )
     }
 
     /// Reverse of [`Action::as_str`], for the read paths that receive the
@@ -308,6 +311,7 @@ pub fn route(entity_type: EntityType, action: Action) -> &'static [Sink] {
         (E::Report, A::DocumentDetached) => &[Activity],
         (E::Task, A::Deleted) => &[Activity],
         (E::Task, A::LinkRevoked) => &[Activity],
+        (E::Task, A::Updated) => &[Activity],
         _ => &[],
     }
 }
@@ -472,6 +476,7 @@ mod tests {
                 "closed",
                 "deleted",
                 "link_revoked",
+                "updated",
             ]
         );
         assert_eq!(

@@ -871,6 +871,33 @@ pub async fn update_fields(
         )
         .await?;
     }
+    let mut edited: serde_json::Map<String, serde_json::Value> = serde_json::Map::new();
+    if current.title != new_title {
+        edited.insert("old_title".into(), serde_json::json!(current.title));
+        edited.insert("new_title".into(), serde_json::json!(new_title));
+    }
+    if current.description != new_description {
+        edited.insert("description_changed".into(), serde_json::json!(true));
+    }
+    if current.priority != new_priority {
+        edited.insert("old_priority".into(), serde_json::json!(current.priority));
+        edited.insert("new_priority".into(), serde_json::json!(new_priority));
+    }
+    if current_status == new_status && !edited.is_empty() {
+        journal::emit(
+            &mut *tx,
+            &journal::Event::activity(
+                "db::task",
+                building_id,
+                Some(actor_user_id),
+                journal::EntityType::Task,
+                id,
+                journal::Action::Updated,
+                Some(serde_json::Value::Object(edited)),
+            ),
+        )
+        .await?;
+    }
     if current.assigned_to != new_assigned_to {
         emit_assignee_changed(
             &mut tx,

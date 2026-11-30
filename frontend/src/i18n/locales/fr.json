@@ -1724,7 +1724,10 @@
       "document_uploaded": "Document joint",
       "vendor_submission_received": "Intervention prestataire reçue",
       "closed": "Clôturé",
-      "updated": "Signalement modifié",
+      "updated": {
+        "report": "Signalement modifié",
+        "task": "Tâche modifiée"
+      },
       "comment_added": "Commentaire ajouté",
       "document_detached": "Document retiré",
       "link_revoked": "Lien prestataire révoqué",
