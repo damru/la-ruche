@@ -972,8 +972,6 @@ pub async fn sign_minutes(
                 "scrutineers_signed": before_scrutineers,
             })),
             Some(serde_json::json!({
-                // COALESCE keeps an existing signature when the flag is false: the
-                // row must describe what is stored, not what was requested.
                 "president_signed_at": president_at.or(before_president),
                 "secretary_signed_at": secretary_at.or(before_secretary),
                 "scrutineers_signed": scrutineers_json,

@@ -48,8 +48,6 @@ pub async fn timeline(
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
 ) -> AppResult<Json<serde_json::Value>> {
-    // A deleted report keeps its timeline; the row only carries the masking
-    // parameters, so its absence must not lock the history it produced.
     let row = db::report::get(&state.pool, id, auth.building_id).await?;
     let task_id = match &row {
         Some(row) => row.task_id,

@@ -1044,8 +1044,6 @@ pub async fn revoke_token(
     .bind(status::OPEN)
     .execute(&mut *tx)
     .await?;
-    // The action is what the resident reads ("vendor link revoked"), never the
-    // technical token that was cleared.
     journal::emit(
         &mut *tx,
         &journal::Event::activity(
