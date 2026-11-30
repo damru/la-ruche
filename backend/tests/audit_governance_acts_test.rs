@@ -100,29 +100,27 @@ async fn start_meeting(pool: &sqlx::PgPool, meeting_id: Uuid, building_id: Uuid,
     .expect("start");
 }
 
-fn save_attendance(
+async fn save_attendance(
     pool: &sqlx::PgPool,
     meeting_id: Uuid,
     building_id: Uuid,
     unit_id: Uuid,
     mode: laruche::api::assemblies::MeetingAttendanceModeDto,
     actor: Uuid,
-) -> impl std::future::Future<Output = ()> + '_ {
-    async move {
-        laruche::db::assembly::save_attendance(
-            pool,
-            meeting_id,
-            building_id,
-            vec![laruche::api::assemblies::MeetingAttendanceInputEntry {
-                unit_id,
-                mode,
-                representative_name: None,
-            }],
-            Some(actor),
-        )
-        .await
-        .expect("save attendance");
-    }
+) {
+    laruche::db::assembly::save_attendance(
+        pool,
+        meeting_id,
+        building_id,
+        vec![laruche::api::assemblies::MeetingAttendanceInputEntry {
+            unit_id,
+            mode,
+            representative_name: None,
+        }],
+        Some(actor),
+    )
+    .await
+    .expect("save attendance");
 }
 
 #[tokio::test]
@@ -192,7 +190,7 @@ async fn attendance_is_journalled_with_the_state_before_and_after() {
         meeting_id,
         ctx.building_id,
         unit_id,
-        MeetingAttendanceModeDto::Present,
+        MeetingAttendanceModeDto::Proxy,
         ctx.manager_id,
     )
     .await;
@@ -212,7 +210,7 @@ async fn attendance_is_journalled_with_the_state_before_and_after() {
     );
     assert_eq!(before[0]["mode"], json!("present"));
     assert_eq!(old[0]["mode"], json!("present"));
-    assert_eq!(new[0]["mode"], json!("represented"));
+    assert_eq!(new[0]["mode"], json!("proxy"));
     assert_ne!(
         old, new,
         "a quorum correction must show the state before it, not only after"

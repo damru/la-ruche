@@ -528,6 +528,11 @@ mod tests {
             Action::Create
             | Action::Update
             | Action::Delete
+            | Action::Call
+            | Action::Start
+            | Action::Close
+            | Action::Vote
+            | Action::Sign
             | Action::ShareSet
             | Action::Created
             | Action::StatusChanged
