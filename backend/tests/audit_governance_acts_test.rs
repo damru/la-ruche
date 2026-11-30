@@ -245,7 +245,6 @@ async fn attendance_is_journalled_with_the_state_before_and_after() {
     let (ctx, pool) = common::rbac_setup().await;
     let unit_id = seed_unit(&pool, ctx.building_id, "A1").await;
     let meeting_id = seed_meeting(&pool, ctx.building_id, ctx.manager_id).await;
-    call_meeting(&pool, meeting_id, ctx.building_id, ctx.manager_id).await;
     start_meeting(&pool, meeting_id, ctx.building_id, ctx.manager_id).await;
 
     save_attendance(
@@ -294,7 +293,6 @@ async fn a_vote_is_journalled_without_the_voter_identity() {
     let (ctx, pool) = common::rbac_setup().await;
     let unit_id = seed_unit(&pool, ctx.building_id, "A2").await;
     let meeting_id = seed_meeting(&pool, ctx.building_id, ctx.manager_id).await;
-    call_meeting(&pool, meeting_id, ctx.building_id, ctx.manager_id).await;
     start_meeting(&pool, meeting_id, ctx.building_id, ctx.manager_id).await;
     let resolution_id =
         seed_resolution(&pool, meeting_id, ctx.building_id, ctx.manager_id, 1).await;
