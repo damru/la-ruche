@@ -454,7 +454,8 @@ jobs:
     needs: [changes, build-backend]
     # Runs in parallel with the test jobs; the image only ships from
     # docker-push once every test job is green.
-    if: always() && !failure() && !cancelled() && (needs.changes.outputs.backend == 'true' || needs.changes.outputs.frontend_app == 'true' || needs.changes.outputs.ci_workflow == 'true') && needs.changes.outputs.captures_only != 'true'    runs-on: ubuntu-latest
+    if: always() && !failure() && !cancelled() && (needs.changes.outputs.backend == 'true' || needs.changes.outputs.frontend_app == 'true' || needs.changes.outputs.ci_workflow == 'true') && needs.changes.outputs.captures_only != 'true'
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
