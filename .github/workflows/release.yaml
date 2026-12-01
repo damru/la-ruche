@@ -28,32 +28,62 @@ env:
   SEMVER: ${{ inputs.version || 'minor' }}
 
 jobs:
+  source:
+    if: github.event_name == 'workflow_dispatch' || inputs.workflow_call || github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      sha: ${{ steps.resolve.outputs.sha }}
+    steps:
+      - name: Resolve the commit the release is built from
+        id: resolve
+        env:
+          GH_TOKEN: ${{ secrets.token || secrets.GH_TOKEN || github.token }}
+          REPO: ${{ github.repository }}
+          IMAGE: ${{ vars.DOCKERHUB_USERNAME }}/${{ vars.DOCKERHUB_PROJECT }}
+        run: |
+          for run_id in $(gh run list --repo "$REPO" --workflow CI --branch main \
+                            --status success --limit 100 --json databaseId --jq '.[].databaseId'); do
+            sha=$(gh run view "$run_id" --repo "$REPO" --json headSha --jq '.headSha')
+            if docker manifest inspect "$IMAGE:sha-${sha::7}" >/dev/null 2>&1; then
+              echo "sha=$sha" >> "$GITHUB_OUTPUT"
+              echo "Release source: $sha (run $run_id)"
+              exit 0
+            fi
+          done
+          echo "::error::No main commit has a published image"
+          exit 1
+
   github:
+    needs: [source]
     if: github.event_name == 'workflow_dispatch' || inputs.workflow_call
-    # runs-on: ${{ github.actor == github.repository_owner && 'small' || 'ubuntu-latest' }}
-    runs-on: ubuntu-latest 
+    runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          ref: ${{ needs.source.outputs.sha }}
       - name: "Get Next Version"
         id: semver
         uses: ietf-tools/semver-action@v1
         with:
           token: ${{ github.token }}
-          branch: ${{ github.ref_name }}
+          branch: main
           patchAll: true
       - name: "Generate release"
         env:
           GH_TOKEN: ${{ secrets.token || secrets.GH_TOKEN || github.token }}
           VERSION: ${{ steps.semver.outputs.next }}
-        run: gh release create --generate-notes --title "${VERSION/v/}" ${VERSION}
+        run: gh release create --generate-notes --title "${VERSION/v/}" ${VERSION} --target ${{ needs.source.outputs.sha }}
+
   docker:
+    needs: [source]
     if: github.event_name == 'release'
-    # runs-on: ${{ github.actor == github.repository_owner && 'small' || 'ubuntu-latest' }}
-    runs-on: ubuntu-latest 
+    runs-on: ubuntu-latest
     steps:
       - name: Docker meta
         id: meta
@@ -73,7 +103,11 @@ jobs:
           username: ${{ vars.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - name: Promote Docker Hub sha image to semver tags
+        env:
+          SOURCE_SHA: ${{ needs.source.outputs.sha }}
         run: |
           echo "${{ steps.meta.outputs.tags }}" | while IFS= read -r tag ; do
-            docker buildx imagetools create ${{ vars.DOCKERHUB_USERNAME }}/${{ vars.DOCKERHUB_PROJECT }}:sha-${GITHUB_SHA::7} --tag ${tag}
+            docker buildx imagetools create \
+              "${{ vars.DOCKERHUB_USERNAME }}/${{ vars.DOCKERHUB_PROJECT }}:sha-${SOURCE_SHA::7}" \
+              --tag "${tag}"
           done
