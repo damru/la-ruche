@@ -454,12 +454,7 @@ jobs:
     needs: [changes, build-backend]
     # Runs in parallel with the test jobs; the image only ships from
     # docker-push once every test job is green.
-    #
-    # A push to main always builds, whatever it touches: the release workflow
-    # promotes `<repo>:sha-<commit>` by name, and a commit that skipped the
-    # build leaves the release with no tag to find.
-    if: always() && !failure() && !cancelled() && (github.ref == 'refs/heads/main' || needs.changes.outputs.backend == 'true' || needs.changes.outputs.frontend_app == 'true' || needs.changes.outputs.ci_workflow == 'true') && needs.changes.outputs.captures_only != 'true'
-    runs-on: ubuntu-latest
+    if: always() && !failure() && !cancelled() && (needs.changes.outputs.backend == 'true' || needs.changes.outputs.frontend_app == 'true' || needs.changes.outputs.ci_workflow == 'true') && needs.changes.outputs.captures_only != 'true'    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
