@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePageBreadcrumb } from '@/composables/usePageBreadcrumb'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -88,17 +89,17 @@ function priorityVariant(p: string): 'err' | 'pending' | 'primary' | 'valid' | '
   if (p === TASK_PRIORITY_LOW) return 'valid'
   return 'default'
 }
+const { crumbs } = usePageBreadcrumb(
+  () => contractor.value?.name ?? null,
+  { labelKey: 'nav.contractors', to: { name: 'contractors' } },
+)
 </script>
 <template>
   <div class="view-page">
     <CTopbar>
       <template #left>
         <CTopbarBreadcrumb
-          :crumbs="[
-            { label: buildingName || '…' },
-            { label: t('contractors.title'), to: { name: 'contractors' } },
-            { label: contractor?.name ?? '…' },
-          ]"
+          :crumbs="crumbs"
         />
       </template>
       <template #right>

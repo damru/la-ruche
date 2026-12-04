@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePageBreadcrumb } from '@/composables/usePageBreadcrumb'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -85,16 +86,14 @@ async function onMeetingCreated(meetingId: string) {
   await reload()
   router.push(`/meetings/${meetingId}`)
 }
+const { crumbs } = usePageBreadcrumb(() => t('nav.meetings'))
 </script>
 <template>
   <div class="view-page">
     <CTopbar>
       <template #left>
         <CTopbarBreadcrumb
-          :crumbs="[
-            { label: buildingName || '…' },
-            { label: t('nav.meetings') },
-          ]"
+          :crumbs="crumbs"
         />
       </template>
       <template #right>

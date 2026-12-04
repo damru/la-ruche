@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePageBreadcrumb } from '@/composables/usePageBreadcrumb'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -194,16 +195,14 @@ async function exportCalendar() {
     exporting.value = false
   }
 }
+const { crumbs } = usePageBreadcrumb(() => t('nav.calendar'))
 </script>
 <template>
   <div class="view-page">
     <CTopbar>
       <template #left>
         <CTopbarBreadcrumb
-          :crumbs="[
-            { label: buildingName || '…' },
-            { label: t('nav.calendar') },
-          ]"
+          :crumbs="crumbs"
         />
       </template>
       <template #right>

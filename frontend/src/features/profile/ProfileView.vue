@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePageBreadcrumb } from '@/composables/usePageBreadcrumb'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -156,15 +157,14 @@ async function logout() {
 }
 const showResetModal = ref(false)
 const showResetDataModal = ref(false)
+const { crumbs } = usePageBreadcrumb(() => t('nav.profile'))
 </script>
 <template>
   <div class="view-page">
     <CTopbar>
       <template #left>
         <CTopbarBreadcrumb
-          :crumbs="[
-            { label: t('nav.account') },
-          ]"
+          :crumbs="crumbs"
         />
       </template>
       <template #right>

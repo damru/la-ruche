@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePageBreadcrumb } from '@/composables/usePageBreadcrumb'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CBadge from '@/components/atoms/CBadge.vue'
@@ -172,16 +173,14 @@ function openTransferModal(unit: Unit) {
   unitToTransfer.value = unit
   showTransferModal.value = true
 }
+const { crumbs } = usePageBreadcrumb(() => t('nav.residents'))
 </script>
 <template>
   <div class="view-page">
     <CTopbar>
       <template #left>
         <CTopbarBreadcrumb
-          :crumbs="[
-            { label: t('nav.residents') },
-            { label: t('residents.title') },
-          ]"
+          :crumbs="crumbs"
         />
       </template>
       <template #right>

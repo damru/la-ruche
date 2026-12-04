@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePageBreadcrumb } from '@/composables/usePageBreadcrumb'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CCard from '@/components/molecules/CCard.vue'
@@ -86,16 +87,14 @@ async function loadKeys() {
 }
 const { loading, error, reload } = usePageLoader(loadKeys)
 onMounted(reload)
+const { crumbs } = usePageBreadcrumb(() => t('nav.keys'))
 </script>
 <template>
   <div class="view-page">
     <CTopbar>
       <template #left>
         <CTopbarBreadcrumb
-          :crumbs="[
-            { label: t('nav.groups.residence') },
-            { label: t('allocationKeys.title') },
-          ]"
+          :crumbs="crumbs"
         />
       </template>
       <template #right>
