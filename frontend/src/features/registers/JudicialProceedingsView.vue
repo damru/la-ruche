@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePageBreadcrumb } from '@/composables/usePageBreadcrumb'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { usePageLoader } from '@/composables/usePageLoader'
@@ -67,16 +68,14 @@ function openDelete(p: JudicialProceeding) {
   deletingProceeding.value = p
   showDeleteModal.value = true
 }
+const { crumbs } = usePageBreadcrumb(() => t('nav.judicial'))
 </script>
 <template>
   <div class="view-page">
     <CTopbar>
       <template #left>
         <CTopbarBreadcrumb
-          :crumbs="[
-            { label: buildingName || '…' },
-            { label: t('registers.judicial.title') },
-          ]"
+          :crumbs="crumbs"
         />
       </template>
       <template #right>

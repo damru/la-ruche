@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePageBreadcrumb } from '@/composables/usePageBreadcrumb'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -137,16 +138,14 @@ function openDeleteModal(c: Contractor) {
   contractorToDelete.value = c
   showDeleteModal.value = true
 }
+const { crumbs } = usePageBreadcrumb(() => t('nav.contractors'))
 </script>
 <template>
   <div class="view-page">
     <CTopbar>
       <template #left>
         <CTopbarBreadcrumb
-          :crumbs="[
-            { label: buildingName || '…' },
-            { label: t('contractors.title') },
-          ]"
+          :crumbs="crumbs"
         />
       </template>
       <template #right>

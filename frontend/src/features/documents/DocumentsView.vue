@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePageBreadcrumb } from '@/composables/usePageBreadcrumb'
 import { computed, ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useFormatters } from '@/composables/useFormatters'
@@ -79,16 +80,14 @@ function openDeleteDocModal(doc: Document) {
 function onDocumentDeleted(id: string) {
   allDocuments.value = allDocuments.value.filter(d => d.id !== id)
 }
+const { crumbs } = usePageBreadcrumb(() => t('nav.documents'))
 </script>
 <template>
   <div class="view-page">
     <CTopbar>
       <template #left>
         <CTopbarBreadcrumb
-          :crumbs="[
-            { label: buildingName || '…' },
-            { label: t('common.documents') },
-          ]"
+          :crumbs="crumbs"
         />
       </template>
       <template #right>

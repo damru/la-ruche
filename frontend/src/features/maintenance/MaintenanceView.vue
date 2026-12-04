@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePageBreadcrumb } from '@/composables/usePageBreadcrumb'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useFormatters } from '@/composables/useFormatters'
@@ -233,16 +234,14 @@ async function exportLogbook() {
 function openDeleteModal(entry: MaintenanceEntry) {
   entryToDelete.value = entry
 }
+const { crumbs } = usePageBreadcrumb(() => t('nav.maintenance'))
 </script>
 <template>
   <div class="view-page">
     <CTopbar>
       <template #left>
         <CTopbarBreadcrumb
-          :crumbs="[
-            { label: buildingName || '…' },
-            { label: t('nav.maintenance') },
-          ]"
+          :crumbs="crumbs"
         />
       </template>
       <template #right>
