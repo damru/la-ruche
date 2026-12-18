@@ -100,6 +100,83 @@ html.dark img[src$='#light'] {
   }
 }
 
+/* Visibility of the hero and navbar brands is written inline by BrandMorph.vue,
+   not by these rules. */
+.hero-brand-mark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 64px;
+  height: 64px;
+}
+
+/* The mark is absolutely positioned in the hero's `.main` block, which the
+   default theme already makes a containing block. Pinned here so a theme bump
+   that drops it shows up as a diff against us, not as a mark flying from a
+   stale origin. */
+.VPHero .main {
+  position: relative;
+}
+
+.VPHero .name {
+  padding-left: 84px;
+}
+
+@media (max-width: 767px) {
+  .hero-brand-mark {
+    width: 44px;
+    height: 44px;
+  }
+
+  .VPHero .name {
+    padding-left: 56px;
+  }
+}
+
+/* The navbar title must match the ghost at handover: same face, same weight. */
+.VPNavBarTitle .title {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+/* The landing slot only exists if the navbar stays on screen: the default
+   theme keeps .VPNav in normal flow (no sidebar anywhere on this site), so
+   pin it and give the bar the scrolled look doc pages usually have. */
+.VPNav.VPNav {
+  position: sticky;
+  top: 0;
+  z-index: var(--vp-z-nav, 30);
+}
+
+.VPNavBar:not(.top) {
+  background: var(--vp-nav-bg-color);
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+
+.brand-ghost {
+  position: fixed;
+  z-index: calc(var(--vp-z-nav, 30) + 10);
+  pointer-events: none;
+}
+
+.brand-ghost img,
+.brand-ghost span {
+  position: absolute;
+}
+
+/* VitePress clamps every img to max-width: 100% — the ghost layer is 0-wide
+   (children are absolutely positioned), which would collapse the mark to 0. */
+.brand-ghost img {
+  max-width: none;
+}
+
+.brand-ghost span {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
 /* Feature cards (delivered + planned modules). */
 .feature-cards {
   display: grid;
