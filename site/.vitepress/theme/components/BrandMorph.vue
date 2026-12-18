@@ -20,7 +20,6 @@ const ghostLayer = ref(null)
 let scrollHandler = null
 let resizeHandler = null
 let raf = 0
-let heroStartBottom = 0
 let mode = 'fly' // 'fly' | 'swap'
 
 const reduceMotion = () =>
@@ -84,35 +83,37 @@ function update() {
   const hero = heroParts()
   if (!nav || !hero) return
 
-  const navBar = document.querySelector('.VPNavBar')
-  const navH = navBar ? navBar.getBoundingClientRect().height : 64
-
-  const p = clamp01(window.scrollY / Math.max(1, heroStartBottom - navH))
+  // The blend is driven by scroll distance (BLEND pixels): the ghost tracks
+  // the hero wordmark live (it scrolls with the page) and glides into the
+  // navbar slot over that distance — never above the viewport top, because
+  // the hero position it lerps from is overtaken by the easing.
+  const BLEND = 300
+  const t = ease(clamp01(window.scrollY / BLEND))
+  const done = window.scrollY >= BLEND
+  const flying = window.scrollY > 0 && !done
 
   if (mode === 'swap') {
     // reduced motion: instant handover, no flight
-    const done = p >= 1
     nav.img.style.visibility = done ? 'visible' : 'hidden'
-    if (nav.textEl) nav.textEl.style.visibility = done ? 'visible' : 'hidden'
+    nav.textEl.style.visibility = done ? 'visible' : 'hidden'
     if (ghostLayer.value) ghostLayer.value.style.display = 'none'
-    hero.mark.style.opacity = '1'
-    hero.name.style.opacity = '1'
+    hero.mark.style.visibility = done ? 'hidden' : 'visible'
+    hero.name.style.visibility = done ? 'hidden' : 'visible'
     return
   }
 
-  hero.mark.style.opacity = String(1 - clamp01(p * 5))
-  hero.name.style.opacity = String(1 - clamp01(p * 5))
-
-  const done = p >= 0.999
+  // Exactly one visible copy at any time: past the first scroll pixel the
+  // ghost replaces the originals (same position, so the swap is seamless).
+  hero.mark.style.visibility = flying ? 'hidden' : 'visible'
+  hero.name.style.visibility = flying ? 'hidden' : 'visible'
   nav.img.style.visibility = done ? 'visible' : 'hidden'
-  if (nav.textEl) nav.textEl.style.visibility = done ? 'visible' : 'hidden'
+  nav.textEl.style.visibility = done ? 'visible' : 'hidden'
 
   const layer = ghostLayer.value
   if (!layer) return
-  layer.style.display = p > 0.001 && !done ? 'block' : 'none'
-  if (done || p <= 0.001) return
+  layer.style.display = flying ? 'block' : 'none'
+  if (!flying) return
 
-  const t = ease(p)
   const gMark = ghostMark.value
   const gText = ghostText.value
   if (!gMark || !gText) return
@@ -134,20 +135,12 @@ function scheduleUpdate() {
   if (!raf) raf = requestAnimationFrame(update)
 }
 
-function measureHero() {
-  const hero = document.querySelector('.VPHero')
-  if (hero) heroStartBottom = hero.getBoundingClientRect().bottom + window.scrollY
-}
-
 function arm() {
   const home = isHome()
   document.documentElement.dataset.brandMorph = home ? 'on' : 'off'
   mode = reduceMotion() ? 'swap' : 'fly'
   if (home) {
-    nextTick(() => {
-      measureHero()
-      update()
-    })
+    nextTick(() => update())
   }
 }
 

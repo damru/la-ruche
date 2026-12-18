@@ -100,14 +100,42 @@ html.dark img[src$='#light'] {
   }
 }
 
-/* Brand morph: the hero mark rides above the wordmark; the ghost flies it
-   into the navbar. Visibility of originals and ghost is driven by
-   BrandMorph.vue (inline styles), not by these rules. */
+/* Brand morph: the mark rides on the same line as the hero wordmark; the
+   ghost flies the pair into the navbar. Visibility of originals and ghost is
+   driven by BrandMorph.vue (inline styles), not by these rules. */
 .hero-brand-mark {
-  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
   width: 64px;
   height: 64px;
-  margin-bottom: 4px;
+}
+
+/* The mark is absolutely positioned inside the hero info container; the
+   wordmark becomes its first in-flow child and gets room for the mark. */
+.VPHero .info {
+  position: relative;
+}
+
+.VPHero .name {
+  padding-left: 84px;
+}
+
+@media (max-width: 767px) {
+  .hero-brand-mark {
+    width: 44px;
+    height: 44px;
+  }
+
+  .VPHero .name {
+    padding-left: 56px;
+  }
+}
+
+/* The navbar title must match the ghost at handover: same face, same weight. */
+.VPNavBarTitle .title {
+  font-family: var(--font-display);
+  font-weight: 700;
 }
 
 /* The landing slot only exists if the navbar stays on screen: the default
