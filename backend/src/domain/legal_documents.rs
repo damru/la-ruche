@@ -643,7 +643,10 @@ pub fn render_etat_date(
         header_lines.push(format!("Date de la demande : {}", format_date(date)));
     }
     if let Some(date) = header.due_date {
-        header_lines.push(format!("Échéance conservatoire (15 jours) : {}", format_date(date)));
+        header_lines.push(format!(
+            "Échéance conservatoire (15 jours) : {}",
+            format_date(date)
+        ));
     }
     if let Some(date) = header.generated_at {
         header_lines.push(format!("Date de génération : {}", format_date(date)));
