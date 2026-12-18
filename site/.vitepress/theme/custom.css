@@ -1,0 +1,64 @@
+/* Design tokens from docs/DESIGN.md, mapped onto VitePress variables.
+   Light values in :root, dark values under .dark (VitePress theme class). */
+
+:root {
+  --color-primary: oklch(0.503 0.2154 287.24);
+  --color-on-primary: oklch(1 0 0);
+  --color-surface: oklch(0.982 0.0017 247.84);
+  --color-on-surface: oklch(0.224 0.0049 219.69);
+  --color-on-surface-variant: oklch(0.396 0.0135 256.76);
+  --color-outline-variant: oklch(0.828 0.0125 259.82);
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'DM Sans', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --vp-c-brand-1: var(--color-primary);
+  --vp-c-brand-2: var(--color-primary);
+  --vp-c-brand-3: var(--color-primary);
+  --vp-c-brand-soft: color-mix(in oklch, var(--color-primary) 12%, transparent);
+  --vp-c-bg: var(--color-surface);
+  --vp-c-text-1: var(--color-on-surface);
+  --vp-c-text-2: var(--color-on-surface-variant);
+  --vp-c-text-3: var(--color-on-surface-variant);
+  --vp-c-divider: var(--color-outline-variant);
+  --vp-c-gutter: var(--color-outline-variant);
+
+  --vp-font-family-base: var(--font-body);
+  --vp-font-family-mono: var(--font-mono);
+
+  --vp-home-hero-name-color: var(--color-primary);
+  --vp-button-brand-bg: var(--color-primary);
+  --vp-button-brand-text: var(--color-on-primary);
+  --vp-button-brand-border: transparent;
+  --vp-button-brand-hover-bg: color-mix(in oklch, var(--color-primary) 88%, black);
+  --vp-button-brand-hover-text: var(--color-on-primary);
+}
+
+.dark {
+  --color-primary: oklch(0.811 0.1013 293.57);
+  --color-on-primary: oklch(0.302 0.1811 281.25);
+  --color-surface: oklch(0.187 0.0107 268.11);
+  --color-on-surface: oklch(0.917 0.0068 277.16);
+  --color-on-surface-variant: oklch(0.827 0.0130 271.26);
+  --color-outline-variant: oklch(0.397 0.0145 264.40);
+}
+
+.VPHero .name,
+.VPHero .text,
+.VPDoc h1 {
+  font-family: var(--font-display);
+}
+
+.VPFeature {
+  border-radius: 16px;
+  transition: box-shadow 0.2s ease;
+}
+
+.VPFeature:hover {
+  box-shadow: 0 8px 32px oklch(0.224 0.0049 219.69 / 0.07),
+    0 2px 8px oklch(0.224 0.0049 219.69 / 0.04);
+}
+
+.dark .VPFeature:hover {
+  box-shadow: 0 8px 32px oklch(0 0 0 / 0.35), 0 2px 8px oklch(0 0 0 / 0.25);
+}
