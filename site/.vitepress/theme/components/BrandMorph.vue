@@ -19,8 +19,11 @@ const ghostLayer = ref(null)
 
 let scrollHandler = null
 let resizeHandler = null
+let motionQuery = null
+let motionHandler = null
 let raf = 0
 let mode = 'fly' // 'fly' | 'swap'
+let disposed = false
 
 // Elements of the default theme this component writes to. It does not own
 // them: unmounting must hand their visibility back, or the navbar brand stays
@@ -193,8 +196,19 @@ onMounted(() => {
   }
   window.addEventListener('scroll', scrollHandler, { passive: true })
   window.addEventListener('resize', resizeHandler)
+  // The preference can flip mid-session; re-evaluate instead of freezing the
+  // mode chosen at mount.
+  motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+  motionHandler = () => {
+    mode = motionQuery.matches ? 'swap' : 'fly'
+    if (!armed()) return
+    release()
+    update()
+  }
+  motionQuery.addEventListener?.('change', motionHandler)
   // The hero and navbar font sizes are only final once the webfonts load.
   document.fonts?.ready.then(() => {
+    if (disposed) return
     measureType()
     scheduleUpdate()
   })
@@ -210,8 +224,10 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  disposed = true
   window.removeEventListener('scroll', scrollHandler)
   window.removeEventListener('resize', resizeHandler)
+  motionQuery?.removeEventListener?.('change', motionHandler)
   if (raf) cancelAnimationFrame(raf)
   release()
   delete document.documentElement.dataset.brandMorph
