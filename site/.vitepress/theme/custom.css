@@ -5,9 +5,13 @@
   --color-primary: oklch(0.503 0.2154 287.24);
   --color-on-primary: oklch(1 0 0);
   --color-surface: oklch(0.982 0.0017 247.84);
+  --color-surface-container-low: oklch(0.967 0.0017 247.84);
   --color-on-surface: oklch(0.224 0.0049 219.69);
   --color-on-surface-variant: oklch(0.396 0.0135 256.76);
   --color-outline-variant: oklch(0.828 0.0125 259.82);
+  --color-primary-tint: color-mix(in oklch, var(--color-primary) 10%, transparent);
+  --shadow-md: 0 8px 32px oklch(0.224 0.0049 219.69 / 0.07),
+    0 2px 8px oklch(0.224 0.0049 219.69 / 0.04);
   --font-display: 'Fraunces', Georgia, serif;
   --font-body: 'DM Sans', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
@@ -38,9 +42,11 @@
   --color-primary: oklch(0.811 0.1013 293.57);
   --color-on-primary: oklch(0.302 0.1811 281.25);
   --color-surface: oklch(0.187 0.0107 268.11);
+  --color-surface-container-low: oklch(0.225 0.0107 260.68);
   --color-on-surface: oklch(0.917 0.0068 277.16);
   --color-on-surface-variant: oklch(0.827 0.0130 271.26);
   --color-outline-variant: oklch(0.397 0.0145 264.40);
+  --shadow-md: 0 8px 32px oklch(0 0 0 / 0.35), 0 2px 8px oklch(0 0 0 / 0.25);
 }
 
 .VPHero .name,
@@ -54,6 +60,10 @@
   transition: box-shadow 0.2s ease;
 }
 
+.VPFeature:hover {
+  box-shadow: var(--shadow-md);
+}
+
 /* Theme-aware screenshots: an image whose src ends in #light or #dark only
    shows in its matching theme (the fragment never reaches the network). */
 html:not(.dark) img[src$='#dark'] {
@@ -64,11 +74,122 @@ html.dark img[src$='#light'] {
   display: none;
 }
 
-.VPFeature:hover {
-  box-shadow: 0 8px 32px oklch(0.224 0.0049 219.69 / 0.07),
-    0 2px 8px oklch(0.224 0.0049 219.69 / 0.04);
+/* One-pager sections, revealed on scroll by SiteEnhance (IntersectionObserver).
+   The .section-reveal class is inert until JS arms it, so a no-JS visit shows
+   everything. */
+.section-reveal {
+  opacity: 1;
+  transition: opacity 0.5s ease, transform 0.5s ease;
 }
 
-.dark .VPFeature:hover {
-  box-shadow: 0 8px 32px oklch(0 0 0 / 0.35), 0 2px 8px oklch(0 0 0 / 0.25);
+.section-reveal.reveal-armed {
+  opacity: 0;
+  transform: translateY(24px);
+}
+
+.section-reveal.reveal-armed.in-view {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+/* Feature cards (delivered + planned modules). */
+.feature-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+  margin: 24px 0;
+}
+
+.feature-cards .card {
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface-container-low);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: 16px;
+  padding: 20px 24px;
+  transition: box-shadow 0.2s ease;
+}
+
+.feature-cards .card:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.feature-cards .card h3 {
+  margin-top: 0;
+}
+
+.feature-cards .card ul {
+  flex: 1;
+  padding-left: 18px;
+}
+
+.feature-cards .card .legal {
+  margin: auto 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-outline-variant);
+  font-size: 13px;
+  color: var(--color-on-surface-variant);
+}
+
+.feature-cards .card-planned {
+  border-style: dashed;
+}
+
+/* Screenshot galleries. */
+.shot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  gap: 20px;
+  margin: 24px 0;
+}
+
+.shot-grid figure {
+  margin: 0;
+}
+
+.shot-grid img {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--color-outline-variant);
+  cursor: zoom-in;
+}
+
+.shot-grid figcaption {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--color-on-surface-variant);
+  text-align: center;
+}
+
+.shot-grid-mobile {
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+}
+
+/* Fullscreen view of a screenshot. */
+.site-lightbox {
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  padding: 0;
+  max-width: 92vw;
+  max-height: 92vh;
+}
+
+.site-lightbox::backdrop {
+  background: oklch(0 0 0 / 0.7);
+}
+
+.site-lightbox img {
+  display: block;
+  max-width: 92vw;
+  max-height: 92vh;
+  border-radius: 12px;
 }

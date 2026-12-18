@@ -10,6 +10,14 @@ export default defineConfig({
     [
       'link',
       {
+        rel: 'icon',
+        type: 'image/svg+xml',
+        href: '/la-ruche/mark.svg'
+      }
+    ],
+    [
+      'link',
+      {
         rel: 'preconnect',
         href: 'https://fonts.googleapis.com'
       }
@@ -31,15 +39,13 @@ export default defineConfig({
     ]
   ],
   themeConfig: {
-    outline: {
-      label: 'Sur cette page'
-    },
+    logo: { src: '/mark.svg', width: 24, height: 24 },
     nav: [
-      { text: 'Parcours', link: '/' },
-      { text: 'Fonctionnalités', link: '/fonctionnalites' },
-      { text: 'Installation', link: '/installation' },
-      { text: 'Captures', link: '/captures' },
-      { text: 'Licence', link: '/legal' }
+      { text: 'Parcours', link: '/#parcours' },
+      { text: 'Fonctionnalités', link: '/#fonctionnalites' },
+      { text: 'Installation', link: '/#installation' },
+      { text: 'Captures', link: '/#captures' },
+      { text: 'Licence', link: '/#legal' }
     ],
     socialLinks: [
       { icon: 'github', link: 'https://github.com/damru/la-ruche' }
