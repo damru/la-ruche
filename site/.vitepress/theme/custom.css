@@ -111,9 +111,11 @@ html.dark img[src$='#light'] {
   height: 64px;
 }
 
-/* The mark is absolutely positioned inside the hero info container; the
-   wordmark becomes its first in-flow child and gets room for the mark. */
-.VPHero .info {
+/* The mark is absolutely positioned in the hero's `.main` block, which the
+   default theme already makes a containing block. Pinned here so a theme bump
+   that drops it shows up as a diff against us, not as a mark flying from a
+   stale origin. */
+.VPHero .main {
   position: relative;
 }
 

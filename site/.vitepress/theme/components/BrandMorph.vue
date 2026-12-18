@@ -22,6 +22,16 @@ let resizeHandler = null
 let raf = 0
 let mode = 'fly' // 'fly' | 'swap'
 
+// Elements of the default theme this component writes to. It does not own
+// them: unmounting must hand their visibility back, or the navbar brand stays
+// hidden on the next page (SPA navigation mid-flight).
+const touched = new Set()
+
+// Font sizes do not depend on scroll. Reading them per frame forces a style
+// recalculation right after the writes of the same frame, so measure once per
+// resize (and once the webfonts have settled) and interpolate from the cache.
+let typeCache = null
+
 const reduceMotion = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -94,20 +104,21 @@ function update() {
 
   if (mode === 'swap') {
     // reduced motion: instant handover, no flight
-    nav.img.style.visibility = done ? 'visible' : 'hidden'
-    nav.textEl.style.visibility = done ? 'visible' : 'hidden'
-    if (ghostLayer.value) ghostLayer.value.style.display = 'none'
-    hero.mark.style.visibility = done ? 'hidden' : 'visible'
-    hero.name.style.visibility = done ? 'hidden' : 'visible'
+    setVisible(nav.img, done)
+    setVisible(nav.textEl, done)
+    const layer = ghostLayer.value
+    if (layer) layer.style.display = 'none'
+    setVisible(hero.mark, !done)
+    setVisible(hero.name, !done)
     return
   }
 
   // Exactly one visible copy at any time: past the first scroll pixel the
   // ghost replaces the originals (same position, so the swap is seamless).
-  hero.mark.style.visibility = flying ? 'hidden' : 'visible'
-  hero.name.style.visibility = flying ? 'hidden' : 'visible'
-  nav.img.style.visibility = done ? 'visible' : 'hidden'
-  nav.textEl.style.visibility = done ? 'visible' : 'hidden'
+  setVisible(hero.mark, !flying)
+  setVisible(hero.name, !flying)
+  setVisible(nav.img, done)
+  setVisible(nav.textEl, done)
 
   const layer = ghostLayer.value
   if (!layer) return
@@ -122,8 +133,9 @@ function update() {
   gMark.style.top = `${lerp(hero.markRect.top, nav.imgRect.top, t)}px`
   gMark.style.width = `${lerp(hero.markRect.width, nav.imgRect.width, t)}px`
 
-  const fromFs = parseFloat(getComputedStyle(hero.name).fontSize)
-  const toFs = parseFloat(getComputedStyle(nav.textEl).fontSize)
+  const type = typeCache || measureType()
+  if (!type) return
+  const { from: fromFs, to: toFs } = type
   gText.style.left = `${lerp(hero.nameRect.left, nav.textRect.left, t)}px`
   gText.style.top = `${lerp(hero.nameRect.top, nav.textRect.top, t)}px`
   gText.style.fontSize = `${lerp(fromFs, toFs, t)}px`
@@ -148,19 +160,49 @@ function armed() {
   return document.documentElement.dataset.brandMorph === 'on'
 }
 
+function setVisible(el, visible) {
+  if (!el) return
+  touched.add(el)
+  el.style.visibility = visible ? 'visible' : 'hidden'
+}
+
+function release() {
+  for (const el of touched) el.style.visibility = ''
+  touched.clear()
+  const layer = ghostLayer.value
+  if (layer) layer.style.display = 'none'
+}
+
+function measureType() {
+  const nav = navParts()
+  const hero = heroParts()
+  typeCache = null
+  if (!nav || !hero) return null
+  typeCache = {
+    from: parseFloat(getComputedStyle(hero.name).fontSize),
+    to: parseFloat(getComputedStyle(nav.textEl).fontSize)
+  }
+  return typeCache
+}
+
 onMounted(() => {
   scrollHandler = scheduleUpdate
   resizeHandler = () => {
-    measureHero()
+    measureType()
     scheduleUpdate()
   }
   window.addEventListener('scroll', scrollHandler, { passive: true })
   window.addEventListener('resize', resizeHandler)
+  // The hero and navbar font sizes are only final once the webfonts load.
+  document.fonts?.ready.then(() => {
+    measureType()
+    scheduleUpdate()
+  })
   watch(
     () => route.path,
     () => {
+      release()
       document.documentElement.dataset.brandMorph = 'off'
-      if (ghostLayer.value) ghostLayer.value.style.display = 'none'
       arm()
     }
   )
@@ -171,6 +213,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('scroll', scrollHandler)
   window.removeEventListener('resize', resizeHandler)
   if (raf) cancelAnimationFrame(raf)
+  release()
   delete document.documentElement.dataset.brandMorph
 })
 </script>

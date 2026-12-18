@@ -1,4 +1,5 @@
 import { h } from 'vue'
+import { withBase } from 'vitepress'
 import DefaultTheme from 'vitepress/theme'
 import SiteEnhance from './components/SiteEnhance.vue'
 import BrandMorph from './components/BrandMorph.vue'
@@ -11,7 +12,7 @@ export default {
       'layout-bottom': () => h(SiteEnhance),
       'home-hero-info-before': () =>
         h('img', {
-          src: '/la-ruche/mark.svg',
+          src: withBase('/mark.svg'),
           alt: '',
           class: 'hero-brand-mark'
         }),
