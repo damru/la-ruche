@@ -54,6 +54,16 @@
   transition: box-shadow 0.2s ease;
 }
 
+/* Theme-aware screenshots: an image whose src ends in #light or #dark only
+   shows in its matching theme (the fragment never reaches the network). */
+html:not(.dark) img[src$='#dark'] {
+  display: none;
+}
+
+html.dark img[src$='#light'] {
+  display: none;
+}
+
 .VPFeature:hover {
   box-shadow: 0 8px 32px oklch(0.224 0.0049 219.69 / 0.07),
     0 2px 8px oklch(0.224 0.0049 219.69 / 0.04);
