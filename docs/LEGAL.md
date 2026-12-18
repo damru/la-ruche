@@ -316,7 +316,9 @@ Les copropriétaires opposants ou défaillants disposent ensuite d'un délai de 
 **Implications :**
 - Conservation des PV : **sans limitation de durée** (archives de la copropriété).
 - l'Application stocke le PV signé (EP-005) et doit tracer la date de notification aux absents (EP-003-S06).
-- L'implémentation actuelle calcule le délai de contestation à J+60 depuis la date d'AG (hypothèse : notification immédiate). Le délai légal exact est J+60 depuis la **date de notification** (J+30 au plus tard), soit un maximum de J+90. L'approche actuelle est conservative côté copropriétaire.
+- L'implémentation actuelle calcule encore le délai de contestation à J+60 depuis la date d'AG (hypothèse : notification immédiate) : l'écart est en cours de correction et reste ouvert.
+- **« un mois » et « deux mois » se comptent selon l'art. 641 CPC** (LEGIARTI000006411002) : le délai expire le jour du mois qui porte le **même quantième** ; à défaut de quantième identique, il expire le **dernier jour du mois**. Le jour de l'AG ou de la notification, qui fait courir le délai, **ne compte pas** (art. 641 al. 1). Exemple : AG le 31/01/2026 → notification due le **28/02/2026**, et non le 02/03.
+- **La prorogation relève de l'art. 642 CPC** (LEGIARTI000006411003), et de lui seul : un délai qui expirerait un samedi, un dimanche, un jour férié ou chômé est prorogé au premier jour ouvrable suivant. Aucune échéance de l'application n'applique cet article aujourd'hui — écart ouvert, non traité.
 
 **Écart constaté :** La description précédente indiquait à tort « 2 mois » pour le délai de notification (art. 42 al. 3 = 1 mois) et référençait erronément Art. 17-1 comme base de la notification (Art. 17-1 = irrégularités formelles). Corrigé.
 

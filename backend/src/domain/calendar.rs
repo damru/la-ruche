@@ -1,13 +1,14 @@
 use std::str::FromStr;
 
-use chrono::{Days, NaiveDate, NaiveTime};
+use chrono::{Days, Months, NaiveDate, NaiveTime};
 use serde::Serialize;
 
 use crate::domain::Role;
 
 /// Legal delay after a closed general meeting for the minutes (PV) to be
-/// notified — art. 42 loi 1965.
-const MINUTES_NOTIFICATION_DEADLINE_DAYS: u64 = 30;
+/// notified — « un mois » per art. 42 al. 3 loi 1965, computed per art. 641 CPC
+/// (same day-of-month, else the last day of the month).
+const MINUTES_NOTIFICATION_DEADLINE_MONTHS: u32 = 1;
 /// Legal delay after a closed general meeting for a resolution to be
 /// contested — art. 42 loi 1965.
 const CONTESTATION_DEADLINE_DAYS: u64 = 60;
@@ -123,11 +124,17 @@ pub fn includes_legal_deadlines(roles: &[Role]) -> bool {
         .any(|r| matches!(r, Role::Manager | Role::BoardMember))
 }
 
-/// PV notification deadline (J+30) derived from the meeting closing date.
+/// Adds whole months the way art. 641 CPC counts them: the delay expires the
+/// day of the target month bearing the same day-of-month, and falls back to the
+/// last day of that month only when no such day exists.
+fn add_months_clamped(date: NaiveDate, months: u32) -> NaiveDate {
+    date.checked_add_months(Months::new(months)).unwrap_or(date)
+}
+
+/// PV notification deadline — one month after the meeting is closed (art. 42
+/// al. 3 loi 1965), the day of the meeting not counting (art. 641 al. 1 CPC).
 pub fn minutes_notification_deadline(meeting_date: NaiveDate) -> NaiveDate {
-    meeting_date
-        .checked_add_days(Days::new(MINUTES_NOTIFICATION_DEADLINE_DAYS))
-        .unwrap_or(meeting_date)
+    add_months_clamped(meeting_date, MINUTES_NOTIFICATION_DEADLINE_MONTHS)
 }
 
 /// Resolution contestation deadline (J+60) derived from the meeting closing date.
@@ -247,11 +254,41 @@ mod tests {
     }
 
     #[test]
-    fn minutes_notification_deadline_is_thirty_days_after_meeting() {
+    fn minutes_notification_deadline_is_one_month_after_meeting() {
         assert_eq!(
             minutes_notification_deadline(date(2026, 1, 1)),
-            date(2026, 1, 31)
+            date(2026, 2, 1)
         );
+    }
+
+    /// Expected values: art. 641 CPC — « ce délai expire le jour du dernier mois
+    /// […] qui porte le même quantième. À défaut d'un quantième identique, le
+    /// délai expire le dernier jour du mois. » (LEGIARTI000006411002)
+    #[test]
+    fn minutes_notification_deadline_clamps_to_the_last_day_of_the_month() {
+        assert_eq!(
+            minutes_notification_deadline(date(2026, 1, 31)),
+            date(2026, 2, 28)
+        );
+        assert_eq!(
+            minutes_notification_deadline(date(2028, 1, 31)),
+            date(2028, 2, 29)
+        );
+        assert_eq!(
+            minutes_notification_deadline(date(2026, 3, 31)),
+            date(2026, 4, 30)
+        );
+    }
+
+    /// Expected values: same article — the clamp must NOT fire when the
+    /// day-of-month exists in the target month, and the same anchor must give
+    /// different answers for one month and for two.
+    #[test]
+    fn add_months_clamped_only_clamps_when_the_day_is_absent() {
+        assert_eq!(add_months_clamped(date(2028, 2, 29), 1), date(2028, 3, 29));
+        assert_eq!(add_months_clamped(date(2026, 1, 31), 1), date(2026, 2, 28));
+        assert_eq!(add_months_clamped(date(2026, 1, 31), 2), date(2026, 3, 31));
+        assert_eq!(add_months_clamped(date(2026, 1, 15), 2), date(2026, 3, 15));
     }
 
     #[test]

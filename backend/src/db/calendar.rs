@@ -102,7 +102,7 @@ async fn meeting_legal_deadline_events(
             events.push(CalendarEvent {
                 id: format!("meeting-deadline-notification:{id}"),
                 source: CalendarSource::Meeting,
-                title: "Délai de notification du PV (J+30)".to_string(),
+                title: "Délai de notification du PV".to_string(),
                 date: notification_deadline,
                 time: None,
                 link: format!("/meetings/{id}"),
@@ -115,7 +115,7 @@ async fn meeting_legal_deadline_events(
             events.push(CalendarEvent {
                 id: format!("meeting-deadline-contestation:{id}"),
                 source: CalendarSource::Meeting,
-                title: "Délai de contestation des résolutions (J+60)".to_string(),
+                title: "Délai de contestation des résolutions".to_string(),
                 date: contestation_deadline,
                 time: None,
                 link: format!("/meetings/{id}"),
