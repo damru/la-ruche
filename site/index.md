@@ -12,7 +12,7 @@ hero:
   actions:
     - theme: brand
       text: Installer la démo
-      link: /#installation
+      link: /technique
     - theme: alt
       text: Voir le code source
       link: https://github.com/damru/la-ruche
@@ -166,6 +166,24 @@ hero:
       <p class="legal"><a href="https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000303999" target="_blank" rel="noopener">Art. 18 de la loi de 1965</a> · <a href="https://www.legifrance.gouv.fr/jorf/article_jo/JORFARTI000033220265" target="_blank" rel="noopener">RGPD</a> pour l'anonymisation</p>
 </article>
 
+<article class="card">
+      <h3>Consultations &amp; sondages</h3>
+      <ul>
+        <li>Consultations du conseil syndical ouvertes par le syndic</li>
+        <li>Vote en ligne des résidents, une réponse par utilisateur</li>
+        <li>Résultats en temps réel, explicitement non décisionnels</li>
+      </ul>
+</article>
+
+<article class="card">
+      <h3>Calendrier</h3>
+      <ul>
+        <li>Vue mensuelle et agenda des événements de la copropriété</li>
+        <li>Filtres par type et par période</li>
+        <li>Export ICS pour les agendas personnels</li>
+      </ul>
+</article>
+
   </div>
 
   <h2>La suite, en route</h2>
@@ -233,23 +251,37 @@ hero:
   </div>
 </section>
 
-<section id="installation" class="section-reveal">
-  <h2>Installer la démo</h2>
+<section id="roles" class="section-reveal">
+  <h2>Un accès par rôle</h2>
   <p class="section-lede">
-    Une copropriété fictive, dix comptes, des données de bout en bout.
-    Docker Compose, deux commandes.
+    Chaque acteur de la copropriété voit l'application à sa mesure.
   </p>
-
-  ```bash
-  git clone https://github.com/damru/la-ruche && cd la-ruche
-  make setup   # base de données, secrets, seeds
-  make dev     # backend sur :8080, frontend sur :5173
-  ```
-
-  <p class="section-lede">
-    Comptes de démonstration dans <code>docs/DEV_ACCOUNTS.md</code>. Mot de passe commun
-<code>Demo1234!</code>. Syndic : <code>alice.martin@laruche.test</code>.
-  </p>
+  <div class="feature-cards">
+    <article class="card">
+      <h3>Syndic</h3>
+      <ul>
+        <li>Accès complet à la gestion</li>
+      </ul>
+    </article>
+    <article class="card">
+      <h3>Conseil syndical</h3>
+      <ul>
+        <li>Accès élargi, sans la gestion du budget</li>
+      </ul>
+    </article>
+    <article class="card">
+      <h3>Copropriétaire et locataire</h3>
+      <ul>
+        <li>Accès à leurs lots et aux documents partagés</li>
+      </ul>
+    </article>
+    <article class="card">
+      <h3>Prestataire</h3>
+      <ul>
+        <li>Accès par jeton, limité à l'intervention concernée</li>
+      </ul>
+    </article>
+  </div>
 </section>
 
 <section id="captures" class="section-reveal">
