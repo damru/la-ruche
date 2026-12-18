@@ -1,0 +1,257 @@
+{
+  "schema_version": "1.4",
+  "verified_at": "2026-12-18",
+  "verification_source": "Légifrance via MCP openlegi — versions en vigueur au 18/12/2026, identifiants LEGIARTI relevés",
+  "pieces_brutes": null,
+  "citation_policy": {
+    "regle": "L'application suit les évolutions de la loi. Aucune copie versionnée des textes n'est conservée : raw-openlegi/ reste un matériau de travail de Jan, jamais un livrable, jamais un objet du dépôt.",
+    "resolution": "Chaque citation se résout en direct sur Légifrance par son identifiant (LEGIARTI / JURITEXT) ; l'identifiant et l'URL sont la référence, verified_at est la date de dernière vérification humaine.",
+    "controle": "Un contrôle périodique, non bloquant, re-résout chaque identifiant cité et signale toute modification ou disparition. Sans lui, 'suivre la loi' veut dire l'apprendre en retard.",
+    "consequence_moteur": "Un délai déjà commencé n'est ni allongé ni raccourci par une modification de la loi : le moteur recalcule une échéance nouvelle, il ne réécrit pas une échéance en cours.",
+    "retire": "rule.legal_piece_hash (clé étrangère vers raw/) est sans objet ; le seed de pièces d'EP-022-S06 est supprimé."
+  },
+  "calendar": {
+    "timezone": "Europe/Paris",
+    "base": "11 jours fériés légaux (art. L3133-1 du code du travail, LEGIARTI000033020901) ; Pâques, Ascension et Pentecôte sont CALCULÉS, jamais saisis dans une liste",
+    "overlay_alsace_moselle": {
+      "departements": ["57", "67", "68"],
+      "source": "art. L3134-13 du code du travail (LEGIARTI000006902635) : « Les jours fériés ci-après désignés sont des jours chômés : […] 2° Le Vendredi Saint dans les communes ayant un temple protestant ou une église mixte ; […] 12° Le premier et le second jour de Noël »",
+      "regle": "Le Vendredi saint (Pâques − 2 jours) et le 26 décembre s'ajoutent à la base. ATTENTION : la condition du Vendredi saint est COMMUNALE, pas départementale — un calendrier paramétré par département est faux, et un calendrier global l'est aussi.",
+      "critere_de_qualification": "« un jour n'est férié ou chômé que si une loi ou un règlement le qualifie tel » : une fermeture constatée du greffe, une décision locale d'un ordre professionnel ou une coutume ne créent pas de jour chômé (Cass. 2e civ., 16/07/1976, n° 75-12.260, Bull. II n° 242). Le calendrier doit donc être DÉRIVÉ DU TEXTE, jamais observé.",
+      "defaut_si_commune_inconnue": "traiter le Vendredi saint comme chômé dans les trois départements : une prorogation ne fait jamais perdre de droit, une échéance avancée peut en faire perdre un",
+      "portee": "n'affecte qu'une seule règle de la matrice — la contestation du PV (délai procédural, art. 642 CPC). Les délais d'organisation de l'AG et le délai de l'art. 19-2 ne sont pas des délais de procédure : pas de prorogation"
+    }
+  },
+  "scope": "La Ruche — délais légaux de copropriété, France métropolitaine, fuseau Europe/Paris",
+  "single_source_of_truth": "Ce fichier porte les NOMBRES, les ANCRES et les MENTIONS. docs/LEGAL.md porte la JUSTIFICATION rédigée. Aucun nombre de délai ni aucune mention obligatoire ne doit être réécrit ailleurs.",
+  "sources": [
+    {"ref": "Décret n° 67-223 du 17 mars 1967 — art. 9", "legiarti": "LEGIARTI000042078632", "vigueur": "04/07/2020", "url": "https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000042078632"},
+    {"ref": "Décret n° 67-223 — art. 9 bis", "legiarti": "LEGIARTI000042076552", "vigueur": "04/07/2020", "url": "https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000042076552"},
+    {"ref": "Décret n° 67-223 — art. 18", "legiarti": "LEGIARTI000042078697", "vigueur": "04/07/2020", "url": "https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000042078697"},
+    {"ref": "Décret n° 67-223 — art. 64", "legiarti": "LEGIARTI000053191373", "vigueur": "25/12/2025", "url": "https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000053191373"},
+    {"ref": "Décret n° 67-223 — art. 64-4", "legiarti": "LEGIARTI000053191398", "vigueur": "25/12/2025", "url": "https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000053191398"},
+    {"ref": "Loi n° 65-557 du 10 juillet 1965 — art. 42", "legiarti": "LEGIARTI000039329680", "vigueur": "01/06/2020", "url": "https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000039329680"},
+    {"ref": "Loi n° 65-557 — art. 19-2", "legiarti": "LEGIARTI000043977271", "vigueur": "01/01/2023", "url": "https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000043977271"},
+    {"ref": "Code de procédure civile — art. 641 (comput)", "legiarti": "LEGIARTI000006411002", "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006411002"},
+    {"ref": "Code de procédure civile — art. 642 (prorogation)", "legiarti": "LEGIARTI000006411003", "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006411003"},
+    {"ref": "Décret n° 2025-1292 du 22/12/2025", "nor": "VLOL2506923D", "jo": "JO n° 301 du 24/12/2025"}
+  ],
+  "jurisprudence": [
+    {
+      "ref": "Cass. 3e civ., 16 avril 2026, n° 24-18.842, FS-B",
+      "ecli": "ECLI:FR:CCASS:2026:C300260",
+      "legiarti": "JURITEXT000054217812",
+      "apport": "Le délai de contestation court, dans tous les cas, à compter du lendemain du jour de la première présentation de la lettre recommandée, que le pli soit retiré ou non. Confirme le point de départ de l'art. 64 (version antérieure au décret 2025-1292) et écarte l'argument de disproportion au regard de l'art. 6 § 1 CEDH.",
+      "usage": "ancre du délai de contestation en voie postale"
+    },
+    {
+      "ref": "Cass. 3e civ., 18 juin 2026, n° 24-19.231, FS-B",
+      "ecli": "ECLI:FR:CCASS:2026:C300376",
+      "legiarti": "JURITEXT000054339803",
+      "apport": "La convocation délivrée par un syndic dont la désignation a ensuite été annulée est susceptible d'annulation, à la demande d'un copropriétaire agissant dans le délai de deux mois de l'art. 42 al. 2, sans justification d'un grief ni d'une faute.",
+      "usage": "le délai de contestation est autonome de la validité de la convocation"
+    },
+    {
+      "ref": "Cass. 3e civ., 26 mars 1997, n° 94-21.498, Bull. 1997 III n° 73, p. 48",
+      "legiarti": "JURITEXT000007036743",
+      "apport": "L'article 642 du code de procédure civile est applicable au délai de 2 mois de l'article 42 al. 2 : ce délai, bien que préfixe, est prorogé jusqu'au premier jour ouvrable suivant lorsqu'il expire un samedi, un dimanche ou un jour férié. Casse l'arrêt qui l'avait jugé non susceptible de prorogation.",
+      "usage": "justifie le caractère prorogé du délai de contestation — ferme Q1",
+      "faits": "PV notifié le 15/07/1991, délai expirant le 15/09/1991 (dimanche), assignation le lundi 16/09/1991 : recevable"
+    },
+    {
+      "ref": "Cass. 2e civ., 16 juillet 1976, n° 75-12.260, Bull. civ. II n° 242, p. 190",
+      "legiarti": "JURITEXT000006996606",
+      "apport": "« Un jour n'est férié ou chômé que si une loi ou un règlement le qualifie tel » ; il n'en est pas ainsi du Vendredi saint, SAUF en vertu d'une loi d'Empire dans des communes de la Moselle, du Bas-Rhin et du Haut-Rhin. Une décision commune du conseil de l'ordre des avocats et de la chambre des huissiers de Narbonne déclarant le Vendredi saint chômé ne proroge pas le délai d'appel.",
+      "usage": "fixe le critère de qualification des jours chômés : normatif, jamais constaté — et fonde la seule exception locale admise (Alsace-Moselle, condition communale)"
+    }
+  ],
+  "conventions": {
+    "calendar_days": "tous les jours comptent, y compris samedi, dimanche et jours fériés",
+    "franc_days": "le jour de l'événement et le jour de l'échéance ne comptent pas ; les jours francs sont des jours calendaires",
+    "month_unit": "art. 641 CPC — échéance au jour de même quantième du mois visé ; si ce quantième n'existe pas, dernier jour du mois",
+    "day_unit": "art. 641 CPC — le jour de l'acte ou de l'événement qui fait courir le délai ne compte pas : c'est ce qui fixe le comput de l'art. 64-4 à J+9",
+    "prorogation": "art. 642 CPC — l'échéance tombant un samedi, un dimanche ou un jour férié ou chômé est reportée au premier jour ouvrable suivant",
+    "no_prorogation": "aucun report : une échéance tombant un jour non ouvrable doit être anticipée",
+    "notification_anchor": "art. 64 décret 67-223 — voie électronique : lendemain de la transmission de l'avis du prestataire qualifié ; voie postale : lendemain de la première présentation (Cass. 16/04/2026)"
+  },
+  "mentions_obligatoires": [
+    {
+      "id": "mention_pv_notification",
+      "support": "notification du procès-verbal",
+      "legal_basis": "art. 18 décret 67-223",
+      "content": ["résultats du vote", "reproduction intégrale du texte du deuxième alinéa de l'article 42 de la loi du 10 juillet 1965"],
+      "why_it_matters": "Sans ces mentions, le délai de contestation n'est pas opposable de façon fiable : la mention conditionne la forclusion.",
+      "owner": "ada (rendu) + dieter (gabarit)"
+    },
+    {
+      "id": "mention_voie_postale",
+      "support": "avis d'appel de charges et convocation à l'assemblée générale",
+      "legal_basis": "art. 64-2 décret 67-223",
+      "content": ["mention selon laquelle le copropriétaire peut demander à recevoir les notifications et mises en demeure par voie postale"],
+      "why_it_matters": "Le canal électronique par défaut n'est opposable que si l'alternative postale est portée à la connaissance du destinataire.",
+      "owner": "dieter (composant) + ada (rendu)"
+    },
+    {
+      "id": "mention_demande_pv",
+      "support": "procès-verbal",
+      "legal_basis": "art. 64-4 décret 67-223",
+      "content": ["mention de la demande de notification postale formulée en séance"],
+      "why_it_matters": "La demande formulée en AG prend effet le jour même : sans mention au PV, la date d'effet est indémontrable."
+    }
+  ],
+  "rules": [
+    {
+      "id": "convocation_notice",
+      "label": "Convocation de l'assemblée générale",
+      "legal_basis": "art. 9 décret 67-223",
+      "anchor_event": "ag.scheduled_date",
+      "anchor_note": "Le texte exige une convocation NOTIFIÉE au moins 21 jours avant la réunion : la date qui doit tomber à J-21 est la date de notification au sens de l'art. 64, pas la date d'expédition.",
+      "direction": "before",
+      "amount": {"value": 21, "unit": "day"},
+      "day_counting": "calendar_days",
+      "deadline_meaning": "dernier jour admissible de notification effective de la convocation",
+      "prorogation": "no_prorogation",
+      "variants": "le règlement de copropriété peut prévoir un délai plus long ; « sauf urgence »",
+      "violation_effect": "nullité de la convocation ou de l'AG sur justification d'un grief (nullité relative)",
+      "notes": "Conséquence opérationnelle : l'expédition doit anticiper le délai de l'avis du prestataire (+1 jour) et, en postal, le délai de première présentation.",
+      "test_vectors": [
+        {"ag": "2027-06-15", "last_admissible": "2027-05-25"}
+      ]
+    },
+    {
+      "id": "vote_correspondance_reception",
+      "label": "Réception du formulaire de vote par correspondance",
+      "legal_basis": "art. 9 bis décret 67-223",
+      "anchor_event": "ag.scheduled_date",
+      "direction": "before",
+      "amount": {"value": 3, "unit": "franc_day"},
+      "day_counting": "franc_days",
+      "last_admissible_formula": "ag - 4 jours calendaires",
+      "deadline_meaning": "dernier jour où le formulaire est réceptionné par le syndic (3 jours francs devant séparer la réception de la réunion)",
+      "prorogation": "no_prorogation",
+      "notes": "Transmis par courrier électronique à l'adresse indiquée par le syndic, le formulaire est présumé réceptionné à la date d'envoi : l'ancre devient la date d'envoi du message. Caducité si le copropriétaire est présent, représenté ou a voté en séance (art. 14-1).",
+      "test_vectors": [
+        {"ag": "2027-06-15", "last_admissible": "2027-06-11"},
+        {"ag": "2027-09-06", "last_admissible": "2027-09-02"}
+      ]
+    },
+    {
+      "id": "notification_pv",
+      "label": "Notification du procès-verbal aux copropriétaires",
+      "legal_basis": "art. 42 al. 3 loi 1965",
+      "anchor_event": "ag.held_date",
+      "direction": "after",
+      "amount": {"value": 1, "unit": "month"},
+      "day_counting": "month_unit",
+      "deadline_meaning": "dernier jour pour notifier le PV",
+      "prorogation": "no_prorogation",
+      "content_constraint": "PV notifié SANS ses annexes (art. 42 al. 2)",
+      "notes": "Obligation propre du syndic. Deux ancres distinctes : la notification du PV, puis la contestation. Ne jamais dériver l'une de l'autre.",
+      "test_vectors": [
+        {"ag": "2027-06-15", "deadline": "2027-07-15"},
+        {"ag": "2027-01-31", "deadline": "2027-02-28"},
+        {"ag": "2026-08-31", "deadline": "2026-09-30"}
+      ]
+    },
+    {
+      "id": "contestation",
+      "label": "Action en contestation d'une décision d'assemblée générale",
+      "legal_basis": "art. 42 al. 2 loi 1965 + art. 18 décret 67-223",
+      "anchor_event": "notification.effective_date",
+      "anchor_note": "notification du PV au copropriétaire concerné (art. 18 : « à chacun des copropriétaires opposants ou défaillants »)",
+      "direction": "after",
+      "amount": {"value": 2, "unit": "month"},
+      "day_counting": "month_unit",
+      "deadline_meaning": "fin de la fenêtre de contestation pour ce copropriétaire",
+      "prorogation": "prorogated",
+      "per_recipient": true,
+      "eligible": ["copropriétaires opposants", "copropriétaires défaillants"],
+      "pv_definitif": "date la plus tardive parmi les échéances individuelles des destinataires éligibles",
+      "example_multi_recipient": {
+        "recipients": [
+          {"lot": "A12", "statut": "opposant", "notified": "2027-07-15", "deadline": "2027-09-15"},
+          {"lot": "B03", "statut": "défaillant", "notified": "2027-07-22", "deadline": "2027-09-22"}
+        ],
+        "pv_definitif": "2027-09-22",
+        "why": "une échéance unique par assemblée est fausse : deux destinataires notifiés à deux dates ont deux fenêtres"
+      },
+      "notes": "Délai de forclusion. Toute implémentation qui ancre ce calcul sur la date de l'AG, ou qui le calcule au niveau de l'assemblée et non du destinataire, se trompe dans les deux sens.",
+      "test_vectors": [
+        {"notification": "2027-07-15", "deadline": "2027-09-15"},
+        {"notification": "2027-01-31", "deadline": "2027-03-31"},
+        {"notification": "2027-03-15", "deadline": "2027-05-18", "why": "15/05 samedi, 16/05 dimanche, 17/05 lundi de Pentecôte → mardi 18/05 (art. 642 CPC)"},
+        {"notification": "1991-07-15", "deadline": "1991-09-16", "why": "vecteur tiré du litige réel Cass. 26/03/1997 : 15/09/1991 était un dimanche → lundi 16/09, assignation recevable"},
+        {"notification": "2027-01-26", "deadline": "2027-03-26", "why": "PAIRE DISCRIMINANTE : échéance au Vendredi saint 2027 (26/03). Commune sans temple protestant ni église mixte → le jour n'est pas chômé, l'échéance ne bouge pas"},
+        {"notification": "2027-01-26", "deadline": "2027-03-30", "commune_alsace_moselle": true, "why": "PAIRE DISCRIMINANTE : même ancre, commune alsacienne-mosellane avec temple → Vendredi saint chômé (L3134-13), puis samedi, dimanche, puis lundi de Pâques (national) → mardi 30/03. La prorogation ITÈRE, elle ne décale pas d'un jour"},
+        {"notification": "2028-10-26", "deadline": "2028-12-26", "why": "CONTRÔLE HORS ALSACE : 26/12/2028 est un mardi ouvrable en droit commun"},
+        {"notification": "2028-10-26", "deadline": "2028-12-27", "commune_alsace_moselle": true, "why": "second jour de Noël chômé dans les trois départements (L3134-13, 12°) → mercredi 27/12"}
+      ]
+    },
+    {
+      "id": "postal_option_effect",
+      "label": "Prise d'effet de la demande de notification postale",
+      "legal_basis": "art. 64-4 décret 67-223",
+      "anchor_event": "postal_request.received_date",
+      "direction": "after",
+      "amount": {"value": 9, "unit": "day"},
+      "legal_wording": "le lendemain du huitième jour suivant sa réception",
+      "day_counting": "calendar_days",
+      "comput_basis": "art. 641 CPC — le jour de la réception ne compte pas : jour 8 = J+8, lendemain = J+9",
+      "deadline_meaning": "date de prise d'effet de la notification postale",
+      "prorogation": "no_prorogation",
+      "case_at_ag": {"condition": "demande formulée lors de l'AG", "effect_date": "le jour de l'AG", "extra": "mention obligatoire au procès-verbal"},
+      "notes": "Transition datée du canal de notification, pas une bascule immédiate. Versionner l'adresse et l'option (motif valid_from/valid_to). Défaut sûr : appliquer la demande dès sa réception pour toute notification encore à émettre.",
+      "test_vectors": [
+        {"received": "2027-03-01", "effective": "2027-03-10"},
+        {"received": "2027-03-01", "formulated_at_ag": true, "ag": "2027-03-04", "effective": "2027-03-04"}
+      ]
+    },
+    {
+      "id": "qualified_delivery_reminder",
+      "label": "Rappel du prestataire si l'envoi n'est pas téléchargé",
+      "legal_basis": "art. 64-7 décret 67-223",
+      "anchor_event": "avis.transmitted_at",
+      "direction": "after",
+      "amount": {"value": 48, "unit": "hour"},
+      "day_counting": "elapsed_hours",
+      "deadline_meaning": "envoi d'un message de rappel par le prestataire",
+      "prorogation": "no_prorogation",
+      "effect_on_other_deadlines": "aucun — le rappel ne déplace pas le point de départ du délai de l'art. 64",
+      "owner": "prestataire",
+      "test_vectors": [
+        {"avis_at": "2027-06-01T10:00:00+02:00", "reminder_at": "2027-06-03T10:00:00+02:00"}
+      ]
+    },
+    {
+      "id": "mise_en_demeure_decheance_terme",
+      "label": "Déchéance du terme après mise en demeure infructueuse",
+      "legal_basis": "art. 19-2 loi 1965",
+      "anchor_event": "mise_en_demeure.effective_date",
+      "anchor_note": "mise en demeure reçue au sens de l'art. 64 — la mise en demeure est elle-même une notification",
+      "direction": "after",
+      "amount": {"value": 30, "unit": "day"},
+      "day_counting": "calendar_days",
+      "deadline_meaning": "au-delà, les provisions non échues et les sommes des exercices précédents deviennent immédiatement exigibles",
+      "prorogation": "no_prorogation",
+      "notes": "Même classe de délai que les autres : à faire entrer dans ce fichier plutôt qu'en dur dans EP-004-S11.",
+      "test_vectors": [
+        {"med": "2027-02-10", "deadline": "2027-03-12"}
+      ]
+    }
+  ],
+  "open_questions": [
+    {
+      "id": "Q5",
+      "question": "Quel est l'effet d'une notification du PV accompagné de ses annexes, alors que l'art. 42 al. 2 vise la notification « sans ses annexes » ?",
+      "status": "non tranché — risque d'inopposabilité du délai si la forme n'est pas respectée",
+      "safe_default": "notifier le PV seul, proposer les annexes séparément dans l'espace copropriétaire"
+    }
+  ],
+  "resolved_questions": [
+    {"id": "Q2", "former_question": "Les 21 jours de l'art. 9 courent-ils de l'envoi ou de la réception ?", "resolution": "de la NOTIFICATION (le texte dit « est notifiée »), donc de la date fixée par l'art. 64 — lendemain de l'avis du prestataire", "source": "art. 9 décret 67-223, LEGIARTI000042078632"},
+    {"id": "Q3", "former_question": "Un message dans l'espace copropriétaire vaut-il notification ?", "resolution": "non — l'art. 64 n'admet que la LRE (1°) ou le procédé d'un prestataire qualifié (2°)", "source": "art. 64 décret 67-223, LEGIARTI000053191373"},
+    {"id": "Q4", "former_question": "L'art. 64-4 se lit-il J+8 ou J+9 ?", "resolution": "J+9 — le jour de la réception ne compte pas (art. 641 CPC), le 8e jour est J+8, la prise d'effet est le lendemain", "source": "art. 64-4 décret 67-223 + art. 641 CPC"},
+    {"id": "Q6", "former_question": "Quelle base pour le comput, quelle base pour la prorogation ?", "resolution": "art. 641 CPC = comput (jours et mois) ; art. 642 CPC = prorogation. Les deux étaient inversés en version 1.0 de ce fichier.", "source": "CPC, LEGIARTI000006411002 et LEGIARTI000006411003"},
+    {"id": "Q1", "former_question": "Le délai de 2 mois de l'art. 42 al. 2 est-il soumis à la prorogation de l'art. 642 CPC ?", "resolution": "OUI — la prorogation s'applique, le délai est préfixe mais prorogeable", "source": "Cass. 3e civ., 26/03/1997, n° 94-21.498, Bull. 1997 III n° 73, p. 48 (JURITEXT000007036743)"}
+  ]
+}
