@@ -291,10 +291,18 @@ mod tests {
         assert_eq!(add_months_clamped(date(2026, 1, 31), 1), date(2026, 2, 28));
         assert_eq!(add_months_clamped(date(2026, 1, 31), 2), date(2026, 3, 31));
         assert_eq!(add_months_clamped(date(2026, 1, 15), 2), date(2026, 3, 15));
+        assert_eq!(add_months_clamped(date(2026, 12, 31), 2), date(2027, 2, 28));
     }
 
+    /// Faisceau de l'écart, mesuré sur les 365 ancres de 2026 : J+60 et deux
+    /// mois (art. 641 al. 2) ne coïncident qu'une fois (30/12) ; J+60 rend la
+    /// date 2 jours trop tôt sur 58 ancres, 1 jour trop tôt sur 246, 1 jour
+    /// trop tard sur 60. Ce test fige donc sciemment la valeur fausse : il
+    /// devra changer quand le niveau B comptera deux mois depuis la
+    /// notification (art. 42 al. 2), et le signe variable interdit de le
+    /// corriger par un décalage constant.
     #[test]
-    fn contestation_deadline_is_sixty_days_after_meeting() {
+    fn contestation_deadline_still_counts_sixty_days_not_two_months() {
         assert_eq!(contestation_deadline(date(2026, 1, 1)), date(2026, 3, 2));
     }
 }
