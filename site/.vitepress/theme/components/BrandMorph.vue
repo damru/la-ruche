@@ -25,15 +25,10 @@ let resizeHandler = null
 let motionQuery = null
 let motionHandler = null
 let raf = 0
-let mode = 'fly'
 let disposed = false
 let typeCache = null
 
 const touched = new Set()
-
-function reduceMotion() {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
 
 function isHome() {
   const base = site.value.base
@@ -151,7 +146,7 @@ function update() {
   if (!nav || !hero) return
 
   const state = progress()
-  if (mode === 'swap') handOver(nav, hero, state.done)
+  if (motionQuery && motionQuery.matches) handOver(nav, hero, state.done)
   else fly(nav, hero, state)
 }
 
@@ -163,7 +158,6 @@ function scheduleUpdate() {
 function arm() {
   const home = isHome()
   document.documentElement.dataset.brandMorph = home ? 'on' : 'off'
-  mode = reduceMotion() ? 'swap' : 'fly'
   if (home) nextTick(() => update())
 }
 
@@ -206,11 +200,13 @@ function measureType() {
   return typeCache
 }
 
-/** Follows the preference when it flips mid-session: a decorative animation obeys the request immediately, not at the next load. */
+/**
+ * The preference is read from the live query on every frame, so a flip is honoured on the
+ * next scroll even when `change` never arrives; this listener only repaints it immediately.
+ */
 function watchMotionPreference() {
   motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
   motionHandler = () => {
-    mode = motionQuery.matches ? 'swap' : 'fly'
     if (!armed()) return
     release()
     update()
