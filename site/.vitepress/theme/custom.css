@@ -100,6 +100,54 @@ html.dark img[src$='#light'] {
   }
 }
 
+/* Brand morph: the hero mark rides above the wordmark; the ghost flies it
+   into the navbar. Visibility of originals and ghost is driven by
+   BrandMorph.vue (inline styles), not by these rules. */
+.hero-brand-mark {
+  display: block;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 4px;
+}
+
+/* The landing slot only exists if the navbar stays on screen: the default
+   theme keeps .VPNav in normal flow (no sidebar anywhere on this site), so
+   pin it and give the bar the scrolled look doc pages usually have. */
+.VPNav.VPNav {
+  position: sticky;
+  top: 0;
+  z-index: var(--vp-z-nav, 30);
+}
+
+.VPNavBar:not(.top) {
+  background: var(--vp-nav-bg-color);
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+
+.brand-ghost {
+  position: fixed;
+  z-index: calc(var(--vp-z-nav, 30) + 10);
+  pointer-events: none;
+}
+
+.brand-ghost img,
+.brand-ghost span {
+  position: absolute;
+}
+
+/* VitePress clamps every img to max-width: 100% — the ghost layer is 0-wide
+   (children are absolutely positioned), which would collapse the mark to 0. */
+.brand-ghost img {
+  max-width: none;
+}
+
+.brand-ghost span {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
 /* Feature cards (delivered + planned modules). */
 .feature-cards {
   display: grid;
