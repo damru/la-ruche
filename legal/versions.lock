@@ -1,0 +1,4 @@
+# Registre des versions publiées du référentiel de délais — append-only.
+# Une ligne = une version publiée et ses octets. On AJOUTE, on ne modifie jamais.
+# Format : <schema_version> <sha256> <date> <commit|null>
+1.4 c93ece902d7eedfb28347a67fd2e98b0b339bf46ed2f156a1e958fb7f9243698 2026-12-18 060835b

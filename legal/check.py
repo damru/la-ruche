@@ -6,7 +6,7 @@ Calendrier : base nationale (art. L3133-1 c. trav.), surcouche locale
 Alsace-Moselle (art. L3134-13 c. trav.) activee par le drapeau
 `commune_alsace_moselle` du vecteur — la condition est communale, pas
 departementale."""
-import json, datetime as dt, sys
+import json, datetime as dt, os, sys
 
 def easter(y):
     a=y%19;b=y//100;c=y%100;d=b//4;e=b%4;f=(b+8)//25;g=(b-f+1)//3
@@ -62,7 +62,8 @@ def apply(rule, base, vec):
         d = proroge(d, alsace)
     return d
 
-data=json.load(open("deadlines.json"))
+HERE=os.path.dirname(os.path.abspath(__file__))
+data=json.load(open(os.path.join(HERE,"deadlines.json"),encoding="utf-8"))
 fails=n=0
 for r in data["rules"]:
     for vec in r["test_vectors"]:

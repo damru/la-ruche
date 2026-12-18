@@ -753,3 +753,29 @@ jobs:
             git commit -m "chore(visual): regenerate captures"
             git push origin "HEAD:${{ github.head_ref }}"
           fi
+
+  # ── Référentiel légal : état, ancrage, append-only ──────────────────────
+  # Aucun filtre de chemin, volontairement : un garde qui protège un artefact
+  # publié et qu'un filtre peut sauter n'est pas un garde. Trois scripts
+  # hors ligne, ~2 s, aucun service.
+  legal-referential:
+    name: Référentiel — état, ancrage, historique
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # L'ancrage lit `git cat-file -p <commit>:legal/deadlines.json` : un
+          # clone superficiel rendrait le contrôle muet au lieu de rouge.
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.15'
+      - name: Vecteurs du référentiel
+        run: python3 legal/check.py
+      - name: État et ancrage sur commit publié
+        run: python3 legal/check_version.py
+      - name: Registre append-only (propriété d'historique)
+        run: |
+          python3 scripts/check_version_history.py \
+            --base "${{ github.event.pull_request.base.sha || github.event.before }}" \
+            --head "${{ github.event.pull_request.head.sha || github.sha }}"
