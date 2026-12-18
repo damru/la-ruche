@@ -40,12 +40,15 @@ export default defineConfig({
   ],
   themeConfig: {
     logo: { src: '/mark.svg', width: 24, height: 24 },
+    outline: {
+      label: 'Sur cette page'
+    },
     nav: [
       { text: 'Parcours', link: '/#parcours' },
       { text: 'Fonctionnalités', link: '/#fonctionnalites' },
-      { text: 'Installation', link: '/#installation' },
       { text: 'Captures', link: '/#captures' },
-      { text: 'Licence', link: '/#legal' }
+      { text: 'Licence', link: '/#legal' },
+      { text: 'Doc technique', link: '/technique' },
     ],
     socialLinks: [
       { icon: 'github', link: 'https://github.com/damru/la-ruche' }
