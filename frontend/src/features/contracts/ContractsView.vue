@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePageBreadcrumb } from '@/composables/usePageBreadcrumb'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -326,16 +327,14 @@ async function activateContract(contract: VendorContract) {
     activatingId.value = ''
   }
 }
+const { crumbs } = usePageBreadcrumb(() => t('nav.contracts'))
 </script>
 <template>
   <div class="view-page">
     <CTopbar>
       <template #left>
         <CTopbarBreadcrumb
-          :crumbs="[
-            { label: buildingName || '…' },
-            { label: t('contracts.title') },
-          ]"
+          :crumbs="crumbs"
         />
       </template>
       <template #right>

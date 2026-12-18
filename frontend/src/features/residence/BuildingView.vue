@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePageBreadcrumb } from '@/composables/usePageBreadcrumb'
 import { ref, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CLegalDescription from '@/components/atoms/CLegalDescription.vue'
@@ -44,17 +45,17 @@ async function saveBuilding() {
 }
 const { loading, error, reload } = usePageLoader(loadBuilding)
 onMounted(reload)
+const { crumbs } = usePageBreadcrumb(
+  () => form.value.name ?? null,
+  { labelKey: 'nav.groups.residence', to: { name: 'residence-keys' } },
+)
 </script>
 <template>
   <div class="view-page">
     <CTopbar>
       <template #left>
         <CTopbarBreadcrumb
-          :crumbs="[
-            { label: form.name ?? '...' },
-            { label: t('nav.groups.residence') },
-            { label: t('common.informations') },
-          ]"
+          :crumbs="crumbs"
         />
       </template>
     </CTopbar>

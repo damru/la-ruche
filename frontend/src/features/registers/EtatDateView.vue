@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePageBreadcrumb } from '@/composables/usePageBreadcrumb'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { usePageLoader } from '@/composables/usePageLoader'
@@ -82,16 +83,14 @@ function viewSnapshot(request: EtatDateRequest) {
   selectedRequest.value = request
   showSnapshotModal.value = true
 }
+const { crumbs } = usePageBreadcrumb(() => t('nav.etatDate'))
 </script>
 <template>
   <div class="view-page">
     <CTopbar>
       <template #left>
         <CTopbarBreadcrumb
-          :crumbs="[
-            { label: buildingName || '…' },
-            { label: t('registers.etatDate.title') },
-          ]"
+          :crumbs="crumbs"
         />
       </template>
       <template #right>

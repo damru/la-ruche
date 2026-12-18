@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePageBreadcrumb } from '@/composables/usePageBreadcrumb'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -493,17 +494,17 @@ function openArt25Modal(resolution: Resolution) {
   art25SourceResolution.value = resolution
   showArt25Modal.value = true
 }
+const { crumbs } = usePageBreadcrumb(
+  () => meeting.value ? `${typeLabel(meeting.value.meeting_type)} ${new Date(meeting.value.meeting_date).getFullYear()}` : null,
+  { labelKey: 'nav.meetings', to: { name: 'assembly-list' } },
+)
 </script>
 <template>
   <div class="view-page">
     <CTopbar>
       <template #left>
         <CTopbarBreadcrumb
-          :crumbs="[
-            { label: buildingName || '…' },
-            { label: t('nav.meetings'), to: { name: 'assembly-list' } },
-            { label: meeting ? `${typeLabel(meeting.meeting_type)} ${new Date(meeting.meeting_date).getFullYear()}` : '…' },
-          ]"
+          :crumbs="crumbs"
         />
       </template>
       <template #right>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePageBreadcrumb } from '@/composables/usePageBreadcrumb'
 import { onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -64,16 +65,17 @@ watch(() => route.params.id, id => {
   reload()
   reloadTimeline()
 })
+const { crumbs } = usePageBreadcrumb(
+  () => task.value?.title ?? null,
+  { labelKey: 'nav.tasks', to: { name: 'tasks' } },
+)
 </script>
 <template>
   <div class="view-page">
     <CTopbar>
       <template #left>
         <CTopbarBreadcrumb
-          :crumbs="[
-            { label: buildingName || '…' },
-            { label: t('nav.tasks'), to: { name: 'tasks' } },
-          ]"
+          :crumbs="crumbs"
         />
       </template>
       <template #right>

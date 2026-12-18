@@ -42,11 +42,13 @@ import { useBuildingStore } from '@/stores/building'
 import { usePermissions } from '@/composables/usePermissions'
 import { taskPriorityVariant, taskStatusVariant } from '@/composables/useStatusLabels'
 import { useConfirm } from '@/composables/useConfirm'
+import { usePageBreadcrumb } from '@/composables/usePageBreadcrumb'
 import type {Contractor, Document, Task, TaskListFilters, TaskStatus, User} from '@/types/domain'
 import { ALL_FILTER, TAKE_BACK_TASK_STATUSES, TASK_PRIORITY_HIGH, TASK_PRIORITY_LOW, TASK_PRIORITY_NORMAL, TASK_PRIORITY_URGENT, TASK_STATUS_AWAITING_QUOTE, TASK_STATUS_AWAITING_VALIDATION, TASK_STATUS_AWAITING_VENDOR, TASK_STATUS_CANCELLED, TASK_STATUS_CLOSED, TASK_STATUS_IN_PROGRESS, TASK_STATUS_OPEN, TASK_STATUS_QUOTE_RECEIVED } from '@/utils/constants'
 const { t } = useI18n()
 const { canAdministerTask } = usePermissions()
 const { confirm } = useConfirm()
+const { crumbs } = usePageBreadcrumb(() => t('nav.tasks'))
 const { formatDate, formatRelative } = useFormatters()
 const router = useRouter()
 const buildingName = ref('')
@@ -369,10 +371,7 @@ async function downloadTaskDocument(documentId: string) {
     <CTopbar>
       <template #left>
         <CTopbarBreadcrumb
-          :crumbs="[
-            { label: buildingName || '…' },
-            { label: t('nav.tasks') },
-          ]"
+          :crumbs="crumbs"
         />
       </template>
       <template #right>

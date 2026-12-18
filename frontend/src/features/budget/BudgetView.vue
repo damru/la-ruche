@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePageBreadcrumb } from '@/composables/usePageBreadcrumb'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useFormatters } from '@/composables/useFormatters'
@@ -511,16 +512,14 @@ function levyStatusBadgeVariant(s: LevyStatus): 'valid' | 'pending' | 'err' | 'd
 function formatSharePercentage(value: number): string {
   return sharePercentageFormatter.format(value)
 }
+const { crumbs } = usePageBreadcrumb(() => t('nav.budget'))
 </script>
 <template>
   <div class="view-page">
     <CTopbar>
       <template #left>
         <CTopbarBreadcrumb
-          :crumbs="[
-            { label: buildingName || '…' },
-            { label: t('nav.budget') },
-          ]"
+          :crumbs="crumbs"
         />
       </template>
       <template #right>

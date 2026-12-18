@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePageBreadcrumb } from '@/composables/usePageBreadcrumb'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CLegalDescription from '@/components/atoms/CLegalDescription.vue'
@@ -74,16 +75,14 @@ const registryColumns = computed(() => {
     })),
   ]
 })
+const { crumbs } = usePageBreadcrumb(() => t('nav.registry'))
 </script>
 <template>
   <div class="view-page">
     <CTopbar>
       <template #left>
         <CTopbarBreadcrumb
-          :crumbs="[
-            { label: data?.building.name ?? '...' },
-            { label: t('registry.title') },
-          ]"
+          :crumbs="crumbs"
         />
       </template>
     </CTopbar>
