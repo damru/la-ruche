@@ -373,10 +373,8 @@ pub fn render(ctx: &MinutesContext) -> String {
         (dans les huit jours suivant la tenue de l'assemblée — art. 17 al. 1 décret 67-223)._\n\n",
         signature_deadline.format("%d/%m/%Y")
     ));
-    let notification_duty_deadline = ctx
-        .meeting_date
-        .checked_add_months(chrono::Months::new(1))
-        .unwrap_or(ctx.meeting_date);
+    let notification_duty_deadline =
+        crate::domain::calendar::add_months_clamped(ctx.meeting_date.date_naive(), 1);
     out.push_str(&format!(
         "_Obligation du syndic : notifier le présent procès-verbal aux copropriétaires \
         opposants et défaillants au plus tard le {} \

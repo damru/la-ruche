@@ -124,15 +124,17 @@ pub fn includes_legal_deadlines(roles: &[Role]) -> bool {
         .any(|r| matches!(r, Role::Manager | Role::BoardMember))
 }
 
-/// Adds whole months the way art. 641 CPC counts them: the delay expires the
-/// day of the target month bearing the same day-of-month, and falls back to the
-/// last day of that month only when no such day exists.
-fn add_months_clamped(date: NaiveDate, months: u32) -> NaiveDate {
+/// Adds whole months the way art. 641 al. 2 CPC counts them: the delay expires
+/// the day of the target month bearing the same day-of-month, and falls back to
+/// the last day of that month only when no such day exists. The al. 1 rule —
+/// the day of the act does not count — applies to day-based delays only, never
+/// to this one.
+pub(crate) fn add_months_clamped(date: NaiveDate, months: u32) -> NaiveDate {
     date.checked_add_months(Months::new(months)).unwrap_or(date)
 }
 
 /// PV notification deadline — one month after the meeting is closed (art. 42
-/// al. 3 loi 1965), the day of the meeting not counting (art. 641 al. 1 CPC).
+/// al. 3 loi 1965), counted per art. 641 al. 2 CPC.
 pub fn minutes_notification_deadline(meeting_date: NaiveDate) -> NaiveDate {
     add_months_clamped(meeting_date, MINUTES_NOTIFICATION_DEADLINE_MONTHS)
 }
