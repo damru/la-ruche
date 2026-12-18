@@ -100,9 +100,8 @@ html.dark img[src$='#light'] {
   }
 }
 
-/* Brand morph: the mark rides on the same line as the hero wordmark; the
-   ghost flies the pair into the navbar. Visibility of originals and ghost is
-   driven by BrandMorph.vue (inline styles), not by these rules. */
+/* Visibility of the hero and navbar brands is written inline by BrandMorph.vue,
+   not by these rules. */
 .hero-brand-mark {
   position: absolute;
   top: 0;

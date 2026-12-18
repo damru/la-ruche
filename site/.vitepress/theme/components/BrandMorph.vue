@@ -2,13 +2,14 @@
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useData, useRoute, withBase } from 'vitepress'
 
-// Brand morph (home only): the hero brand (mark + wordmark) flies into the
-// navbar slot as the hero scrolls away. Scrubbed by scroll position — every
-// frame recomputes live rects, so the flight tracks the hero exactly. The
-// navbar brand (config logo + title) is the landing probe, hidden while the
-// ghost flies; at progress 1 the ghost hands over to it. Reduced motion
-// swaps instantly instead of flying.
-
+/**
+ * Brand morph, home page only: the hero brand (mark + wordmark) is scrubbed
+ * into the navbar slot as the hero scrolls away, then hands over to the navbar
+ * brand. The component owns none of the markup it writes to — hero and navbar
+ * belong to the theme — so every element it touches is registered and handed
+ * back on unmount. Reduced motion swaps instead of flying, and follows the
+ * preference when it flips mid-session.
+ */
 const route = useRoute()
 const { site } = useData()
 
@@ -17,26 +18,22 @@ const ghostMark = ref(null)
 const ghostText = ref(null)
 const ghostLayer = ref(null)
 
+const FLIGHT_DISTANCE_PX = 300
+
 let scrollHandler = null
 let resizeHandler = null
 let motionQuery = null
 let motionHandler = null
 let raf = 0
-let mode = 'fly' // 'fly' | 'swap'
+let mode = 'fly'
 let disposed = false
-
-// Elements of the default theme this component writes to. It does not own
-// them: unmounting must hand their visibility back, or the navbar brand stays
-// hidden on the next page (SPA navigation mid-flight).
-const touched = new Set()
-
-// Font sizes do not depend on scroll. Reading them per frame forces a style
-// recalculation right after the writes of the same frame, so measure once per
-// resize (and once the webfonts have settled) and interpolate from the cache.
 let typeCache = null
 
-const reduceMotion = () =>
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const touched = new Set()
+
+function reduceMotion() {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
 
 function isHome() {
   const base = site.value.base
@@ -45,6 +42,7 @@ function isHome() {
   return path === ''
 }
 
+/** The navbar brand elements and their live rects; null while the theme has not rendered them. */
 function navParts() {
   const title = document.querySelector('.VPNavBarTitle')
   if (!title) return null
@@ -69,6 +67,7 @@ function navParts() {
   return { img, textEl, imgRect: img.getBoundingClientRect(), textRect }
 }
 
+/** The hero brand elements and their live rects, read on every frame because they scroll with the page. */
 function heroParts() {
   const name = document.querySelector('.VPHero .name')
   const mark = document.querySelector('.hero-brand-mark')
@@ -88,36 +87,24 @@ function clamp01(t) {
   return Math.min(1, Math.max(0, t))
 }
 
-function update() {
-  raf = 0
-  if (!armed()) return
+/** Eased flight position, the handover threshold, and whether the ghost is in the air. */
+function progress() {
+  const y = window.scrollY
+  const done = y >= FLIGHT_DISTANCE_PX
+  return { t: ease(clamp01(y / FLIGHT_DISTANCE_PX)), done, flying: y > 0 && !done }
+}
 
-  const nav = navParts()
-  const hero = heroParts()
-  if (!nav || !hero) return
+/** Reduced motion: the brand is either in the hero or in the navbar, never in between. */
+function handOver(nav, hero, done) {
+  setVisible(nav.img, done)
+  setVisible(nav.textEl, done)
+  hideGhost()
+  setVisible(hero.mark, !done)
+  setVisible(hero.name, !done)
+}
 
-  // The blend is driven by scroll distance (BLEND pixels): the ghost tracks
-  // the hero wordmark live (it scrolls with the page) and glides into the
-  // navbar slot over that distance — never above the viewport top, because
-  // the hero position it lerps from is overtaken by the easing.
-  const BLEND = 300
-  const t = ease(clamp01(window.scrollY / BLEND))
-  const done = window.scrollY >= BLEND
-  const flying = window.scrollY > 0 && !done
-
-  if (mode === 'swap') {
-    // reduced motion: instant handover, no flight
-    setVisible(nav.img, done)
-    setVisible(nav.textEl, done)
-    const layer = ghostLayer.value
-    if (layer) layer.style.display = 'none'
-    setVisible(hero.mark, !done)
-    setVisible(hero.name, !done)
-    return
-  }
-
-  // Exactly one visible copy at any time: past the first scroll pixel the
-  // ghost replaces the originals (same position, so the swap is seamless).
+/** One visible copy at a time: past the first scroll pixel the ghost replaces the originals and glides into the navbar slot. */
+function fly(nav, hero, { t, done, flying }) {
   setVisible(hero.mark, !flying)
   setVisible(hero.name, !flying)
   setVisible(nav.img, done)
@@ -128,54 +115,85 @@ function update() {
   layer.style.display = flying ? 'block' : 'none'
   if (!flying) return
 
-  const gMark = ghostMark.value
-  const gText = ghostText.value
-  if (!gMark || !gText) return
-
-  gMark.style.left = `${lerp(hero.markRect.left, nav.imgRect.left, t)}px`
-  gMark.style.top = `${lerp(hero.markRect.top, nav.imgRect.top, t)}px`
-  gMark.style.width = `${lerp(hero.markRect.width, nav.imgRect.width, t)}px`
+  const mark = ghostMark.value
+  const text = ghostText.value
+  if (!mark || !text) return
 
   const type = typeCache || measureType()
   if (!type) return
-  const { from: fromFs, to: toFs } = type
-  gText.style.left = `${lerp(hero.nameRect.left, nav.textRect.left, t)}px`
-  gText.style.top = `${lerp(hero.nameRect.top, nav.textRect.top, t)}px`
-  gText.style.fontSize = `${lerp(fromFs, toFs, t)}px`
+
+  placeMark(mark, hero.markRect, nav.imgRect, t)
+  placeText(text, hero.nameRect, nav.textRect, type, t)
+}
+
+/** Interpolates the mark between its hero rect and the navbar slot. */
+function placeMark(el, from, to, t) {
+  el.style.left = `${lerp(from.left, to.left, t)}px`
+  el.style.top = `${lerp(from.top, to.top, t)}px`
+  el.style.width = `${lerp(from.width, to.width, t)}px`
+}
+
+/** Interpolates the wordmark: position, size, and the hero-to-navbar colour mix. */
+function placeText(el, from, to, type, t) {
+  el.style.left = `${lerp(from.left, to.left, t)}px`
+  el.style.top = `${lerp(from.top, to.top, t)}px`
+  el.style.fontSize = `${lerp(type.from, type.to, t)}px`
   const mix = Math.round((1 - t) * 100)
-  gText.style.color = `color-mix(in oklch, var(--color-primary) ${mix}%, var(--vp-c-text-1))`
+  el.style.color = `color-mix(in oklch, var(--color-primary) ${mix}%, var(--vp-c-text-1))`
+}
+
+function update() {
+  raf = 0
+  if (!armed()) return
+
+  const nav = navParts()
+  const hero = heroParts()
+  if (!nav || !hero) return
+
+  const state = progress()
+  if (mode === 'swap') handOver(nav, hero, state.done)
+  else fly(nav, hero, state)
 }
 
 function scheduleUpdate() {
   if (!raf) raf = requestAnimationFrame(update)
 }
 
+/** Resolves the mode for the current route and paints the first frame once the home page is rendered. */
 function arm() {
   const home = isHome()
   document.documentElement.dataset.brandMorph = home ? 'on' : 'off'
   mode = reduceMotion() ? 'swap' : 'fly'
-  if (home) {
-    nextTick(() => update())
-  }
+  if (home) nextTick(() => update())
 }
 
 function armed() {
   return document.documentElement.dataset.brandMorph === 'on'
 }
 
+/** Writes visibility through the registry, so release() can hand the theme's elements back as it found them. */
 function setVisible(el, visible) {
   if (!el) return
   touched.add(el)
   el.style.visibility = visible ? 'visible' : 'hidden'
 }
 
+/** Undoes every write this component made on elements it does not own. */
 function release() {
   for (const el of touched) el.style.visibility = ''
   touched.clear()
+  hideGhost()
+}
+
+function hideGhost() {
   const layer = ghostLayer.value
   if (layer) layer.style.display = 'none'
 }
 
+/**
+ * Caches the two font sizes. They do not depend on scroll, and reading them per
+ * frame forces a style recalculation right after that frame's writes.
+ */
 function measureType() {
   const nav = navParts()
   const hero = heroParts()
@@ -188,16 +206,8 @@ function measureType() {
   return typeCache
 }
 
-onMounted(() => {
-  scrollHandler = scheduleUpdate
-  resizeHandler = () => {
-    measureType()
-    scheduleUpdate()
-  }
-  window.addEventListener('scroll', scrollHandler, { passive: true })
-  window.addEventListener('resize', resizeHandler)
-  // The preference can flip mid-session; re-evaluate instead of freezing the
-  // mode chosen at mount.
+/** Follows the preference when it flips mid-session: a decorative animation obeys the request immediately, not at the next load. */
+function watchMotionPreference() {
   motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
   motionHandler = () => {
     mode = motionQuery.matches ? 'swap' : 'fly'
@@ -206,12 +216,27 @@ onMounted(() => {
     update()
   }
   motionQuery.addEventListener?.('change', motionHandler)
-  // The hero and navbar font sizes are only final once the webfonts load.
+}
+
+/** The hero and navbar font sizes are final only once the webfonts settle. */
+function measureWhenFontsSettle() {
   document.fonts?.ready.then(() => {
     if (disposed) return
     measureType()
     scheduleUpdate()
   })
+}
+
+onMounted(() => {
+  scrollHandler = scheduleUpdate
+  resizeHandler = () => {
+    measureType()
+    scheduleUpdate()
+  }
+  window.addEventListener('scroll', scrollHandler, { passive: true })
+  window.addEventListener('resize', resizeHandler)
+  watchMotionPreference()
+  measureWhenFontsSettle()
   watch(
     () => route.path,
     () => {
