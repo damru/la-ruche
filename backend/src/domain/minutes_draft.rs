@@ -373,7 +373,8 @@ pub fn render(ctx: &MinutesContext) -> String {
         (dans les huit jours suivant la tenue de l'assemblée — art. 17 al. 1 décret 67-223)._\n\n",
         signature_deadline.format("%d/%m/%Y")
     ));
-    let notification_duty_deadline = ctx.meeting_date + chrono::Duration::days(30);
+    let notification_duty_deadline =
+        crate::domain::calendar::add_months_clamped(ctx.meeting_date.date_naive(), 1);
     out.push_str(&format!(
         "_Obligation du syndic : notifier le présent procès-verbal aux copropriétaires \
         opposants et défaillants au plus tard le {} \
@@ -671,6 +672,17 @@ mod tests {
     fn draft_includes_contestation_deadline() {
         let md = render(&sample_ctx());
         assert!(md.contains("42 loi 65-557"));
+    }
+
+    #[test]
+    fn draft_prints_the_notification_date_one_month_clamped() {
+        let mut ctx = sample_ctx();
+        ctx.meeting_date = DateTime::parse_from_rfc3339("2026-01-31T18:00:00Z")
+            .unwrap()
+            .with_timezone(&Utc);
+        let md = render(&ctx);
+        assert!(md.contains("au plus tard le 28/02/2026"), "{md}");
+        assert!(!md.contains("02/03/2026"), "{md}");
     }
 
     #[test]

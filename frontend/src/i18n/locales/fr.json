@@ -376,7 +376,7 @@
       "mark_notified": "Marquer le PV notifié aux absents",
       "notified_at": "Notifié aux absents le {date}",
       "not_yet_notified_at": "Non notifié aux absents",
-      "notification_duty_hint": "Délai de notification syndic : avant le {date} (J+30 — art. 42 al. 3 loi 65-557)",
+      "notification_duty_hint": "Délai de notification syndic : avant le {date} (un mois — art. 42 al. 3 loi 65-557)",
       "deadline_hint": "Délai de contestation jusqu'au {date} (2 mois depuis la notification — art. 42 loi 1965)",
       "upload_signed": "Attacher le PV signé"
     },
@@ -1484,7 +1484,7 @@
       "requesterRequired": "Le nom du notaire ou de l'étude est requis.",
       "unitRequired": "Le lot est requis.",
       "requestedAt": "Date de la demande",
-      "dueDate": "Échéance (J+15)",
+      "dueDate": "Échéance conservatoire (15 jours)",
       "overdue": "Échéance dépassée",
       "regenerate": "Régénérer",
       "view": "Consulter",

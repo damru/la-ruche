@@ -100,19 +100,29 @@ const showMinutesModal = ref(false)
 const notifyingMinutes = ref(false)
 const minutesFeedback = useFormFeedback()
 const showSignaturesModal = ref(false)
+/**
+ * Adds months the way art. 641 al. 2 CPC counts them: same day-of-month, and the
+ * last day of the target month when that day-of-month does not exist. A bare
+ * `setMonth` rolls over instead (31 January + 1 month would give 3 March).
+ * All accessors are UTC: a local `getDate` reads the previous day west of
+ * Greenwich and shifts the whole chain.
+ */
+function addMonthsClamped(date: Date, months: number): Date {
+  const result = new Date(date.getTime())
+  const day = result.getUTCDate()
+  result.setUTCDate(1)
+  result.setUTCMonth(result.getUTCMonth() + months)
+  const lastDay = new Date(Date.UTC(result.getUTCFullYear(), result.getUTCMonth() + 1, 0)).getUTCDate()
+  result.setUTCDate(Math.min(day, lastDay))
+  return result
+}
 const notificationDutyDeadline = computed(() => {
   if (!meeting.value?.meeting_date) return null
-  const meetingDate = new Date(meeting.value.meeting_date)
-  const deadline = new Date(meetingDate)
-  deadline.setDate(deadline.getDate() + 30)
-  return deadline
+  return addMonthsClamped(new Date(meeting.value.meeting_date), 1)
 })
 const notificationDeadline = computed(() => {
   if (!meeting.value?.minutes_notified_at) return null
-  const notified = new Date(meeting.value.minutes_notified_at)
-  const deadline = new Date(notified)
-  deadline.setMonth(deadline.getMonth() + 2)
-  return deadline
+  return addMonthsClamped(new Date(meeting.value.minutes_notified_at), 2)
 })
 const notificationDutyVariant = computed<'info' | 'warning' | 'error'>(() => {
   if (!notificationDutyDeadline.value) return 'info'

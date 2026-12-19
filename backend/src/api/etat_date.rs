@@ -157,6 +157,11 @@ pub async fn export_pdf(
     header.requested_at = Some(request.requested_at);
     header.due_date = Some(request.due_date);
     header.generated_at = request.generated_at.map(|dt| dt.date_naive());
+    header.reference = Some(format!(
+        "Demande du {} · Échéance conservatoire (15 jours) : {}",
+        crate::domain::pdf_template::format_date(request.requested_at),
+        crate::domain::pdf_template::format_date(request.due_date)
+    ));
 
     let bytes = crate::domain::legal_documents::render_etat_date(&header, &etat_date)
         .map_err(|e| AppError::Internal(anyhow::anyhow!(e)))?;
@@ -255,6 +260,7 @@ async fn build_header(
         requested_at: None,
         due_date: None,
         generated_at: None,
+        reference: None,
         edited_at: None,
         owner_name,
         bylaws_date: building.bylaws_date,
