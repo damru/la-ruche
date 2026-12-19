@@ -5,12 +5,9 @@ use serde::Serialize;
 
 use crate::domain::Role;
 
-/// Legal delay after a closed general meeting for the minutes (PV) to be
-/// notified — « un mois » per art. 42 al. 3 loi 1965, computed per art. 641 CPC
-/// (same day-of-month, else the last day of the month).
+/// Minutes notification: one month (art. 42 al. 3 loi 1965).
 const MINUTES_NOTIFICATION_DEADLINE_MONTHS: u32 = 1;
-/// Legal delay after a closed general meeting for a resolution to be
-/// contested — art. 42 loi 1965.
+/// Resolution contestation (art. 42 al. 2 loi 1965).
 const CONTESTATION_DEADLINE_DAYS: u64 = 60;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -74,12 +71,17 @@ pub struct CalendarEvent {
     pub is_deadline: bool,
 }
 
-/// Role-based source visibility, pure and testable.
-///
-/// Manager/BoardMember see every source, including the legal deadlines
-/// (one month for the PV notification, sixty days for contestation) derived
-/// from closed meetings.
-/// CoOwner/Tenant only see meeting dates and manual events.
+/// Wording of the events the backend generates. Resolved at the API boundary,
+/// like the document labels: the data layer never holds user-facing prose.
+#[derive(Debug, Clone)]
+pub struct CalendarEventLabels {
+    pub minutes_notification: String,
+    pub minutes_contestation: String,
+}
+
+/// Role-based source visibility: Manager/BoardMember also see legal deadlines
+/// derived from closed meetings, CoOwner/Tenant only meeting dates and manual
+/// events.
 pub fn visible_sources(roles: &[Role]) -> Vec<CalendarSource> {
     let privileged = roles
         .iter()
@@ -99,10 +101,8 @@ pub fn visible_sources(roles: &[Role]) -> Vec<CalendarSource> {
     }
 }
 
-/// Requested type filter intersected with role visibility.
-/// Role visibility stays sovereign: a requested source the caller cannot see is
-/// silently dropped (200 with an empty list, never a visibility widening).
-/// `requested = None` is the identity (no filter).
+/// Requested type filter intersected with role visibility, which stays
+/// sovereign: an invisible source is dropped, never a widening.
 pub fn effective_sources(
     roles: &[Role],
     requested: Option<&[CalendarSource]>,
@@ -117,34 +117,26 @@ pub fn effective_sources(
     }
 }
 
-/// Whether legal deadlines derived from closed meetings (one month for the PV
-/// notification, sixty days for contestation) should be included for the given
-/// roles — reserved to Manager/BoardMember.
+/// Legal deadlines are reserved to Manager/BoardMember.
 pub fn includes_legal_deadlines(roles: &[Role]) -> bool {
     roles
         .iter()
         .any(|r| matches!(r, Role::Manager | Role::BoardMember))
 }
 
-/// Adds whole months the way art. 641 al. 2 CPC counts them: the delay expires
-/// the day of the target month bearing the same day-of-month, and falls back to
-/// the last day of that month only when no such day exists. The al. 1 rule —
-/// the day of the act does not count — applies to day-based delays only, never
-/// to this one.
+/// Whole months counted per art. 641 al. 2 CPC: same day-of-month, else the
+/// last day of the target month. Al. 1 never transposes to month-based delays.
 pub(crate) fn add_months_clamped(date: NaiveDate, months: u32) -> NaiveDate {
     date.checked_add_months(Months::new(months)).unwrap_or(date)
 }
 
-/// PV notification deadline — one month after the meeting is closed (art. 42
-/// al. 3 loi 1965), counted per art. 641 al. 2 CPC.
+/// One month after the meeting is held (art. 42 al. 3 loi 1965).
 pub fn minutes_notification_deadline(meeting_date: NaiveDate) -> NaiveDate {
     add_months_clamped(meeting_date, MINUTES_NOTIFICATION_DEADLINE_MONTHS)
 }
 
-/// Resolution contestation deadline — sixty days from the meeting closing date
-/// today, where art. 42 al. 2 loi 1965 gives two months and art. 641 al. 2 CPC
-/// forbids substituting days for months. The wrong unit is frozen on purpose
-/// until the level B lot counts it from the notification; see the test below.
+/// Sixty days from the meeting date, where art. 42 al. 2 gives two months: the
+/// wrong unit is frozen on purpose until the level B lot moves the anchor.
 pub fn contestation_deadline(meeting_date: NaiveDate) -> NaiveDate {
     meeting_date
         .checked_add_days(Days::new(CONTESTATION_DEADLINE_DAYS))
@@ -268,9 +260,6 @@ mod tests {
         );
     }
 
-    /// Expected values: art. 641 CPC — « ce délai expire le jour du dernier mois
-    /// […] qui porte le même quantième. À défaut d'un quantième identique, le
-    /// délai expire le dernier jour du mois. » (LEGIARTI000006411002)
     #[test]
     fn minutes_notification_deadline_clamps_to_the_last_day_of_the_month() {
         assert_eq!(
@@ -287,9 +276,6 @@ mod tests {
         );
     }
 
-    /// Expected values: same article — the clamp must NOT fire when the
-    /// day-of-month exists in the target month, and the same anchor must give
-    /// different answers for one month and for two.
     #[test]
     fn add_months_clamped_only_clamps_when_the_day_is_absent() {
         assert_eq!(add_months_clamped(date(2028, 2, 29), 1), date(2028, 3, 29));
@@ -299,18 +285,8 @@ mod tests {
         assert_eq!(add_months_clamped(date(2026, 12, 31), 2), date(2027, 2, 28));
     }
 
-    /// Faisceau de l'écart entre J+60 et deux mois (art. 641 al. 2) : l'écart
-    /// vaut (jours du mois d'ancrage + jours du mois suivant) − 60, corrigé par
-    /// le clamp, donc il ne prend que −2, −1, 0 ou +1 — jamais autre chose.
-    /// Il ne s'annule que si le couple de mois totalise 60 jours (janvier-février
-    /// et février-mars d'une année bissextile) et, en décembre, le jour dont
-    /// J+60 tombe sur le dernier jour de février : le 30/12 quand le février
-    /// visé compte 28 jours, le 31/12 quand il en compte 29 (ancre de 2027).
-    /// Sur 2028, 61 ancres sur 366 ; sur 2026-2029, 1 217 ancres sur 1 461
-    /// (83 %) voient la fenêtre se fermer avant l'échéance légale ; le signe
-    /// change avec l'ancre, donc aucun décalage constant ne corrige. Ce test
-    /// fige sciemment la valeur fausse et devra changer quand le niveau B
-    /// comptera deux mois depuis la notification (art. 42 al. 2).
+    /// Frozen on purpose: this assertion must fail once two months replace the
+    /// sixty days. The figures behind the gap live in `docs/LEGAL.md` §3.4.
     #[test]
     fn contestation_deadline_still_counts_sixty_days_not_two_months() {
         assert_eq!(contestation_deadline(date(2026, 1, 1)), date(2026, 3, 2));
