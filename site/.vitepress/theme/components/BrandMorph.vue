@@ -67,7 +67,22 @@ function heroParts() {
   const name = document.querySelector('.VPHero .name')
   const mark = document.querySelector('.hero-brand-mark')
   if (!name || !mark) return null
-  return { name, mark, nameRect: name.getBoundingClientRect(), markRect: mark.getBoundingClientRect() }
+  // The name element is padded to make room for the mark: measure the text
+  // itself (Range), not the padded border box, or the ghost would start on
+  // top of the mark.
+  let textRect = null
+  const walker = document.createTreeWalker(name, NodeFilter.SHOW_TEXT)
+  let node
+  while ((node = walker.nextNode())) {
+    if (node.textContent.trim()) {
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      textRect = range.getBoundingClientRect()
+      break
+    }
+  }
+  if (!textRect) textRect = name.getBoundingClientRect()
+  return { name, mark, nameRect: textRect, markRect: mark.getBoundingClientRect() }
 }
 
 function lerp(a, b, t) {
@@ -117,8 +132,21 @@ function fly(nav, hero, { t, done, flying }) {
   const type = typeCache || measureType()
   if (!type) return
 
-  placeMark(mark, hero.markRect, nav.imgRect, t)
-  placeText(text, hero.nameRect, nav.textRect, type, t)
+  // The hero keeps scrolling up: clamp each departure to the navbar line, or
+  // an unclamped from-position would carry the ghost past its landing spot
+  // (up, then back down). Plain objects — a DOMRect spread copies nothing
+  // (its geometry lives on the prototype), which silently broke left/width.
+  const fromMark = {
+    left: hero.markRect.left,
+    top: Math.max(hero.markRect.top, nav.imgRect.top),
+    width: hero.markRect.width
+  }
+  const fromText = {
+    left: hero.nameRect.left,
+    top: Math.max(hero.nameRect.top, nav.textRect.top)
+  }
+  placeMark(mark, fromMark, nav.imgRect, t)
+  placeText(text, fromText, nav.textRect, type, t)
 }
 
 /** Interpolates the mark between its hero rect and the navbar slot. */
