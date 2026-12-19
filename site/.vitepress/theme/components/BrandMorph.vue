@@ -1,6 +1,7 @@
 <script setup>
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useData, useRoute, withBase } from 'vitepress'
+import { scroll as motionScroll } from 'motion'
 
 /**
  * Brand morph, home page only: the hero brand (mark + wordmark) is scrubbed
@@ -20,11 +21,10 @@ const ghostLayer = ref(null)
 
 const FLIGHT_DISTANCE_PX = 300
 
-let scrollHandler = null
 let resizeHandler = null
 let motionQuery = null
 let motionHandler = null
-let raf = 0
+let stopMotionScroll = null
 let disposed = false
 let typeCache = null
 
@@ -166,7 +166,6 @@ function placeText(el, from, to, type, t) {
 }
 
 function update() {
-  raf = 0
   if (!armed()) return
 
   const nav = navParts()
@@ -178,15 +177,29 @@ function update() {
   else fly(nav, hero, state)
 }
 
-function scheduleUpdate() {
-  if (!raf) raf = requestAnimationFrame(update)
+/** Motion scrubs the callback to the scrollbar (rAF-batched, ScrollTimeline-accelerated where supported). */
+function startScrollDriver() {
+  if (stopMotionScroll) return
+  stopMotionScroll = motionScroll(() => update())
+}
+
+function stopScrollDriver() {
+  if (typeof stopMotionScroll === 'function') {
+    stopMotionScroll()
+    stopMotionScroll = null
+  }
 }
 
 /** Resolves the mode for the current route and paints the first frame once the home page is rendered. */
 function arm() {
   const home = isHome()
   document.documentElement.dataset.brandMorph = home ? 'on' : 'off'
-  if (home) nextTick(() => update())
+  if (home) {
+    startScrollDriver()
+    nextTick(() => update())
+  } else {
+    stopScrollDriver()
+  }
 }
 
 function armed() {
@@ -247,17 +260,15 @@ function measureWhenFontsSettle() {
   document.fonts?.ready.then(() => {
     if (disposed) return
     measureType()
-    scheduleUpdate()
+    update()
   })
 }
 
 onMounted(() => {
-  scrollHandler = scheduleUpdate
   resizeHandler = () => {
     measureType()
-    scheduleUpdate()
+    update()
   }
-  window.addEventListener('scroll', scrollHandler, { passive: true })
   window.addEventListener('resize', resizeHandler)
   watchMotionPreference()
   measureWhenFontsSettle()
@@ -266,6 +277,7 @@ onMounted(() => {
     () => {
       release()
       document.documentElement.dataset.brandMorph = 'off'
+      stopScrollDriver()
       arm()
     }
   )
@@ -274,10 +286,9 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   disposed = true
-  window.removeEventListener('scroll', scrollHandler)
   window.removeEventListener('resize', resizeHandler)
   motionQuery?.removeEventListener?.('change', motionHandler)
-  if (raf) cancelAnimationFrame(raf)
+  stopScrollDriver()
   release()
   delete document.documentElement.dataset.brandMorph
 })

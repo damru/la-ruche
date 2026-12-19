@@ -11,5 +11,8 @@
   "devDependencies": {
     "sharp": "^0.34.5",
     "vitepress": "^1.6.3"
+  },
+  "dependencies": {
+    "motion": "^15.0.3"
   }
 }
