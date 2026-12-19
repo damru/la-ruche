@@ -69,8 +69,8 @@ async fn meeting_events(
         .map_err(Into::into)
 }
 
-/// J+30 (notification PV) and J+60 (contestation) deadlines derived from
-/// closed meetings — reserved to Manager/BoardMember.
+/// One month for the PV notification and sixty days for contestation, derived
+/// from closed meetings — reserved to Manager/BoardMember.
 async fn meeting_legal_deadline_events(
     pool: &PgPool,
     building_id: Uuid,

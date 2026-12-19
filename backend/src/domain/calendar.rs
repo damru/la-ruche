@@ -77,7 +77,8 @@ pub struct CalendarEvent {
 /// Role-based source visibility, pure and testable.
 ///
 /// Manager/BoardMember see every source, including the legal deadlines
-/// (J+30 notification, J+60 contestation) derived from closed meetings.
+/// (one month for the PV notification, sixty days for contestation) derived
+/// from closed meetings.
 /// CoOwner/Tenant only see meeting dates and manual events.
 pub fn visible_sources(roles: &[Role]) -> Vec<CalendarSource> {
     let privileged = roles
@@ -116,8 +117,9 @@ pub fn effective_sources(
     }
 }
 
-/// Whether legal deadlines derived from closed meetings (J+30 / J+60) should
-/// be included for the given roles — reserved to Manager/BoardMember.
+/// Whether legal deadlines derived from closed meetings (one month for the PV
+/// notification, sixty days for contestation) should be included for the given
+/// roles — reserved to Manager/BoardMember.
 pub fn includes_legal_deadlines(roles: &[Role]) -> bool {
     roles
         .iter()
@@ -139,7 +141,10 @@ pub fn minutes_notification_deadline(meeting_date: NaiveDate) -> NaiveDate {
     add_months_clamped(meeting_date, MINUTES_NOTIFICATION_DEADLINE_MONTHS)
 }
 
-/// Resolution contestation deadline (J+60) derived from the meeting closing date.
+/// Resolution contestation deadline — sixty days from the meeting closing date
+/// today, where art. 42 al. 2 loi 1965 gives two months and art. 641 al. 2 CPC
+/// forbids substituting days for months. The wrong unit is frozen on purpose
+/// until the level B lot counts it from the notification; see the test below.
 pub fn contestation_deadline(meeting_date: NaiveDate) -> NaiveDate {
     meeting_date
         .checked_add_days(Days::new(CONTESTATION_DEADLINE_DAYS))
@@ -294,13 +299,18 @@ mod tests {
         assert_eq!(add_months_clamped(date(2026, 12, 31), 2), date(2027, 2, 28));
     }
 
-    /// Faisceau de l'écart, mesuré sur les 365 ancres de 2026 : J+60 et deux
-    /// mois (art. 641 al. 2) ne coïncident qu'une fois (30/12) ; J+60 rend la
-    /// date 2 jours trop tôt sur 58 ancres, 1 jour trop tôt sur 246, 1 jour
-    /// trop tard sur 60. Ce test fige donc sciemment la valeur fausse : il
-    /// devra changer quand le niveau B comptera deux mois depuis la
-    /// notification (art. 42 al. 2), et le signe variable interdit de le
-    /// corriger par un décalage constant.
+    /// Faisceau de l'écart entre J+60 et deux mois (art. 641 al. 2) : l'écart
+    /// vaut (jours du mois d'ancrage + jours du mois suivant) − 60, corrigé par
+    /// le clamp, donc il ne prend que −2, −1, 0 ou +1 — jamais autre chose.
+    /// Il ne s'annule que si le couple de mois totalise 60 jours (janvier-février
+    /// et février-mars d'une année bissextile) et, en décembre, le jour dont
+    /// J+60 tombe sur le dernier jour de février : le 30/12 quand le février
+    /// visé compte 28 jours, le 31/12 quand il en compte 29 (ancre de 2027).
+    /// Sur 2028, 61 ancres sur 366 ; sur 2026-2029, 1 217 ancres sur 1 461
+    /// (83 %) voient la fenêtre se fermer avant l'échéance légale ; le signe
+    /// change avec l'ancre, donc aucun décalage constant ne corrige. Ce test
+    /// fige sciemment la valeur fausse et devra changer quand le niveau B
+    /// comptera deux mois depuis la notification (art. 42 al. 2).
     #[test]
     fn contestation_deadline_still_counts_sixty_days_not_two_months() {
         assert_eq!(contestation_deadline(date(2026, 1, 1)), date(2026, 3, 2));
