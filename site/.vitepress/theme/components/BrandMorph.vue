@@ -1,6 +1,7 @@
 <script setup>
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useData, useRoute, withBase } from 'vitepress'
+import { scroll as motionScroll } from 'motion'
 
 /**
  * Brand morph, home page only: the hero brand (mark + wordmark) is scrubbed
@@ -20,11 +21,10 @@ const ghostLayer = ref(null)
 
 const FLIGHT_DISTANCE_PX = 300
 
-let scrollHandler = null
 let resizeHandler = null
 let motionQuery = null
 let motionHandler = null
-let raf = 0
+let stopMotionScroll = null
 let disposed = false
 let typeCache = null
 
@@ -67,7 +67,22 @@ function heroParts() {
   const name = document.querySelector('.VPHero .name')
   const mark = document.querySelector('.hero-brand-mark')
   if (!name || !mark) return null
-  return { name, mark, nameRect: name.getBoundingClientRect(), markRect: mark.getBoundingClientRect() }
+  // The name element is padded to make room for the mark: measure the text
+  // itself (Range), not the padded border box, or the ghost would start on
+  // top of the mark.
+  let textRect = null
+  const walker = document.createTreeWalker(name, NodeFilter.SHOW_TEXT)
+  let node
+  while ((node = walker.nextNode())) {
+    if (node.textContent.trim()) {
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      textRect = range.getBoundingClientRect()
+      break
+    }
+  }
+  if (!textRect) textRect = name.getBoundingClientRect()
+  return { name, mark, nameRect: textRect, markRect: mark.getBoundingClientRect() }
 }
 
 function lerp(a, b, t) {
@@ -117,8 +132,21 @@ function fly(nav, hero, { t, done, flying }) {
   const type = typeCache || measureType()
   if (!type) return
 
-  placeMark(mark, hero.markRect, nav.imgRect, t)
-  placeText(text, hero.nameRect, nav.textRect, type, t)
+  // The hero keeps scrolling up: clamp each departure to the navbar line, or
+  // an unclamped from-position would carry the ghost past its landing spot
+  // (up, then back down). Plain objects — a DOMRect spread copies nothing
+  // (its geometry lives on the prototype), which silently broke left/width.
+  const fromMark = {
+    left: hero.markRect.left,
+    top: Math.max(hero.markRect.top, nav.imgRect.top),
+    width: hero.markRect.width
+  }
+  const fromText = {
+    left: hero.nameRect.left,
+    top: Math.max(hero.nameRect.top, nav.textRect.top)
+  }
+  placeMark(mark, fromMark, nav.imgRect, t)
+  placeText(text, fromText, nav.textRect, type, t)
 }
 
 /** Interpolates the mark between its hero rect and the navbar slot. */
@@ -138,7 +166,6 @@ function placeText(el, from, to, type, t) {
 }
 
 function update() {
-  raf = 0
   if (!armed()) return
 
   const nav = navParts()
@@ -150,15 +177,29 @@ function update() {
   else fly(nav, hero, state)
 }
 
-function scheduleUpdate() {
-  if (!raf) raf = requestAnimationFrame(update)
+/** Motion scrubs the callback to the scrollbar (rAF-batched, ScrollTimeline-accelerated where supported). */
+function startScrollDriver() {
+  if (stopMotionScroll) return
+  stopMotionScroll = motionScroll(() => update())
+}
+
+function stopScrollDriver() {
+  if (typeof stopMotionScroll === 'function') {
+    stopMotionScroll()
+    stopMotionScroll = null
+  }
 }
 
 /** Resolves the mode for the current route and paints the first frame once the home page is rendered. */
 function arm() {
   const home = isHome()
   document.documentElement.dataset.brandMorph = home ? 'on' : 'off'
-  if (home) nextTick(() => update())
+  if (home) {
+    startScrollDriver()
+    nextTick(() => update())
+  } else {
+    stopScrollDriver()
+  }
 }
 
 function armed() {
@@ -219,17 +260,15 @@ function measureWhenFontsSettle() {
   document.fonts?.ready.then(() => {
     if (disposed) return
     measureType()
-    scheduleUpdate()
+    update()
   })
 }
 
 onMounted(() => {
-  scrollHandler = scheduleUpdate
   resizeHandler = () => {
     measureType()
-    scheduleUpdate()
+    update()
   }
-  window.addEventListener('scroll', scrollHandler, { passive: true })
   window.addEventListener('resize', resizeHandler)
   watchMotionPreference()
   measureWhenFontsSettle()
@@ -238,6 +277,7 @@ onMounted(() => {
     () => {
       release()
       document.documentElement.dataset.brandMorph = 'off'
+      stopScrollDriver()
       arm()
     }
   )
@@ -246,10 +286,9 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   disposed = true
-  window.removeEventListener('scroll', scrollHandler)
   window.removeEventListener('resize', resizeHandler)
   motionQuery?.removeEventListener?.('change', motionHandler)
-  if (raf) cancelAnimationFrame(raf)
+  stopScrollDriver()
   release()
   delete document.documentElement.dataset.brandMorph
 })
