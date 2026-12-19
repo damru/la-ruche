@@ -37,7 +37,7 @@ pub struct LegalDocumentHeader {
     pub requester_name: Option<String>,
     /// Date of the notaire's request (état daté only).
     pub requested_at: Option<NaiveDate>,
-    /// J+15 legal deadline (état daté only).
+    /// Conservatory J+15 deadline (état daté only): no text imposes it.
     pub due_date: Option<NaiveDate>,
     /// Date the snapshot was generated (état daté only).
     pub generated_at: Option<NaiveDate>,
