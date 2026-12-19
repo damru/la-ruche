@@ -376,7 +376,7 @@
       "mark_notified": "Marquer le PV notifié aux absents",
       "notified_at": "Notifié aux absents le {date}",
       "not_yet_notified_at": "Non notifié aux absents",
-      "notification_duty_hint": "Délai de notification syndic : avant le {date} (J+30 — art. 42 al. 3 loi 65-557)",
+      "notification_duty_hint": "Délai de notification syndic : avant le {date} (un mois — art. 42 al. 3 loi 65-557)",
       "deadline_hint": "Délai de contestation jusqu'au {date} (2 mois depuis la notification — art. 42 loi 1965)",
       "upload_signed": "Attacher le PV signé"
     },
