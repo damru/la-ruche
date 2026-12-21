@@ -37,8 +37,6 @@ pub struct LegalDocumentHeader {
     pub requester_name: Option<String>,
     /// Date of the notaire's request (état daté only).
     pub requested_at: Option<NaiveDate>,
-    /// Conservatory J+15 deadline (état daté only): no text imposes it.
-    pub due_date: Option<NaiveDate>,
     /// Date the snapshot was generated (état daté only).
     pub generated_at: Option<NaiveDate>,
     /// Grey reference line under the subject (état daté only), worded by the
@@ -645,12 +643,6 @@ pub fn render_etat_date(
     if let Some(date) = header.requested_at {
         header_lines.push(format!("Date de la demande : {}", format_date(date)));
     }
-    if let Some(date) = header.due_date {
-        header_lines.push(format!(
-            "Échéance conservatoire (15 jours) : {}",
-            format_date(date)
-        ));
-    }
     if let Some(date) = header.generated_at {
         header_lines.push(format!("Date de génération : {}", format_date(date)));
     }
@@ -981,7 +973,6 @@ mod tests {
             unit_number: "A-12".to_string(),
             requester_name: Some("Maître Martin".to_string()),
             requested_at: Some(date(2026, 6, 1)),
-            due_date: Some(date(2026, 6, 16)),
             generated_at: Some(date(2026, 6, 2)),
             reference: Some(
                 "Demande du 01/06/2026 · Échéance conservatoire (15 jours) : 16/06/2026"

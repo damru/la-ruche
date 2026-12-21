@@ -13,8 +13,10 @@ use serde::{Deserialize, Serialize};
 
 /// Conservatory J+15 deadline for producing the état daté after the notaire's
 /// request: no text imposes it (LEGAL.md §7.1).
+pub const CONSERVATORY_DELAY_DAYS: i64 = 15;
+
 pub fn compute_due_date(requested_at: NaiveDate) -> NaiveDate {
-    requested_at + chrono::Duration::days(15)
+    requested_at + chrono::Duration::days(CONSERVATORY_DELAY_DAYS)
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

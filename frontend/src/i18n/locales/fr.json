@@ -1484,6 +1484,7 @@
       "requesterRequired": "Le nom du notaire ou de l'étude est requis.",
       "unitRequired": "Le lot est requis.",
       "requestedAt": "Date de la demande",
+      "referenceLine": "Demande du {requested}",
       "dueDate": "Échéance conservatoire (15 jours)",
       "overdue": "Échéance dépassée",
       "regenerate": "Régénérer",
