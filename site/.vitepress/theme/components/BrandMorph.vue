@@ -1,7 +1,6 @@
 <script setup>
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useData, useRoute, withBase } from 'vitepress'
-import { scroll as motionScroll } from 'motion'
 
 const route = useRoute()
 const { site } = useData()
@@ -11,16 +10,20 @@ const ghostMark = ref(null)
 const ghostText = ref(null)
 const ghostLayer = ref(null)
 
-const FLIGHT_DISTANCE_PX = 300
+const DOCK_AT_PX = 40
+const FLIGHT_S = 0.35
 
-let resizeHandler = null
-let motionQuery = null
-let motionHandler = null
-let stopMotionScroll = null
+let scrollHandler = null
+let stopFlight = null
 let disposed = false
-let typeCache = null
 
-const touched = new Set()
+// Two states only, no per-pixel logic: the brand is either in the hero ('top')
+// or in the navbar ('docked'); 'flying' bridges a one-shot transition in
+// either direction — the effect is fully reversible.
+let state = 'top'
+
+const reduceMotion = () =>
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 function isHome() {
   const base = site.value.base
@@ -34,14 +37,12 @@ function navParts() {
   if (!title) return null
   const img = title.querySelector('img')
   const anchor = title.querySelector('a')
-  let textEl = null
   let textRect = null
   if (anchor) {
     const walker = document.createTreeWalker(anchor, NodeFilter.SHOW_TEXT)
     let node
     while ((node = walker.nextNode())) {
       if (node.textContent.trim()) {
-        textEl = node.parentElement
         const range = document.createRange()
         range.selectNodeContents(node)
         textRect = range.getBoundingClientRect()
@@ -49,13 +50,12 @@ function navParts() {
       }
     }
   }
-  if (!img || !textEl || !textRect) return null
+  if (!img || !textRect) return null
   return {
     img,
-    textEl,
+    textEl: anchor.querySelector('span') || anchor,
     imgRect: img.getBoundingClientRect(),
-    textRect,
-    boxTop: textEl.getBoundingClientRect().top
+    textRect
   }
 }
 
@@ -75,140 +75,122 @@ function heroParts() {
     }
   }
   if (!textRect) textRect = name.getBoundingClientRect()
-  return {
-    name,
-    mark,
-    nameRect: textRect,
-    boxTop: name.getBoundingClientRect().top,
-    markRect: mark.getBoundingClientRect()
-  }
+  return { name, mark, nameRect: textRect, markRect: mark.getBoundingClientRect() }
 }
 
 function lerp(a, b, t) {
   return a + (b - a) * t
 }
 
-function ease(t) {
-  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+function easeOut(x) {
+  return 1 - Math.pow(1 - x, 4)
 }
 
-function clamp01(t) {
-  return Math.min(1, Math.max(0, t))
+function setLanded(landed) {
+  document.documentElement.dataset.brandLanded = landed ? '1' : '0'
 }
 
-function progress() {
-  const y = window.scrollY
-  const done = y >= FLIGHT_DISTANCE_PX
-  return { t: ease(clamp01(y / FLIGHT_DISTANCE_PX)), done, flying: y > 0 && !done }
+function setDocked(docked) {
+  document.documentElement.dataset.brandDocked = docked ? '1' : '0'
 }
 
-function handOver(nav, hero, done) {
-  document.documentElement.dataset.brandLanded = done ? '1' : '0'
-  setVisible(nav.img, done)
-  setVisible(nav.textEl, done)
-  hideGhost()
-  setVisible(hero.mark, !done)
-  setVisible(hero.name, !done)
-}
-
-function fly(nav, hero, { t, done, flying }) {
-  setVisible(hero.mark, !flying)
-  setVisible(hero.name, !flying)
-  setVisible(nav.img, done)
-  setVisible(nav.textEl, done)
-
-  const layer = ghostLayer.value
-  if (!layer) return
-  layer.style.display = flying ? 'block' : 'none'
-  if (!flying) return
-
-  const mark = ghostMark.value
-  const text = ghostText.value
-  if (!mark || !text) return
-
-  const type = typeCache || measureType()
-  if (!type) return
-
-  const fromMark = {
-    left: hero.markRect.left,
-    top: Math.max(hero.markRect.top, nav.imgRect.top),
-    width: hero.markRect.width
-  }
-  const fromText = {
-    left: hero.nameRect.left,
-    top: Math.max(hero.boxTop, nav.boxTop)
-  }
-  placeMark(mark, fromMark, nav.imgRect, t)
-  placeText(text, fromText, nav.textRect, type, t)
-}
-
-function placeMark(el, from, to, t) {
-  el.style.left = `${lerp(from.left, to.left, t)}px`
-  el.style.top = `${lerp(from.top, to.top, t)}px`
-  el.style.width = `${lerp(from.width, to.width, t)}px`
-}
-
-function placeText(el, from, to, type, t) {
-  el.style.left = `${lerp(from.left, to.left, t)}px`
-  el.style.top = `${lerp(from.top, to.top, t)}px`
-  el.style.fontSize = `${lerp(type.fromFs, type.toFs, t)}px`
-  el.style.lineHeight = `${lerp(type.fromLh, type.toLh, t)}px`
-  el.style.letterSpacing = `${lerp(type.fromLs, type.toLs, t)}px`
-  const mix = Math.round((1 - t) * 100)
-  el.style.color = `color-mix(in oklch, var(--color-primary) ${mix}%, var(--vp-c-text-1))`
-}
-
-function update() {
-  if (!armed()) return
-
+// t = 0 is the hero slot, t = 1 the navbar. Both endpoints are measured live,
+// so the flight stays glued to the page even while scrolling continues — the
+// handover is always seamless.
+function placeGhost(t) {
+  const gMark = ghostMark.value
+  const gText = ghostText.value
+  if (!gMark || !gText) return
   const nav = navParts()
   const hero = heroParts()
   if (!nav || !hero) return
-
-  const state = progress()
-  document.documentElement.dataset.brandLanded = state.done ? '1' : '0'
-  if (motionQuery && motionQuery.matches) handOver(nav, hero, state.done)
-  else fly(nav, hero, state)
+  const heroType = getComputedStyle(hero.name)
+  const navType = getComputedStyle(nav.textEl)
+  gMark.style.left = `${lerp(hero.markRect.left, nav.imgRect.left, t)}px`
+  gMark.style.top = `${lerp(hero.markRect.top, nav.imgRect.top, t)}px`
+  gMark.style.width = `${lerp(hero.markRect.width, nav.imgRect.width, t)}px`
+  gText.style.left = `${lerp(hero.nameRect.left, nav.textRect.left, t)}px`
+  gText.style.top = `${lerp(hero.nameRect.top, nav.textRect.top, t)}px`
+  gText.style.fontSize = `${lerp(parseFloat(heroType.fontSize), parseFloat(navType.fontSize), t)}px`
+  gText.style.lineHeight = `${lerp(parseFloat(heroType.lineHeight), parseFloat(navType.lineHeight), t)}px`
+  gText.style.letterSpacing = `${lerp(
+    heroType.letterSpacing === 'normal' ? 0 : parseFloat(heroType.letterSpacing),
+    navType.letterSpacing === 'normal' ? 0 : parseFloat(navType.letterSpacing),
+    t
+  )}px`
+  gText.style.color = `color-mix(in oklch, var(--color-primary) ${Math.round((1 - t) * 100)}%, var(--vp-c-text-1))`
 }
 
-function startScrollDriver() {
-  if (stopMotionScroll) return
-  stopMotionScroll = motionScroll(() => update())
+// rAF tween (t0 -> t1) with a strong ease-out. A time-based watchdog finishes
+// the flight even if rAF stalls (hidden tab), so the state machine can never
+// wedge mid-flight — no animation library needed for a one-shot.
+function tweenFlight(t0, t1) {
+  return new Promise((resolve) => {
+    let done = false
+    const start = performance.now()
+    const dur = FLIGHT_S * 1000
+    const finish = () => {
+      if (done) return
+      done = true
+      placeGhost(t1)
+      resolve()
+    }
+    const step = (now) => {
+      if (done) return
+      const raw = Math.min(1, (now - start) / dur)
+      placeGhost(lerp(t0, t1, easeOut(raw)))
+      if (raw < 1) requestAnimationFrame(step)
+      else finish()
+    }
+    stopFlight = () => {
+      done = true
+      resolve()
+    }
+    requestAnimationFrame(step)
+    setTimeout(finish, dur + 120)
+  })
 }
 
-function stopScrollDriver() {
-  if (typeof stopMotionScroll === 'function') {
-    stopMotionScroll()
-    stopMotionScroll = null
+async function dock() {
+  state = 'flying'
+  setDocked(true)
+  const layer = ghostLayer.value
+  if (!navParts() || !heroParts() || !ghostMark.value || !ghostText.value || !layer || reduceMotion()) {
+    state = 'docked'
+    setLanded(true)
+    return
   }
-}
-
-function arm() {
-  const home = isHome()
-  document.documentElement.dataset.brandMorph = home ? 'on' : 'off'
-  if (!home) document.documentElement.dataset.brandLanded = '1'
-  if (home) {
-    startScrollDriver()
-    nextTick(() => update())
-  } else {
-    stopScrollDriver()
-  }
-}
-
-function armed() {
-  return document.documentElement.dataset.brandMorph === 'on'
-}
-
-function setVisible(el, visible) {
-  if (!el) return
-  touched.add(el)
-  el.style.visibility = visible ? 'visible' : 'hidden'
-}
-
-function release() {
-  for (const el of touched) el.style.visibility = ''
-  touched.clear()
+  layer.style.display = 'block'
+  placeGhost(0)
+  await tweenFlight(0, 1)
+  if (disposed) return
   hideGhost()
+  state = 'docked'
+  // The hairline only fades in once the migration is over.
+  setLanded(true)
+  // Scrolled back up while flying: go straight into the return flight.
+  if (window.scrollY <= DOCK_AT_PX) undock()
+}
+
+async function undock() {
+  state = 'flying'
+  setLanded(false)
+  const layer = ghostLayer.value
+  if (!navParts() || !heroParts() || !ghostMark.value || !ghostText.value || !layer || reduceMotion()) {
+    hideGhost()
+    state = 'top'
+    setDocked(false)
+    return
+  }
+  layer.style.display = 'block'
+  placeGhost(1)
+  await tweenFlight(1, 0)
+  if (disposed) return
+  hideGhost()
+  state = 'top'
+  setDocked(false)
+  // Scrolled down again while flying: go straight into the forward flight.
+  if (window.scrollY > DOCK_AT_PX) dock()
 }
 
 function hideGhost() {
@@ -216,56 +198,34 @@ function hideGhost() {
   if (layer) layer.style.display = 'none'
 }
 
-function measureType() {
-  const nav = navParts()
-  const hero = heroParts()
-  typeCache = null
-  if (!nav || !hero) return null
-  const heroStyle = getComputedStyle(hero.name)
-  const navStyle = getComputedStyle(nav.textEl)
-  typeCache = {
-    fromFs: parseFloat(heroStyle.fontSize),
-    toFs: parseFloat(navStyle.fontSize),
-    fromLh: parseFloat(heroStyle.lineHeight),
-    toLh: parseFloat(navStyle.lineHeight),
-    fromLs: heroStyle.letterSpacing === 'normal' ? 0 : parseFloat(heroStyle.letterSpacing),
-    toLs: navStyle.letterSpacing === 'normal' ? 0 : parseFloat(navStyle.letterSpacing)
-  }
-  return typeCache
+function onScroll() {
+  if (state === 'top' && window.scrollY > DOCK_AT_PX) dock()
+  else if (state === 'docked' && window.scrollY <= DOCK_AT_PX) undock()
 }
 
-function watchMotionPreference() {
-  motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
-  motionHandler = () => {
-    if (!armed()) return
-    release()
-    update()
+function arm() {
+  const home = isHome()
+  document.documentElement.dataset.brandMorph = home ? 'on' : 'off'
+  if (home) {
+    // Sync with a restored scroll position (reload, back/forward): no flight,
+    // the inline head script has already painted the right state.
+    state = window.scrollY > DOCK_AT_PX ? 'docked' : 'top'
+    setDocked(state === 'docked')
+    setLanded(state === 'docked')
+  } else {
+    undock()
+    // No morph on doc pages: the navbar brand is static, hairline always on.
+    setLanded(true)
   }
-  motionQuery.addEventListener?.('change', motionHandler)
-}
-
-function measureWhenFontsSettle() {
-  document.fonts?.ready.then(() => {
-    if (disposed) return
-    measureType()
-    update()
-  })
 }
 
 onMounted(() => {
-  resizeHandler = () => {
-    measureType()
-    update()
-  }
-  window.addEventListener('resize', resizeHandler)
-  watchMotionPreference()
-  measureWhenFontsSettle()
+  scrollHandler = onScroll
+  window.addEventListener('scroll', scrollHandler, { passive: true })
   watch(
     () => route.path,
     () => {
-      release()
-      document.documentElement.dataset.brandMorph = 'off'
-      stopScrollDriver()
+      undock()
       arm()
     }
   )
@@ -274,10 +234,9 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   disposed = true
-  window.removeEventListener('resize', resizeHandler)
-  motionQuery?.removeEventListener?.('change', motionHandler)
-  stopScrollDriver()
-  release()
+  window.removeEventListener('scroll', scrollHandler)
+  stopFlight?.()
+  hideGhost()
   delete document.documentElement.dataset.brandMorph
 })
 </script>

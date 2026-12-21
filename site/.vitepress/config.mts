@@ -6,6 +6,16 @@ export default defineConfig({
   description:
     'Application web open source de gestion de copropriété participative, pour les syndics bénévoles et les conseils syndicaux.',
   base: '/la-ruche/',
+  // Set the brand-morph data attributes before first paint: on the home page
+  // the navbar brand is the landing slot and must not flash at load; on doc
+  // pages there is no morph, so the hairline is on from the start.
+  transformHead: ({ pageData }) => {
+    const isHome = pageData.relativePath === 'index.md'
+    const js = isHome
+      ? "var d=document.documentElement;d.dataset.brandMorph='on';var y=window.scrollY>40;d.dataset.brandDocked=y?'1':'0';d.dataset.brandLanded=y?'1':'0'"
+      : "document.documentElement.dataset.brandLanded='1'"
+    return [['script', {}, js]]
+  },
   head: [
     [
       'link',
