@@ -9,14 +9,13 @@ export default {
   extends: DefaultTheme,
   Layout() {
     return h(DefaultTheme.Layout, null, {
-      'layout-bottom': () => h(SiteEnhance),
+      'layout-bottom': () => [h(SiteEnhance), h(BrandMorph)],
       'home-hero-info-before': () =>
         h('img', {
           src: withBase('/mark.svg'),
           alt: '',
           class: 'hero-brand-mark'
-        }),
-      'home-hero-actions-after': () => h(BrandMorph)
+        })
     })
   }
 }

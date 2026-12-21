@@ -50,7 +50,13 @@ function navParts() {
     }
   }
   if (!img || !textEl || !textRect) return null
-  return { img, textEl, imgRect: img.getBoundingClientRect(), textRect }
+  return {
+    img,
+    textEl,
+    imgRect: img.getBoundingClientRect(),
+    textRect,
+    boxTop: textEl.getBoundingClientRect().top
+  }
 }
 
 function heroParts() {
@@ -69,7 +75,13 @@ function heroParts() {
     }
   }
   if (!textRect) textRect = name.getBoundingClientRect()
-  return { name, mark, nameRect: textRect, markRect: mark.getBoundingClientRect() }
+  return {
+    name,
+    mark,
+    nameRect: textRect,
+    boxTop: name.getBoundingClientRect().top,
+    markRect: mark.getBoundingClientRect()
+  }
 }
 
 function lerp(a, b, t) {
@@ -91,6 +103,7 @@ function progress() {
 }
 
 function handOver(nav, hero, done) {
+  document.documentElement.dataset.brandLanded = done ? '1' : '0'
   setVisible(nav.img, done)
   setVisible(nav.textEl, done)
   hideGhost()
@@ -123,7 +136,7 @@ function fly(nav, hero, { t, done, flying }) {
   }
   const fromText = {
     left: hero.nameRect.left,
-    top: Math.max(hero.nameRect.top, nav.textRect.top)
+    top: Math.max(hero.boxTop, nav.boxTop)
   }
   placeMark(mark, fromMark, nav.imgRect, t)
   placeText(text, fromText, nav.textRect, type, t)
@@ -138,7 +151,9 @@ function placeMark(el, from, to, t) {
 function placeText(el, from, to, type, t) {
   el.style.left = `${lerp(from.left, to.left, t)}px`
   el.style.top = `${lerp(from.top, to.top, t)}px`
-  el.style.fontSize = `${lerp(type.from, type.to, t)}px`
+  el.style.fontSize = `${lerp(type.fromFs, type.toFs, t)}px`
+  el.style.lineHeight = `${lerp(type.fromLh, type.toLh, t)}px`
+  el.style.letterSpacing = `${lerp(type.fromLs, type.toLs, t)}px`
   const mix = Math.round((1 - t) * 100)
   el.style.color = `color-mix(in oklch, var(--color-primary) ${mix}%, var(--vp-c-text-1))`
 }
@@ -151,6 +166,7 @@ function update() {
   if (!nav || !hero) return
 
   const state = progress()
+  document.documentElement.dataset.brandLanded = state.done ? '1' : '0'
   if (motionQuery && motionQuery.matches) handOver(nav, hero, state.done)
   else fly(nav, hero, state)
 }
@@ -170,6 +186,7 @@ function stopScrollDriver() {
 function arm() {
   const home = isHome()
   document.documentElement.dataset.brandMorph = home ? 'on' : 'off'
+  if (!home) document.documentElement.dataset.brandLanded = '1'
   if (home) {
     startScrollDriver()
     nextTick(() => update())
@@ -204,9 +221,15 @@ function measureType() {
   const hero = heroParts()
   typeCache = null
   if (!nav || !hero) return null
+  const heroStyle = getComputedStyle(hero.name)
+  const navStyle = getComputedStyle(nav.textEl)
   typeCache = {
-    from: parseFloat(getComputedStyle(hero.name).fontSize),
-    to: parseFloat(getComputedStyle(nav.textEl).fontSize)
+    fromFs: parseFloat(heroStyle.fontSize),
+    toFs: parseFloat(navStyle.fontSize),
+    fromLh: parseFloat(heroStyle.lineHeight),
+    toLh: parseFloat(navStyle.lineHeight),
+    fromLs: heroStyle.letterSpacing === 'normal' ? 0 : parseFloat(heroStyle.letterSpacing),
+    toLs: navStyle.letterSpacing === 'normal' ? 0 : parseFloat(navStyle.letterSpacing)
   }
   return typeCache
 }

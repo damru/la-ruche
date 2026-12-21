@@ -150,6 +150,12 @@ html.dark img[src$='#light'] {
 
 .VPNavBar:not(.top) {
   background: var(--vp-nav-bg-color);
+}
+
+/* The hairline belongs to the landed brand, not to the first scroll pixel:
+   BrandMorph sets data-brand-landed once the ghost hands over. On pages
+   without the morph the navbar brand is static, so the border is always on. */
+html[data-brand-landed='1'] .VPNavBar:not(.top) {
   border-bottom: 1px solid var(--vp-c-divider);
 }
 
@@ -173,7 +179,6 @@ html.dark img[src$='#light'] {
 .brand-ghost span {
   font-family: var(--font-display);
   font-weight: 700;
-  line-height: 1;
   white-space: nowrap;
 }
 
