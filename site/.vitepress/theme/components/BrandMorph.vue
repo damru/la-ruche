@@ -1,7 +1,7 @@
 <script setup>
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useData, useRoute, withBase } from 'vitepress'
-import { scroll as motionScroll } from 'motion'
+import { animate } from 'motion'
 
 const route = useRoute()
 const { site } = useData()
@@ -11,16 +11,19 @@ const ghostMark = ref(null)
 const ghostText = ref(null)
 const ghostLayer = ref(null)
 
-const FLIGHT_DISTANCE_PX = 300
+const DOCK_AT_PX = 40
+const FLIGHT_S = 0.35
+const FLIGHT_EASE = [0.22, 1, 0.36, 1]
 
-let resizeHandler = null
-let motionQuery = null
-let motionHandler = null
-let stopMotionScroll = null
-let disposed = false
-let typeCache = null
+let scrollHandler = null
+let stopFlight = null
 
-const touched = new Set()
+// Two states only, no per-pixel logic: the brand is either in the hero ('top')
+// or in the navbar ('docked'); 'flying' bridges the one-shot transition.
+let state = 'top'
+
+const reduceMotion = () =>
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 function isHome() {
   const base = site.value.base
@@ -34,14 +37,12 @@ function navParts() {
   if (!title) return null
   const img = title.querySelector('img')
   const anchor = title.querySelector('a')
-  let textEl = null
   let textRect = null
   if (anchor) {
     const walker = document.createTreeWalker(anchor, NodeFilter.SHOW_TEXT)
     let node
     while ((node = walker.nextNode())) {
       if (node.textContent.trim()) {
-        textEl = node.parentElement
         const range = document.createRange()
         range.selectNodeContents(node)
         textRect = range.getBoundingClientRect()
@@ -49,13 +50,13 @@ function navParts() {
       }
     }
   }
-  if (!img || !textEl || !textRect) return null
+  if (!img || !textRect) return null
+  const anchorEl = anchor
   return {
     img,
-    textEl,
+    textEl: anchor.querySelector('span') || anchorEl,
     imgRect: img.getBoundingClientRect(),
-    textRect,
-    boxTop: textEl.getBoundingClientRect().top
+    textRect
   }
 }
 
@@ -75,144 +76,85 @@ function heroParts() {
     }
   }
   if (!textRect) textRect = name.getBoundingClientRect()
-  return {
-    name,
-    mark,
-    nameRect: textRect,
-    boxTop: name.getBoundingClientRect().top,
-    markRect: mark.getBoundingClientRect()
-  }
+  return { name, mark, nameRect: textRect, markRect: mark.getBoundingClientRect() }
 }
 
-function lerp(a, b, t) {
-  return a + (b - a) * t
+function setLanded(landed) {
+  document.documentElement.dataset.brandLanded = landed ? '1' : '0'
 }
 
-function ease(t) {
-  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+function setDocked(docked) {
+  document.documentElement.dataset.brandDocked = docked ? '1' : '0'
 }
 
-function clamp01(t) {
-  return Math.min(1, Math.max(0, t))
-}
-
-function progress() {
-  const y = window.scrollY
-  const done = y >= FLIGHT_DISTANCE_PX
-  return { t: ease(clamp01(y / FLIGHT_DISTANCE_PX)), done, flying: y > 0 && !done }
-}
-
-function handOver(nav, hero, done) {
-  setVisible(nav.img, done)
-  setVisible(nav.textEl, done)
-  hideGhost()
-  setVisible(hero.mark, !done)
-  setVisible(hero.name, !done)
-}
-
-function fly(nav, hero, { t, done, flying }) {
-  setVisible(hero.mark, !flying)
-  setVisible(hero.name, !flying)
-  setVisible(nav.img, done)
-  setVisible(nav.textEl, done)
-
-  const layer = ghostLayer.value
-  if (!layer) return
-  layer.style.display = flying ? 'block' : 'none'
-  if (!flying) return
-
-  const mark = ghostMark.value
-  const text = ghostText.value
-  if (!mark || !text) return
-
-  const type = typeCache || measureType()
-  if (!type) return
-
-  const fromMark = {
-    left: hero.markRect.left,
-    top: Math.max(hero.markRect.top, nav.imgRect.top),
-    width: hero.markRect.width
-  }
-  const fromText = {
-    left: hero.nameRect.left,
-    top: Math.max(hero.boxTop, nav.boxTop)
-  }
-  placeMark(mark, fromMark, nav.imgRect, t)
-  placeText(text, fromText, nav.textRect, type, t)
-}
-
-function placeMark(el, from, to, t) {
-  el.style.left = `${lerp(from.left, to.left, t)}px`
-  el.style.top = `${lerp(from.top, to.top, t)}px`
-  el.style.width = `${lerp(from.width, to.width, t)}px`
-}
-
-function placeText(el, from, to, type, t) {
-  el.style.left = `${lerp(from.left, to.left, t)}px`
-  el.style.top = `${lerp(from.top, to.top, t)}px`
-  el.style.fontSize = `${lerp(type.fromFs, type.toFs, t)}px`
-  el.style.lineHeight = `${lerp(type.fromLh, type.toLh, t)}px`
-  el.style.letterSpacing = `${lerp(type.fromLs, type.toLs, t)}px`
-  const mix = Math.round((1 - t) * 100)
-  el.style.color = `color-mix(in oklch, var(--color-primary) ${mix}%, var(--vp-c-text-1))`
-}
-
-function update() {
-  if (!armed()) return
-
+async function dock() {
+  state = 'flying'
+  setDocked(true)
   const nav = navParts()
   const hero = heroParts()
-  if (!nav || !hero) return
-
-  const state = progress()
-  // The hairline shows as soon as the hero brand reaches the navbar — before
-  // any content slides behind the bar — not only at the flight's end.
-  const navBar = document.querySelector('.VPNavBar')
-  const navBottom = navBar ? navBar.getBoundingClientRect().bottom : 64
-  const touching = hero.markRect.top <= navBottom + 1
-  document.documentElement.dataset.brandLanded = (touching || state.done) ? '1' : '0'
-  if (motionQuery && motionQuery.matches) handOver(nav, hero, state.done)
-  else fly(nav, hero, state)
-}
-
-function startScrollDriver() {
-  if (stopMotionScroll) return
-  stopMotionScroll = motionScroll(() => update())
-}
-
-function stopScrollDriver() {
-  if (typeof stopMotionScroll === 'function') {
-    stopMotionScroll()
-    stopMotionScroll = null
+  const gMark = ghostMark.value
+  const gText = ghostText.value
+  const layer = ghostLayer.value
+  if (!nav || !hero || !gMark || !gText || !layer || reduceMotion()) {
+    state = 'docked'
+    setLanded(true)
+    return
   }
-}
 
-function arm() {
-  const home = isHome()
-  document.documentElement.dataset.brandMorph = home ? 'on' : 'off'
-  if (!home) document.documentElement.dataset.brandLanded = '1'
-  if (home) {
-    startScrollDriver()
-    nextTick(() => update())
-  } else {
-    stopScrollDriver()
+  const heroType = getComputedStyle(hero.name)
+  const navType = getComputedStyle(nav.textEl)
+  gMark.style.left = `${hero.markRect.left}px`
+  gMark.style.top = `${hero.markRect.top}px`
+  gMark.style.width = `${hero.markRect.width}px`
+  gText.style.left = `${hero.nameRect.left}px`
+  gText.style.top = `${hero.nameRect.top}px`
+  gText.style.fontSize = heroType.fontSize
+  gText.style.lineHeight = heroType.lineHeight
+  gText.style.letterSpacing = heroType.letterSpacing
+  gText.style.color = 'var(--color-primary)'
+  layer.style.display = 'block'
+
+  const markAnim = animate(
+    gMark,
+    {
+      left: `${nav.imgRect.left}px`,
+      top: `${nav.imgRect.top}px`,
+      width: `${nav.imgRect.width}px`
+    },
+    { duration: FLIGHT_S, ease: FLIGHT_EASE }
+  )
+  const textAnim = animate(
+    gText,
+    {
+      left: `${nav.textRect.left}px`,
+      top: `${nav.textRect.top}px`,
+      fontSize: navType.fontSize,
+      lineHeight: navType.lineHeight,
+      letterSpacing: navType.letterSpacing === 'normal' ? '0px' : navType.letterSpacing,
+      color: 'var(--vp-c-text-1)'
+    },
+    { duration: FLIGHT_S, ease: FLIGHT_EASE }
+  )
+  stopFlight = () => {
+    markAnim.stop()
+    textAnim.stop()
   }
+  await Promise.all([markAnim, textAnim]).catch(() => {})
+  stopFlight = null
+
+  state = 'docked'
+  layer.style.display = 'none'
+  // The hairline only fades in once the migration is over.
+  setLanded(true)
 }
 
-function armed() {
-  return document.documentElement.dataset.brandMorph === 'on'
-}
-
-function setVisible(el, visible) {
-  if (!el) return
-  touched.add(el)
-  el.style.visibility = visible ? 'visible' : 'hidden'
-}
-
-function release() {
-  for (const el of touched) el.style.visibility = ''
-  touched.clear()
+function undock() {
+  stopFlight?.()
+  stopFlight = null
   hideGhost()
+  state = 'top'
+  setDocked(false)
+  setLanded(false)
 }
 
 function hideGhost() {
@@ -220,56 +162,31 @@ function hideGhost() {
   if (layer) layer.style.display = 'none'
 }
 
-function measureType() {
-  const nav = navParts()
-  const hero = heroParts()
-  typeCache = null
-  if (!nav || !hero) return null
-  const heroStyle = getComputedStyle(hero.name)
-  const navStyle = getComputedStyle(nav.textEl)
-  typeCache = {
-    fromFs: parseFloat(heroStyle.fontSize),
-    toFs: parseFloat(navStyle.fontSize),
-    fromLh: parseFloat(heroStyle.lineHeight),
-    toLh: parseFloat(navStyle.lineHeight),
-    fromLs: heroStyle.letterSpacing === 'normal' ? 0 : parseFloat(heroStyle.letterSpacing),
-    toLs: navStyle.letterSpacing === 'normal' ? 0 : parseFloat(navStyle.letterSpacing)
-  }
-  return typeCache
+function onScroll() {
+  if (state === 'top' && window.scrollY > DOCK_AT_PX) dock()
+  else if (state === 'docked' && window.scrollY <= DOCK_AT_PX) undock()
 }
 
-function watchMotionPreference() {
-  motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
-  motionHandler = () => {
-    if (!armed()) return
-    release()
-    update()
+function arm() {
+  const home = isHome()
+  document.documentElement.dataset.brandMorph = home ? 'on' : 'off'
+  if (home) {
+    // Restore the state matching the restored scroll position (back/forward).
+    onScroll()
+  } else {
+    undock()
+    // No morph on doc pages: the navbar brand is static, hairline always on.
+    setLanded(true)
   }
-  motionQuery.addEventListener?.('change', motionHandler)
-}
-
-function measureWhenFontsSettle() {
-  document.fonts?.ready.then(() => {
-    if (disposed) return
-    measureType()
-    update()
-  })
 }
 
 onMounted(() => {
-  resizeHandler = () => {
-    measureType()
-    update()
-  }
-  window.addEventListener('resize', resizeHandler)
-  watchMotionPreference()
-  measureWhenFontsSettle()
+  scrollHandler = onScroll
+  window.addEventListener('scroll', scrollHandler, { passive: true })
   watch(
     () => route.path,
     () => {
-      release()
-      document.documentElement.dataset.brandMorph = 'off'
-      stopScrollDriver()
+      undock()
       arm()
     }
   )
@@ -277,11 +194,8 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  disposed = true
-  window.removeEventListener('resize', resizeHandler)
-  motionQuery?.removeEventListener?.('change', motionHandler)
-  stopScrollDriver()
-  release()
+  window.removeEventListener('scroll', scrollHandler)
+  undock()
   delete document.documentElement.dataset.brandMorph
 })
 </script>
