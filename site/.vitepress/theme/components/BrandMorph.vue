@@ -103,7 +103,6 @@ function progress() {
 }
 
 function handOver(nav, hero, done) {
-  document.documentElement.dataset.brandLanded = done ? '1' : '0'
   setVisible(nav.img, done)
   setVisible(nav.textEl, done)
   hideGhost()
@@ -166,7 +165,12 @@ function update() {
   if (!nav || !hero) return
 
   const state = progress()
-  document.documentElement.dataset.brandLanded = state.done ? '1' : '0'
+  // The hairline shows as soon as the hero brand reaches the navbar — before
+  // any content slides behind the bar — not only at the flight's end.
+  const navBar = document.querySelector('.VPNavBar')
+  const navBottom = navBar ? navBar.getBoundingClientRect().bottom : 64
+  const touching = hero.markRect.top <= navBottom + 1
+  document.documentElement.dataset.brandLanded = (touching || state.done) ? '1' : '0'
   if (motionQuery && motionQuery.matches) handOver(nav, hero, state.done)
   else fly(nav, hero, state)
 }

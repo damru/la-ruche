@@ -161,11 +161,17 @@ html.dark img[src$='#light'] {
   display: none !important;
 }
 
-/* The hairline belongs to the landed brand, not to the first scroll pixel:
-   BrandMorph sets data-brand-landed once the ghost hands over. On pages
-   without the morph the navbar brand is static, so the border is always on. */
-html[data-brand-landed='1'] .VPNavBar:not(.top) {
-  border-bottom: 1px solid var(--vp-c-divider);
+/* The hairline belongs to the landed brand: BrandMorph sets data-brand-landed
+   as soon as the hero brand touches the bar (before any content slides behind
+   it). The 1px track is always there, transparent — only the colour fades in,
+   so the hairline appears with the theme's soft transition, no abrupt pop. */
+.VPNavBar.VPNavBar.VPNavBar:not(.top) {
+  border-bottom: 1px solid transparent;
+  transition: border-bottom-color 0.25s ease;
+}
+
+html[data-brand-landed='1'] .VPNavBar.VPNavBar.VPNavBar:not(.top) {
+  border-bottom-color: var(--vp-c-divider);
 }
 
 .brand-ghost {
