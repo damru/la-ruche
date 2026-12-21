@@ -148,8 +148,17 @@ html.dark img[src$='#light'] {
   z-index: var(--vp-z-nav, 30);
 }
 
-.VPNavBar:not(.top) {
-  background: var(--vp-nav-bg-color);
+.VPNavBar.VPNavBar.VPNavBar:not(.top) {
+  /* the page surface, not the theme's translucent nav background: the
+     difference paints a phantom "border" at the seam on scroll */
+  background: var(--color-surface);
+}
+
+/* The theme's own full-width divider paints a hairline at every scroll state
+   (even at the top, over the hero). Its scoped selector wins the specificity
+   war inside the >=960px media query — one targeted !important ends it. */
+.VPNav .divider {
+  display: none !important;
 }
 
 /* The hairline belongs to the landed brand, not to the first scroll pixel:
