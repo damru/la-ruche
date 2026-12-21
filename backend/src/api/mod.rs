@@ -13,6 +13,7 @@ pub mod contracts;
 pub mod documents;
 pub mod etat_date;
 pub mod governance;
+pub mod i18n;
 pub mod judicial_proceedings;
 pub mod logbook;
 pub mod notification_preferences;

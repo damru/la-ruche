@@ -155,8 +155,15 @@ pub async fn export_pdf(
     let mut header = header;
     header.requester_name = Some(request.requester_name);
     header.requested_at = Some(request.requested_at);
-    header.due_date = Some(request.due_date);
     header.generated_at = request.generated_at.map(|dt| dt.date_naive());
+    let requested = crate::domain::pdf_template::format_date(request.requested_at);
+    let due = crate::domain::pdf_template::format_date(request.due_date);
+    let prefix = crate::api::i18n::t(
+        "registers.etatDate.referenceLine",
+        &[("requested", requested.as_str())],
+    );
+    let label = crate::api::i18n::t("registers.etatDate.dueDate", &[]);
+    header.reference = Some(format!("{prefix} · {label} : {due}"));
 
     let bytes = crate::domain::legal_documents::render_etat_date(&header, &etat_date)
         .map_err(|e| AppError::Internal(anyhow::anyhow!(e)))?;
@@ -253,8 +260,8 @@ async fn build_header(
         unit_number: unit.unit_number,
         requester_name: None,
         requested_at: None,
-        due_date: None,
         generated_at: None,
+        reference: None,
         edited_at: None,
         owner_name,
         bylaws_date: building.bylaws_date,
