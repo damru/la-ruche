@@ -627,7 +627,7 @@ Obligations de conformité reportées après la livraison du MVP : export RGPD d
 * [EP-021-S01](specs/EP-021-S01-spec.md) — Exporter les données personnelles d'un copropriétaire (droit d'accès RGPD) : bundle horodaté (profil, lots, traçabilité des charges) avec trace de la demande, dans le respect de la conservation comptable 10 ans (ex `EP-002-S09`, LEGAL.md §8)
 * [EP-021-S02](specs/EP-021-S02-spec.md) — Envoi de courrier automatique : générer et expédier la mise en demeure recommandée de l'art. 19-2 (déchéance du terme) — au MVP la mise en demeure est purement informative sous forme de notification in-app (LEGAL.md §4.7)
 * ⏳ [EP-021-S03](specs/EP-021-S03-spec.md) — Câbler `audit_log` : écrire un enregistrement append-only à chaque mutation comptable probante (UPDATE/DELETE budget, appels de fonds, corrections) avec diff ciblé `old_values`/`new_values`, sans UPDATE/DELETE applicatif (ADR-009, EP-018-S02)
-* 🆕 [EP-021-S04](specs/EP-021-S04-spec.md) — Auditer les comptes et l'exercice des droits RGPD : changement de rôles, désactivation, réactivation, invitation et acceptation d'invitation, anonymisation, chacune tracée dans `audit_log` sans jamais y réintroduire de donnée personnelle (LEGAL.md §8).
+* ✅ [EP-021-S04](specs/EP-021-S04-spec.md) — Auditer les comptes et l'exercice des droits RGPD : changement de rôles, désactivation, réactivation, invitation et acceptation d'invitation, anonymisation, chacune tracée dans `audit_log` sans jamais y réintroduire de donnée personnelle (LEGAL.md §8).
 
 ***
 
