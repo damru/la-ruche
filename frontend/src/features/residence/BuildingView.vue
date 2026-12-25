@@ -46,7 +46,7 @@ async function saveBuilding() {
 const { loading, error, reload } = usePageLoader(loadBuilding)
 onMounted(reload)
 const { crumbs } = usePageBreadcrumb(
-  () => form.value.name ?? null,
+  () => t('common.informations'),
   { labelKey: 'nav.groups.residence', to: { name: 'residence-keys' } },
 )
 </script>

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { usePageBreadcrumb } from '@/composables/usePageBreadcrumb'
 import { ref, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
@@ -45,6 +44,12 @@ const { t } = useI18n()
 const route = useRoute()
 const { canViewUsers } = usePermissions()
 const { formatCurrency, formatDate } = useFormatters()
+const backRoute = computed(() =>
+  canViewUsers.value ? '/residents' : '/my-charges'
+)
+const backLabel = computed(() =>
+  canViewUsers.value ? t('nav.residents') : t('nav.myCharges')
+)
 const unitId = route.params.id as string
 const data = ref<UnitChargesResponse | null>(null)
 const selectedLevy = ref<ConsolidatedUnitChargeRow | null>(null)
@@ -126,14 +131,17 @@ function statusVariant(status: UnitChargesLevy['status']): 'pending' | 'valid' |
   return 'default'
 }
 const showPreEtatDateModal = ref(false)
-const { crumbs } = usePageBreadcrumb(() => t('nav.charges'))
 </script>
 <template>
   <div class="view-page">
     <CTopbar>
       <template #left>
         <CTopbarBreadcrumb
-          :crumbs="crumbs"
+          :crumbs="[
+            { label: backLabel, to: backRoute },
+            { label: data?.unit.unit_number ?? '…' },
+            { label: t('units.charges.title') },
+          ]"
         />
       </template>
     </CTopbar>
