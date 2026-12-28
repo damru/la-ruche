@@ -56,12 +56,9 @@ async fn setup(pool: &sqlx::PgPool) -> Fixture {
     .expect("building");
 
     let cfg = common::test_config().await;
-    let manager_id = common::rbac_insert_user(pool, &cfg, building_id, Role::Manager)
-        .await;
-    let board_id = common::rbac_insert_user(pool, &cfg, building_id, Role::BoardMember)
-        .await;
-    let coowner_id = common::rbac_insert_user(pool, &cfg, building_id, Role::CoOwner)
-        .await;
+    let manager_id = common::rbac_insert_user(pool, &cfg, building_id, Role::Manager).await;
+    let board_id = common::rbac_insert_user(pool, &cfg, building_id, Role::BoardMember).await;
+    let coowner_id = common::rbac_insert_user(pool, &cfg, building_id, Role::CoOwner).await;
 
     sqlx::query(
         "INSERT INTO allocation_key (id, building_id, name, key_type)
@@ -435,8 +432,7 @@ async fn an_empty_manual_values_payload_writes_nothing() {
     let token = token_for(f.manager_id, f.building_id, Role::Manager, &cfg);
     let server = common::test_server_with_pool(cfg, pool.clone()).await;
 
-    let resp = put_manual_values(&server, &token, f.budget_id, json!({ "values": {} }))
-        .await;
+    let resp = put_manual_values(&server, &token, f.budget_id, json!({ "values": {} })).await;
     assert_eq!(resp.status_code(), StatusCode::OK);
     let stored: Value = resp.json();
     assert_eq!(stored, json!({}), "aucune valeur stockée");

@@ -324,15 +324,16 @@ mod tests {
 
     #[test]
     fn parsing_an_unknown_manual_key_is_a_validation_error() {
-        let err = AnnexManualKey::parse("not_a_key")
-            .expect_err("unknown key");
+        let err = AnnexManualKey::parse("not_a_key").expect_err("unknown key");
         match err {
             AppError::Validation(msg) => assert_eq!(msg, "errors.annexes.unknown_key"),
             other => panic!("expected Validation, got {other:?}"),
         }
-        let known = AnnexManualKey::parse("works_fund_spent")
-            .expect("known key");
-        assert_eq!(known, AnnexManualKey::WorksFundSpent);
+        assert_eq!(
+            AnnexManualKey::parse("works_fund_spent")
+                .expect("known key"),
+            AnnexManualKey::WorksFundSpent
+        );
     }
 
     #[test]

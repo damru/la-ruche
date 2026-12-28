@@ -28,14 +28,12 @@ pub async fn get_annexes(
     let budget = db::budget::get(&state.pool, budget_id, auth.building_id)
         .await?
         .ok_or(AppError::NotFound)?;
-    let lines = db::budget::list_lines(&state.pool, budget_id, auth.building_id)
-        .await?;
-    let receivables = db::annexes::receivables_by_unit(&state.pool, budget_id, auth.building_id)
-        .await?;
-    let works_fund = db::annexes::works_fund_totals(&state.pool, budget_id, auth.building_id)
-        .await?;
-    let manual = db::annexes::list_manual_values(&state.pool, budget_id, auth.building_id)
-        .await?;
+    let lines = db::budget::list_lines(&state.pool, budget_id, auth.building_id).await?;
+    let receivables =
+        db::annexes::receivables_by_unit(&state.pool, budget_id, auth.building_id).await?;
+    let works_fund =
+        db::annexes::works_fund_totals(&state.pool, budget_id, auth.building_id).await?;
+    let manual = db::annexes::list_manual_values(&state.pool, budget_id, auth.building_id).await?;
 
     Ok(Json(annexes::build_annexes(
         budget.fiscal_year,
@@ -72,13 +70,12 @@ pub async fn put_manual_values(
     }
 
     if values.is_empty() {
-        let exists = db::budget::get(&state.pool, budget_id, auth.building_id)
-            .await?;
+        let exists = db::budget::get(&state.pool, budget_id, auth.building_id).await?;
         if exists.is_none() {
             return Err(AppError::NotFound);
         }
-        let current = db::annexes::list_manual_values(&state.pool, budget_id, auth.building_id)
-            .await?;
+        let current =
+            db::annexes::list_manual_values(&state.pool, budget_id, auth.building_id).await?;
         return Ok(Json(current));
     }
 
