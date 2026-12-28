@@ -35,10 +35,10 @@ struct Fixture {
     unit_b: Uuid,
 }
 
-/// Immeuble, trois utilisateurs (syndic, conseil, copropriétaire), budget
-/// approuvé à deux lignes (codée + non codée), et un appel de fonds émis :
-/// charge non payée sur A, charge payée sur B, deux cotisations fonds
-/// travaux payées.
+/// Immeuble, trois utilisateurs (syndic, conseil, copropriÃ©taire), budget
+/// approuvÃ© Ã  deux lignes (codÃ©e + non codÃ©e), et un appel de fonds Ã©mis :
+/// charge non payÃ©e sur A, charge payÃ©e sur B, deux cotisations fonds
+/// travaux payÃ©es.
 async fn setup(pool: &sqlx::PgPool) -> Fixture {
     let building_id = Uuid::new_v4();
     let budget_id = Uuid::new_v4();
@@ -102,7 +102,7 @@ async fn setup(pool: &sqlx::PgPool) -> Fixture {
     .bind(key_id)
     .fetch_one(pool)
     .await
-    .expect("budget_line codée");
+    .expect("budget_line codÃ©e");
 
     sqlx::query(
         "INSERT INTO budget_line (budget_id, label, key_id, budgeted_amount, account_code)
@@ -112,7 +112,7 @@ async fn setup(pool: &sqlx::PgPool) -> Fixture {
     .bind(key_id)
     .execute(pool)
     .await
-    .expect("budget_line non codée");
+    .expect("budget_line non codÃ©e");
 
     let levy_call_id: Uuid = sqlx::query_scalar(
         "INSERT INTO levy_call (budget_id, call_label, due_date, charge_amount, works_fund_amount, status, issued_at)
@@ -125,7 +125,7 @@ async fn setup(pool: &sqlx::PgPool) -> Fixture {
     .await
     .expect("levy_call");
 
-    // Charge : A doit 200 (émission, non payée), B a soldé 100.
+    // Charge : A doit 200 (Ã©mission, non payÃ©e), B a soldÃ© 100.
     async fn insert_charge_row(
         pool: &sqlx::PgPool,
         levy_call_id: Uuid,
@@ -174,7 +174,7 @@ async fn setup(pool: &sqlx::PgPool) -> Fixture {
     )
     .await;
 
-    // Fonds travaux : deux cotisations payées (budget_line_id NULL).
+    // Fonds travaux : deux cotisations payÃ©es (budget_line_id NULL).
     for unit_id in [unit_a, unit_b] {
         sqlx::query(
             "INSERT INTO levy_call_unit
@@ -244,7 +244,7 @@ async fn manager_reads_the_three_annexes_assembled_from_real_data() {
     assert_eq!(resp.status_code(), StatusCode::OK);
     let body: Value = resp.json();
 
-    // Annexe I : créances (A seulement, B a payé) et fonds travaux.
+    // Annexe I : crÃ©ances (A seulement, B a payÃ©) et fonds travaux.
     let annex_i = &body["annex_i"];
     assert_eq!(annex_i["fiscal_year"], json!(2026));
     assert_eq!(annex_i["receivables"].as_array().unwrap().len(), 1);
@@ -263,14 +263,14 @@ async fn manager_reads_the_three_annexes_assembled_from_real_data() {
         .collect();
     assert_eq!(missing, vec!["bank_balance_current", "bank_balance_works_fund", "supplier_debts"]);
 
-    // Annexe II : groupement par code comptable + rubrique non codée.
+    // Annexe II : groupement par code comptable + rubrique non codÃ©e.
     let annex_ii = &body["annex_ii"];
     let rows = annex_ii["rows"].as_array().unwrap();
-    assert_eq!(rows.len(), 2, "une ligne codée + une non codée");
+    assert_eq!(rows.len(), 2, "une ligne codÃ©e + une non codÃ©e");
     let uncoded = rows
         .iter()
         .find(|r| r["account_code"].is_null())
-        .expect("rubrique non codée");
+        .expect("rubrique non codÃ©e");
     assert_eq!(uncoded["budgeted"], json!("500.00"));
     assert_eq!(uncoded["actual"], json!("0.00"));
     assert_eq!(uncoded["variance"], json!("-500.00"));
@@ -285,7 +285,7 @@ async fn manager_reads_the_three_annexes_assembled_from_real_data() {
     assert_eq!(annex_ii["total_actual"], json!("800.00"));
     assert_eq!(annex_ii["total_variance"], json!("-700.00"));
 
-    // Annexe III : appelé/encaissé du fonds travaux, dépense manquante signalée.
+    // Annexe III : appelÃ©/encaissÃ© du fonds travaux, dÃ©pense manquante signalÃ©e.
     let annex_iii = &body["annex_iii"];
     assert_eq!(annex_iii["called"], json!("100.00"));
     assert_eq!(annex_iii["collected"], json!("100.00"));
@@ -309,7 +309,7 @@ async fn annexes_access_follows_the_rbac_matrix() {
     assert_eq!(
         resp.status_code(),
         StatusCode::FORBIDDEN,
-        "un copropriétaire ne lit pas les annexes"
+        "un copropriÃ©taire ne lit pas les annexes"
     );
 
     let manager_token = token_for(f.manager_id, f.building_id, Role::Manager, &cfg);
@@ -336,9 +336,9 @@ async fn putting_manual_values_persists_audits_and_feeds_the_annexes() {
     assert_eq!(stored["bank_balance_current"], json!("1500.00"));
     assert_eq!(stored["works_fund_spent"], json!("30.00"));
 
-    // L'upsert est audité : diff ciblé annex_manual_values, entité budget.
+    // L'upsert est auditÃ© : diff ciblÃ© annex_manual_values, entitÃ© budget.
     let rows = audit_rows(&pool, f.budget_id).await;
-    assert_eq!(rows.len(), 1, "un seul événement d'audit");
+    assert_eq!(rows.len(), 1, "un seul Ã©vÃ©nement d'audit");
     assert_eq!(rows[0].entity_type, "budget");
     assert_eq!(rows[0].operation, "UPDATE");
     let old = rows[0].old_values.as_ref().expect("old_values");
@@ -359,7 +359,7 @@ async fn putting_manual_values_persists_audits_and_feeds_the_annexes() {
         json!(["bank_balance_works_fund", "supplier_debts"])
     );
 
-    // Un second upsert ne conserve dans old que les clés touchées.
+    // Un second upsert ne conserve dans old que les clÃ©s touchÃ©es.
     let resp = put_manual_values(
         &server,
         &token,
@@ -380,7 +380,7 @@ async fn manual_value_input_is_validated() {
     let server = common::test_server_with_pool(cfg.clone(), pool).await;
     let token = token_for(f.manager_id, f.building_id, Role::Manager, &cfg);
 
-    // Clé inconnue : rejetée sans rien écrire.
+    // ClÃ© inconnue : rejetÃ©e sans rien Ã©crire.
     let resp = put_manual_values(
         &server,
         &token,
@@ -392,7 +392,7 @@ async fn manual_value_input_is_validated() {
     assert_eq!(resp.json::<Value>()["message"], json!("errors.annexes.unknown_key"));
     assert!(audit_rows(&pool, f.budget_id).await.is_empty(), "aucun audit sur rejet");
 
-    // Dépense fonds travaux négative : refusée.
+    // DÃ©pense fonds travaux nÃ©gative : refusÃ©e.
     let resp = put_manual_values(
         &server,
         &token,
@@ -403,7 +403,7 @@ async fn manual_value_input_is_validated() {
     assert_eq!(resp.status_code(), StatusCode::BAD_REQUEST);
     assert_eq!(resp.json::<Value>()["message"], json!("errors.annexes.negative_amount"));
 
-    // Solde bancaire négatif (découvert) : autorisé.
+    // Solde bancaire nÃ©gatif (dÃ©couvert) : autorisÃ©.
     let resp = put_manual_values(
         &server,
         &token,
@@ -435,6 +435,6 @@ async fn an_empty_manual_values_payload_writes_nothing() {
     let resp = put_manual_values(&server, &token, f.budget_id, json!({ "values": {} })).await;
     assert_eq!(resp.status_code(), StatusCode::OK);
     let stored: Value = resp.json();
-    assert_eq!(stored, json!({}), "aucune valeur stockée");
+    assert_eq!(stored, json!({}), "aucune valeur stockÃ©e");
     assert!(audit_rows(&pool, f.budget_id).await.is_empty(), "no-op sans audit");
 }

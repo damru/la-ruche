@@ -1,8 +1,8 @@
-//! Annexes comptables légales I / II / III du décret du 14 mars 2005
-//! (LEGAL.md §4.2 — EP-004-S13). Assemblage pur : tout montant calculable est
-//! dérivé côté serveur, les valeurs hors périmètre applicatif (soldes
-//! bancaires, dettes fournisseurs, dépenses du fonds travaux) sont saisies par
-//! le syndic et persistées dans `annex_manual_value`.
+//! Annexes comptables lÃ©gales I / II / III du dÃ©cret du 14 mars 2005
+//! (LEGAL.md Â§4.2 â EP-004-S13). Assemblage pur : tout montant calculable est
+//! dÃ©rivÃ© cÃ´tÃ© serveur, les valeurs hors pÃ©rimÃ¨tre applicatif (soldes
+//! bancaires, dettes fournisseurs, dÃ©penses du fonds travaux) sont saisies par
+//! le syndic et persistÃ©es dans `annex_manual_value`.
 
 use serde::Serialize;
 use sqlx::types::Decimal;
@@ -13,8 +13,8 @@ use crate::db::annexes::{UnitReceivable, WorksFundTotals};
 use crate::db::budget::BudgetLineRow;
 use crate::errors::AppError;
 
-/// Valeurs manuelles d'une annexe : ce que l'Application ne peut pas dériver.
-/// La liste est contrainte côté domaine, pas côté SQL.
+/// Valeurs manuelles d'une annexe : ce que l'Application ne peut pas dÃ©river.
+/// La liste est contrainte cÃ´tÃ© domaine, pas cÃ´tÃ© SQL.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AnnexManualKey {
@@ -41,8 +41,8 @@ impl AnnexManualKey {
         }
     }
 
-    /// Un solde bancaire peut être négatif (découvert) ; les dettes et les
-    /// dépenses ne le peuvent pas (contrôlé côté API avant upsert).
+    /// Un solde bancaire peut Ãªtre nÃ©gatif (dÃ©couvert) ; les dettes et les
+    /// dÃ©penses ne le peuvent pas (contrÃ´lÃ© cÃ´tÃ© API avant upsert).
     pub fn allows_negative(self) -> bool {
         matches!(
             self,
@@ -59,10 +59,10 @@ impl AnnexManualKey {
     }
 }
 
-/// Clé → montant saisi pour un budget.
+/// ClÃ© â montant saisi pour un budget.
 pub type AnnexManualValues = BTreeMap<AnnexManualKey, Decimal>;
 
-/// Annexe I — État financier : créances copropriétaires, situation du fonds
+/// Annexe I â Ãtat financier : crÃ©ances copropriÃ©taires, situation du fonds
 /// travaux, soldes bancaires et dettes fournisseurs.
 #[derive(Debug, Serialize)]
 pub struct AnnexI {
@@ -78,8 +78,8 @@ pub struct AnnexI {
     pub manual_values_missing: Vec<AnnexManualKey>,
 }
 
-/// Une ligne de l'annexe II : groupement des lignes budgétaires actives par
-/// code comptable (`account_code = null` → rubrique « non codé », jamais
+/// Une ligne de l'annexe II : groupement des lignes budgÃ©taires actives par
+/// code comptable (`account_code = null` â rubrique Â« non codÃ© Â», jamais
 /// silencieusement perdue).
 #[derive(Debug, Serialize)]
 pub struct AnnexIIRow {
@@ -89,7 +89,7 @@ pub struct AnnexIIRow {
     pub variance: Decimal,
 }
 
-/// Annexe II — Compte de gestion général : budgété vs réalisé par code
+/// Annexe II â Compte de gestion gÃ©nÃ©ral : budgÃ©tÃ© vs rÃ©alisÃ© par code
 /// comptable, avec totaux.
 #[derive(Debug, Serialize)]
 pub struct AnnexII {
@@ -101,7 +101,7 @@ pub struct AnnexII {
     pub total_variance: Decimal,
 }
 
-/// Annexe III — Compte de gestion du fonds travaux.
+/// Annexe III â Compte de gestion du fonds travaux.
 #[derive(Debug, Serialize)]
 pub struct AnnexIII {
     pub fiscal_year: i32,
@@ -125,7 +125,7 @@ fn manual_value(manual: &AnnexManualValues, key: AnnexManualKey) -> Option<Decim
     manual.get(&key).copied()
 }
 
-/// Clés attendues absentes : la lacune est signalée, jamais muette.
+/// ClÃ©s attendues absentes : la lacune est signalÃ©e, jamais muette.
 fn missing_keys(manual: &AnnexManualValues, keys: &[AnnexManualKey]) -> Vec<AnnexManualKey> {
     keys.iter()
         .copied()
