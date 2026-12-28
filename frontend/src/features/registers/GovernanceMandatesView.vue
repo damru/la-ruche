@@ -67,7 +67,7 @@ function openDelete(m: GovernanceMandate) {
   deletingMandate.value = m
   showDeleteModal.value = true
 }
-const { crumbs } = usePageBreadcrumb(() => t('nav.governance'))
+const { crumbs } = usePageBreadcrumb(() => t('registers.governance.title'))
 </script>
 <template>
   <div class="view-page">

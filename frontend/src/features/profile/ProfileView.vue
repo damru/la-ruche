@@ -157,7 +157,7 @@ async function logout() {
 }
 const showResetModal = ref(false)
 const showResetDataModal = ref(false)
-const { crumbs } = usePageBreadcrumb(() => t('nav.profile'))
+const { crumbs } = usePageBreadcrumb(() => t('nav.account'))
 </script>
 <template>
   <div class="view-page">

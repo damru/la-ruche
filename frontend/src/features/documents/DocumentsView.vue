@@ -80,7 +80,7 @@ function openDeleteDocModal(doc: Document) {
 function onDocumentDeleted(id: string) {
   allDocuments.value = allDocuments.value.filter(d => d.id !== id)
 }
-const { crumbs } = usePageBreadcrumb(() => t('nav.documents'))
+const { crumbs } = usePageBreadcrumb(() => t('common.documents'))
 </script>
 <template>
   <div class="view-page">

@@ -66,7 +66,7 @@ watch(() => route.params.id, id => {
   reloadTimeline()
 })
 const { crumbs } = usePageBreadcrumb(
-  () => task.value?.title ?? null,
+  null,
   { labelKey: 'nav.tasks', to: { name: 'tasks' } },
 )
 </script>

@@ -612,6 +612,7 @@ border-color: var(--color-outline-light);
 - Changement de thème dans `Profil > Préférences > Apparence` uniquement (`Clair` / `Sombre` / `Auto`).
 - Délai de fermeture automatique des modales après succès, réglable dans le même onglet (`0` = immédiat à `10` s, défaut `3` s — DDR-006) ; l'animation de fermeture du bouton dure exactement le délai choisi.
 - `CTopbarBreadcrumb` : fluide (`min-width: 0`), libellés tronquent proprement.
+- Structure du fil : `bâtiment › [section intermédiaire] › titre de la page`. Le dernier segment nomme la page et reprend son `h1` — il n'apparaît qu'une seule fois, jamais répété par un segment intermédiaire. Une page détail s'arrête à sa liste parente : le nom de l'entité est déjà le `h1`.
 
 #### Écrans d'authentification
 

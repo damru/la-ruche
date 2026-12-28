@@ -68,7 +68,7 @@ function openDelete(p: JudicialProceeding) {
   deletingProceeding.value = p
   showDeleteModal.value = true
 }
-const { crumbs } = usePageBreadcrumb(() => t('nav.judicial'))
+const { crumbs } = usePageBreadcrumb(() => t('registers.judicial.title'))
 </script>
 <template>
   <div class="view-page">

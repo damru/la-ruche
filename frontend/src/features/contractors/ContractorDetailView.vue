@@ -91,7 +91,7 @@ function priorityVariant(p: string): 'err' | 'pending' | 'primary' | 'valid' | '
 }
 const { crumbs } = usePageBreadcrumb(
   () => contractor.value?.name ?? null,
-  { labelKey: 'nav.contractors', to: { name: 'contractors' } },
+  { labelKey: 'contractors.title', to: { name: 'contractors' } },
 )
 </script>
 <template>

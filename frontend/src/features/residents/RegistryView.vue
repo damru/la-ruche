@@ -75,7 +75,7 @@ const registryColumns = computed(() => {
     })),
   ]
 })
-const { crumbs } = usePageBreadcrumb(() => t('nav.registry'))
+const { crumbs } = usePageBreadcrumb(() => t('registry.title'))
 </script>
 <template>
   <div class="view-page">

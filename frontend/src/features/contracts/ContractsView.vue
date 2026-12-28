@@ -327,7 +327,7 @@ async function activateContract(contract: VendorContract) {
     activatingId.value = ''
   }
 }
-const { crumbs } = usePageBreadcrumb(() => t('nav.contracts'))
+const { crumbs } = usePageBreadcrumb(() => t('contracts.title'))
 </script>
 <template>
   <div class="view-page">

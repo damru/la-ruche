@@ -87,7 +87,7 @@ async function loadKeys() {
 }
 const { loading, error, reload } = usePageLoader(loadKeys)
 onMounted(reload)
-const { crumbs } = usePageBreadcrumb(() => t('nav.keys'))
+const { crumbs } = usePageBreadcrumb(() => t('allocationKeys.title'))
 </script>
 <template>
   <div class="view-page">

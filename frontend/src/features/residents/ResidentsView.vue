@@ -173,7 +173,7 @@ function openTransferModal(unit: Unit) {
   unitToTransfer.value = unit
   showTransferModal.value = true
 }
-const { crumbs } = usePageBreadcrumb(() => t('nav.residents'))
+const { crumbs } = usePageBreadcrumb(() => t('residents.title'))
 </script>
 <template>
   <div class="view-page">

@@ -138,7 +138,7 @@ function openDeleteModal(c: Contractor) {
   contractorToDelete.value = c
   showDeleteModal.value = true
 }
-const { crumbs } = usePageBreadcrumb(() => t('nav.contractors'))
+const { crumbs } = usePageBreadcrumb(() => t('contractors.title'))
 </script>
 <template>
   <div class="view-page">

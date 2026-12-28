@@ -83,7 +83,7 @@ function viewSnapshot(request: EtatDateRequest) {
   selectedRequest.value = request
   showSnapshotModal.value = true
 }
-const { crumbs } = usePageBreadcrumb(() => t('nav.etatDate'))
+const { crumbs } = usePageBreadcrumb(() => t('registers.etatDate.title'))
 </script>
 <template>
   <div class="view-page">

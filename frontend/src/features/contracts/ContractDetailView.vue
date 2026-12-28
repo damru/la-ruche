@@ -145,8 +145,8 @@ async function activateContract() {
   }
 }
 const { crumbs } = usePageBreadcrumb(
-  () => contract.value?.subject ?? null,
-  { labelKey: 'nav.contracts', to: { name: 'contracts' } },
+  () => contract.value?.vendor_name ?? null,
+  { labelKey: 'contracts.title', to: { name: 'contracts' } },
 )
 </script>
 <template>
