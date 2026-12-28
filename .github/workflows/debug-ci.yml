@@ -1,0 +1,70 @@
+name: Debug S11 CI
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./backend
+    env:
+      DATABASE_URL: postgres://laruche:laruche@localhost:5432/laruche_test
+      SQLX_OFFLINE: "false"
+    services:
+      postgres:
+        image: postgres:19-alpine
+        env:
+          POSTGRES_DB: laruche_test
+          POSTGRES_USER: laruche
+          POSTGRES_PASSWORD: laruche
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Install sqlx-cli
+        run: cargo install sqlx-cli --version 0.8.6 --no-default-features --features postgres --locked
+      - name: Migrate
+        continue-on-error: true
+        run: |
+          { sqlx migrate run; echo "STEP_EXIT=$?"; } 2>&1 | tail -n 60 | tee /tmp/migrate.log
+      - name: Fmt
+        continue-on-error: true
+        run: |
+          { cargo fmt --check; echo "STEP_EXIT=$?"; } 2>&1 | tail -n 80 | tee /tmp/fmt.log
+      - name: Clippy
+        continue-on-error: true
+        run: |
+          { cargo clippy --all-targets -- -D warnings; echo "STEP_EXIT=$?"; } 2>&1 | tail -n 150 | tee /tmp/clippy.log
+      - name: Prepare offline
+        continue-on-error: true
+        run: |
+          { cargo sqlx prepare; echo "STEP_EXIT=$?"; } 2>&1 | tail -n 100 | tee /tmp/prepare.log
+      - name: Check
+        continue-on-error: true
+        run: |
+          { cargo check; echo "STEP_EXIT=$?"; } 2>&1 | tail -n 150 | tee /tmp/check.log
+      - name: Comment diagnostics
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "## Debug diagnostics S11"
+            echo; echo "### migrate"; echo '```'; cat /tmp/migrate.log 2>/dev/null; echo '```'
+            echo; echo "### fmt"; echo '```'; cat /tmp/fmt.log 2>/dev/null; echo '```'
+            echo; echo "### clippy (all-targets)"; echo '```'; cat /tmp/clippy.log 2>/dev/null; echo '```'
+            echo; echo "### sqlx prepare"; echo '```'; cat /tmp/prepare.log 2>/dev/null; echo '```'
+            echo; echo "### cargo check"; echo '```'; cat /tmp/check.log 2>/dev/null; echo '```'
+          } > /tmp/comment.md
+          gh pr comment ${{ github.event.pull_request.number }} --body-file /tmp/comment.md
