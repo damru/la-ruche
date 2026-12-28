@@ -382,7 +382,10 @@ function handleDocumentCountChanged(claimId: string, delta: number) {
               gap="sm"
               :class="[{ 'outline outline-1 outline-outline-variant': claim.status === CLAIM_STATUS_CLOSED }]"
             >
-              <CCardHeader with-icon>
+              <CCardHeader
+                with-icon
+                chips-position="above"
+              >
                 <template #icon>
                   <CIconTile :class="typeTone(claim.claim_type)">
                     <component
