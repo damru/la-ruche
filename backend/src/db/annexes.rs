@@ -108,7 +108,7 @@ fn manual_values_json(values: &AnnexManualValues) -> serde_json::Value {
 }
 
 /// Upsert des valeurs manuelles d'un budget, auditÃ© dans la mÃªme transaction
-/// (diff ciblÃ© `annex_manual_values`, `entity_type = budget` â couple dÃ©jÃ 
+/// (diff ciblÃ© `annex_manual_values`, `entity_type = budget` â couple dÃ©jï¿½
 /// routÃ© vers `audit_log` par `journal::route`).
 pub async fn upsert_manual_values(
     pool: &PgPool,
@@ -119,23 +119,21 @@ pub async fn upsert_manual_values(
 ) -> AppResult<AnnexManualValues> {
     let mut tx = pool.begin().await?;
 
-    let exists: Option<Uuid> = sqlx::query_scalar(
-        "SELECT id FROM budget WHERE id = $1 AND building_id = $2 FOR UPDATE",
-    )
-    .bind(budget_id)
-    .bind(building_id)
-    .fetch_optional(&mut *tx)
-    .await?;
+    let exists: Option<Uuid> =
+        sqlx::query_scalar("SELECT id FROM budget WHERE id = $1 AND building_id = $2 FOR UPDATE")
+            .bind(budget_id)
+            .bind(building_id)
+            .fetch_optional(&mut *tx)
+            .await?;
     if exists.is_none() {
         return Err(AppError::NotFound);
     }
 
-    let rows: Vec<(String, Decimal)> = sqlx::query_as(
-        "SELECT key, amount FROM annex_manual_value WHERE budget_id = $1",
-    )
-    .bind(budget_id)
-    .fetch_all(&mut *tx)
-    .await?;
+    let rows: Vec<(String, Decimal)> =
+        sqlx::query_as("SELECT key, amount FROM annex_manual_value WHERE budget_id = $1")
+            .bind(budget_id)
+            .fetch_all(&mut *tx)
+            .await?;
     let previous = parse_manual_rows(rows);
     let old: AnnexManualValues = values
         .keys()

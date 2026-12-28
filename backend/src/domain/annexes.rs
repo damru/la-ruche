@@ -142,7 +142,9 @@ pub fn build_annex_i(
     AnnexI {
         fiscal_year,
         generated_at: chrono::Utc::now(),
-        receivables_total: receivables.iter().fold(Decimal::ZERO, |sum, r| sum + r.amount),
+        receivables_total: receivables
+            .iter()
+            .fold(Decimal::ZERO, |sum, r| sum + r.amount),
         works_fund_called: works_fund.called,
         works_fund_collected: works_fund.collected,
         bank_balance_current: manual_value(manual, AnnexManualKey::BankBalanceCurrent),
@@ -306,7 +308,10 @@ mod tests {
         let annex = build_annex_iii(2026, &works_fund(0, 0), &AnnexManualValues::new());
         assert_eq!(annex.spent, None);
         assert_eq!(annex.balance, None);
-        assert_eq!(annex.manual_values_missing, vec![AnnexManualKey::WorksFundSpent]);
+        assert_eq!(
+            annex.manual_values_missing,
+            vec![AnnexManualKey::WorksFundSpent]
+        );
     }
 
     #[test]
@@ -318,7 +323,10 @@ mod tests {
         assert_eq!(annex.bank_balance_current, Some(Decimal::new(-120, 2)));
         assert_eq!(
             annex.manual_values_missing,
-            vec![AnnexManualKey::BankBalanceWorksFund, AnnexManualKey::SupplierDebts]
+            vec![
+                AnnexManualKey::BankBalanceWorksFund,
+                AnnexManualKey::SupplierDebts
+            ]
         );
     }
 
@@ -330,8 +338,7 @@ mod tests {
             other => panic!("expected Validation, got {other:?}"),
         }
         assert_eq!(
-            AnnexManualKey::parse("works_fund_spent")
-                .expect("known key"),
+            AnnexManualKey::parse("works_fund_spent").expect("known key"),
             AnnexManualKey::WorksFundSpent
         );
     }
