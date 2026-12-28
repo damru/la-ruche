@@ -33,6 +33,7 @@ const EtatDateView            = () => import('@/features/registers/EtatDateView.
 const UnitChargesView         = () => import('@/features/residents/UnitChargesView.vue')
 const MyChargesView           = () => import('@/features/residents/MyChargesView.vue')
 const BuildingView            = () => import('@/features/residence/BuildingView.vue')
+const ArrearsView             = () => import('@/features/arrears/ArrearsView.vue')
 const AllocationKeysView      = () => import('@/features/residence/AllocationKeysView.vue')
 const ProfileView             = () => import('@/features/profile/ProfileView.vue')
 const ContractorPage          = () => import('@/features/contractor/ContractorPage.vue')
@@ -184,6 +185,12 @@ const routes: RouteRecordRaw[] = [
         name: 'my-charges',
         component: MyChargesView,
         meta: { title: 'nav.myCharges', roles: [ROLE_CO_OWNER] },
+      },
+      {
+        path: 'arrears',
+        name: 'arrears',
+        component: ArrearsView,
+        meta: { title: 'nav.arrears', roles: [...MANAGER_ROLES] },
       },
       {
         path: 'registry',

@@ -12,6 +12,7 @@ import type {
   JudicialProceedingStatus,
   JudicialProceedingType,
   LevyStatus,
+  NoticeMethod,
   MaintenanceCategory,
   MeetingAttendanceMode,
   MeetingDocumentKind,
@@ -145,6 +146,9 @@ export const JUDICIAL_PROCEEDING_STATUSES = ['ongoing', 'suspended', 'closed'] a
 
 
 export const JUDICIAL_PROCEEDING_STATUS_CLOSED: JudicialProceedingStatus = 'closed'
+export const NOTICE_METHODS = ['registered_mail', 'hand_delivery', 'bailiff', 'other'] as const satisfies readonly NoticeMethod[]
+export const DEFAULT_NOTICE_METHOD: NoticeMethod = 'registered_mail'
+
 export const GOVERNANCE_ROLES = ['syndic', 'council_president', 'council_member'] as const satisfies readonly GovernanceRole[]
 
 

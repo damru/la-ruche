@@ -20,11 +20,12 @@ import CDataText from '@/components/atoms/CDataText.vue'
 import DashboardAgendaCard from './DashboardAgendaCard.vue'
 import {
   buildingApi, budgetApi, calendarApi, consultationsApi, contractsApi,
-  governanceApi, meetingsApi, reportsApi, tasksApi,
+  arrearsApi, governanceApi, meetingsApi, reportsApi, tasksApi,
 } from '@/api'
 import type {
   Budget, BudgetLine, BuildingStats, CalendarEvent, Consultation, ContractReminder,
   GovernanceMandate, LevyCall, Meeting, Report, Task, TaskPriority, VendorContract,
+  ArrearsUnit,
 } from '@/types/domain'
 const { t } = useI18n()
 const auth = useAuthStore()
@@ -51,6 +52,7 @@ const rawConsultations = ref<Consultation[]>([])
 const governanceMandates = ref<GovernanceMandate[]>([])
 const agendaEvents = ref<CalendarEvent[]>([])
 const myLevies = ref<LevyCall[]>([])
+const arrears = ref<ArrearsUnit[]>([])
 function valueOr<T>(result: PromiseSettledResult<{ data: T }>, fallback: T): T {
   return result.status === 'fulfilled' ? result.value.data : fallback
 }
@@ -65,7 +67,7 @@ function isoInDays(days: number): string {
 }
 async function loadData() {
   const skip = <T>(fallback: T) => Promise.resolve({ data: fallback } as { data: T })
-  const [statsRes, budgetsRes, meetingsRes, tasksRes, reportsRes, contractsRes, remindersRes, consultationsRes, governanceRes, agendaRes] =
+  const [statsRes, budgetsRes, meetingsRes, tasksRes, reportsRes, contractsRes, remindersRes, consultationsRes, governanceRes, agendaRes, arrearsRes] =
     await Promise.allSettled([
       buildingApi.stats(),
       canViewBudget.value ? budgetApi.list() : skip<Budget[]>([]),
@@ -77,6 +79,7 @@ async function loadData() {
       consultationsApi.list(),
       canViewGovernance.value ? governanceApi.list() : skip<GovernanceMandate[]>([]),
       calendarApi.events(todayIso(), isoInDays(30)),
+      canViewAccounting.value ? arrearsApi.list() : skip<ArrearsUnit[]>([]),
     ])
   if (statsRes.status === 'rejected') throw statsRes.reason
   stats.value = statsRes.value.data
@@ -88,6 +91,7 @@ async function loadData() {
   rawConsultations.value = valueOr(consultationsRes, { consultations: [] }).consultations
   governanceMandates.value = valueOr(governanceRes, [])
   agendaEvents.value = valueOr(agendaRes, [])
+  arrears.value = valueOr(arrearsRes, [])
   const budgets = valueOr(budgetsRes, [])
   const budget = budgets.find(b => b.status === BUDGET_STATUS_APPROVED) ?? budgets[0] ?? null
   currentBudget.value = budget
@@ -121,6 +125,7 @@ const reminders = computed(() =>
 const consultations = computed(() =>
   rawConsultations.value.filter(c => c.status === POLL_STATUS_OPEN),
 )
+const acceleratingUnits = computed(() => arrears.value.filter(a => a.acceleration_triggered && !a.proceeding_id))
 const governanceContacts = computed(() => {
   const today = todayIso()
   const roleOrder: Record<string, number> = { syndic: 0, council_president: 1, council_member: 2 }
@@ -233,6 +238,16 @@ const todayStr = computed(() =>
               <div>
                 <strong>{{ t('dashboard.overdueLots', { count: overdueLevies.length }) }}</strong>
                 <span>{{ t('dashboard.overdueTotal', { amount: formatCurrency(overdueAmount) }) }}</span>
+              </div>
+            </div>
+            <div
+              v-if="canViewAccounting && acceleratingUnits.length"
+              class="hero-alert tone--err"
+            >
+              <CIconWarn aria-hidden="true" />
+              <div>
+                <strong>{{ t('dashboard.accelerationTitle', { count: acceleratingUnits.length }) }}</strong>
+                <RouterLink :to="{ name: 'arrears' }">{{ t('dashboard.accelerationCta') }}</RouterLink>
               </div>
             </div>
             <div
