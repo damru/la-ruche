@@ -56,12 +56,12 @@ async fn setup(pool: &sqlx::PgPool) -> Fixture {
     .expect("building");
 
     let cfg = common::test_config().await;
-    let manager_id =
-        common::rbac_insert_user(pool, &cfg, building_id, Role::Manager).await;
-    let board_id =
-        common::rbac_insert_user(pool, &cfg, building_id, Role::BoardMember).await;
-    let coowner_id =
-        common::rbac_insert_user(pool, &cfg, building_id, Role::CoOwner).await;
+    let manager_id = common::rbac_insert_user(pool, &cfg, building_id, Role::Manager)
+        .await;
+    let board_id = common::rbac_insert_user(pool, &cfg, building_id, Role::BoardMember)
+        .await;
+    let coowner_id = common::rbac_insert_user(pool, &cfg, building_id, Role::CoOwner)
+        .await;
 
     sqlx::query(
         "INSERT INTO allocation_key (id, building_id, name, key_type)
@@ -122,8 +122,8 @@ async fn setup(pool: &sqlx::PgPool) -> Fixture {
          VALUES ($1, '1er trimestre', $2, 300, 100, 'issued', NOW())
          RETURNING id",
     )
-    .bind(chrono::NaiveDate::from_ymd_opt(2026, 3, 31).expect("date"))
     .bind(budget_id)
+    .bind(chrono::NaiveDate::from_ymd_opt(2026, 3, 31).expect("date"))
     .fetch_one(pool)
     .await
     .expect("levy_call");
@@ -138,6 +138,7 @@ async fn setup(pool: &sqlx::PgPool) -> Fixture {
         amount: Decimal,
         paid: bool,
     ) {
+        let paid_at: Option<chrono::DateTime<chrono::Utc>> = paid.then(|| chrono::Utc::now());
         sqlx::query(
             "INSERT INTO levy_call_unit
                  (levy_call_id, unit_id, budget_line_id, key_id, amount,
@@ -150,13 +151,31 @@ async fn setup(pool: &sqlx::PgPool) -> Fixture {
         .bind(key_id)
         .bind(amount)
         .bind(if paid { "paid" } else { "issued" })
-        .bind(paid.then(|| chrono::Utc::now()) as Option<chrono::DateTime<chrono::Utc>>)
+        .bind(paid_at)
         .execute(pool)
         .await
         .expect("levy_call_unit charge");
     }
-    insert_charge_row(pool, levy_call_id, unit_a, charge_line_id, key_id, Decimal::new(20000, 2), false).await;
-    insert_charge_row(pool, levy_call_id, unit_b, charge_line_id, key_id, Decimal::new(10000, 2), true).await;
+    insert_charge_row(
+        pool,
+        levy_call_id,
+        unit_a,
+        charge_line_id,
+        key_id,
+        Decimal::new(20000, 2),
+        false,
+    )
+    .await;
+    insert_charge_row(
+        pool,
+        levy_call_id,
+        unit_b,
+        charge_line_id,
+        key_id,
+        Decimal::new(10000, 2),
+        true,
+    )
+    .await;
 
     // Fonds travaux : deux cotisations payées (budget_line_id NULL).
     for unit_id in [unit_a, unit_b] {
@@ -174,18 +193,15 @@ async fn setup(pool: &sqlx::PgPool) -> Fixture {
         .expect("levy_call_unit fonds travaux");
     }
 
-    Fixture {
-        building_id,
-        manager_id,
-        board_id,
-        coowner_id,
-        budget_id,
-        unit_a,
-        unit_b,
-    }
+    Fixture { building_id, manager_id, board_id, coowner_id, budget_id, unit_a, unit_b }
 }
 
-fn token_for(user_id: Uuid, building_id: Uuid, role: Role, cfg: &laruche::config::AppConfig) -> String {
+fn token_for(
+    user_id: Uuid,
+    building_id: Uuid,
+    role: Role,
+    cfg: &laruche::config::AppConfig,
+) -> String {
     laruche::auth::jwt::generate_access_token(
         user_id,
         building_id,
@@ -224,8 +240,8 @@ async fn put_manual_values(
 async fn manager_reads_the_three_annexes_assembled_from_real_data() {
     let (cfg, pool) = common::test_db().await;
     let f = setup(&pool).await;
-    let server = common::test_server_with_pool(cfg.clone(), pool.clone()).await;
     let token = token_for(f.manager_id, f.building_id, Role::Manager, &cfg);
+    let server = common::test_server_with_pool(cfg, pool).await;
 
     let resp = get_annexes(&server, &token, f.budget_id).await;
     assert_eq!(resp.status_code(), StatusCode::OK);
@@ -248,20 +264,23 @@ async fn manager_reads_the_three_annexes_assembled_from_real_data() {
         .iter()
         .map(|v| v.as_str().unwrap())
         .collect();
-    assert_eq!(
-        missing,
-        vec!["bank_balance_current", "bank_balance_works_fund", "supplier_debts"]
-    );
+    assert_eq!(missing, vec!["bank_balance_current", "bank_balance_works_fund", "supplier_debts"]);
 
     // Annexe II : groupement par code comptable + rubrique non codée.
     let annex_ii = &body["annex_ii"];
     let rows = annex_ii["rows"].as_array().unwrap();
     assert_eq!(rows.len(), 2, "une ligne codée + une non codée");
-    let uncoded = rows.iter().find(|r| r["account_code"].is_null()).expect("rubrique non codée");
+    let uncoded = rows
+        .iter()
+        .find(|r| r["account_code"].is_null())
+        .expect("rubrique non codée");
     assert_eq!(uncoded["budgeted"], json!("500.00"));
     assert_eq!(uncoded["actual"], json!("0.00"));
     assert_eq!(uncoded["variance"], json!("-500.00"));
-    let coded = rows.iter().find(|r| r["account_code"] == json!("602")).expect("ligne 602");
+    let coded = rows
+        .iter()
+        .find(|r| r["account_code"] == json!("602"))
+        .expect("ligne 602");
     assert_eq!(coded["budgeted"], json!("1000.00"));
     assert_eq!(coded["actual"], json!("800.00"));
     assert_eq!(coded["variance"], json!("-200.00"));
@@ -290,7 +309,11 @@ async fn annexes_access_follows_the_rbac_matrix() {
 
     let coowner_token = token_for(f.coowner_id, f.building_id, Role::CoOwner, &cfg);
     let resp = get_annexes(&server, &coowner_token, f.budget_id).await;
-    assert_eq!(resp.status_code(), StatusCode::FORBIDDEN, "un copropriétaire ne lit pas les annexes");
+    assert_eq!(
+        resp.status_code(),
+        StatusCode::FORBIDDEN,
+        "un copropriétaire ne lit pas les annexes"
+    );
 
     let manager_token = token_for(f.manager_id, f.building_id, Role::Manager, &cfg);
     let resp = get_annexes(&server, &manager_token, Uuid::new_v4()).await;
@@ -301,8 +324,8 @@ async fn annexes_access_follows_the_rbac_matrix() {
 async fn putting_manual_values_persists_audits_and_feeds_the_annexes() {
     let (cfg, pool) = common::test_db().await;
     let f = setup(&pool).await;
-    let server = common::test_server_with_pool(cfg.clone(), pool.clone()).await;
     let token = token_for(f.manager_id, f.building_id, Role::Manager, &cfg);
+    let server = common::test_server_with_pool(cfg, pool.clone()).await;
 
     let resp = put_manual_values(
         &server,
@@ -350,10 +373,7 @@ async fn putting_manual_values_persists_audits_and_feeds_the_annexes() {
     assert_eq!(resp.status_code(), StatusCode::OK);
     let rows = audit_rows(&pool, f.budget_id).await;
     let old = rows[1].old_values.as_ref().expect("old_values");
-    assert_eq!(
-        old["annex_manual_values"],
-        json!({ "bank_balance_current": "1500.00" })
-    );
+    assert_eq!(old["annex_manual_values"], json!({ "bank_balance_current": "1500.00" }));
 }
 
 #[tokio::test]
@@ -364,7 +384,13 @@ async fn manual_value_input_is_validated() {
     let token = token_for(f.manager_id, f.building_id, Role::Manager, &cfg);
 
     // Clé inconnue : rejetée sans rien écrire.
-    let resp = put_manual_values(&server, &token, f.budget_id, json!({ "values": { "nope": "1.00" } })).await;
+    let resp = put_manual_values(
+        &server,
+        &token,
+        f.budget_id,
+        json!({ "values": { "nope": "1.00" } }),
+    )
+    .await;
     assert_eq!(resp.status_code(), StatusCode::BAD_REQUEST);
     assert_eq!(resp.json::<Value>()["message"], json!("errors.annexes.unknown_key"));
     assert!(audit_rows(&pool, f.budget_id).await.is_empty(), "aucun audit sur rejet");
@@ -406,10 +432,11 @@ async fn manual_value_input_is_validated() {
 async fn an_empty_manual_values_payload_writes_nothing() {
     let (cfg, pool) = common::test_db().await;
     let f = setup(&pool).await;
-    let server = common::test_server_with_pool(cfg, pool.clone()).await;
     let token = token_for(f.manager_id, f.building_id, Role::Manager, &cfg);
+    let server = common::test_server_with_pool(cfg, pool.clone()).await;
 
-    let resp = put_manual_values(&server, &token, f.budget_id, json!({ "values": {} })).await;
+    let resp = put_manual_values(&server, &token, f.budget_id, json!({ "values": {} }))
+        .await;
     assert_eq!(resp.status_code(), StatusCode::OK);
     let stored: Value = resp.json();
     assert_eq!(stored, json!({}), "aucune valeur stockée");

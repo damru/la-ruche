@@ -142,9 +142,7 @@ pub fn build_annex_i(
     AnnexI {
         fiscal_year,
         generated_at: chrono::Utc::now(),
-        receivables_total: receivables
-            .iter()
-            .fold(Decimal::ZERO, |sum, r| sum + r.amount),
+        receivables_total: receivables.iter().fold(Decimal::ZERO, |sum, r| sum + r.amount),
         works_fund_called: works_fund.called,
         works_fund_collected: works_fund.collected,
         bank_balance_current: manual_value(manual, AnnexManualKey::BankBalanceCurrent),
@@ -262,10 +260,18 @@ mod tests {
         let annex = build_annex_ii(2026, &lines);
 
         assert_eq!(annex.rows.len(), 2, "coded + uncoded buckets");
-        let uncoded = annex.rows.iter().find(|r| r.account_code.is_none()).expect("uncoded row kept");
+        let uncoded = annex
+            .rows
+            .iter()
+            .find(|r| r.account_code.is_none())
+            .expect("uncoded row kept");
         assert_eq!(uncoded.budgeted, Decimal::new(250, 0));
         assert_eq!(uncoded.variance, Decimal::ZERO);
-        let coded = annex.rows.iter().find(|r| r.account_code.as_deref() == Some("602")).expect("coded row");
+        let coded = annex
+            .rows
+            .iter()
+            .find(|r| r.account_code.as_deref() == Some("602"))
+            .expect("coded row");
         assert_eq!(coded.budgeted, Decimal::new(1500, 0));
         assert_eq!(coded.actual, Decimal::new(800, 0));
         assert_eq!(coded.variance, Decimal::new(-700, 0));
@@ -318,15 +324,15 @@ mod tests {
 
     #[test]
     fn parsing_an_unknown_manual_key_is_a_validation_error() {
-        let err = AnnexManualKey::parse("not_a_key").expect_err("unknown key");
+        let err = AnnexManualKey::parse("not_a_key")
+            .expect_err("unknown key");
         match err {
             AppError::Validation(msg) => assert_eq!(msg, "errors.annexes.unknown_key"),
             other => panic!("expected Validation, got {other:?}"),
         }
-        assert_eq!(
-            AnnexManualKey::parse("works_fund_spent").expect("known key"),
-            AnnexManualKey::WorksFundSpent
-        );
+        let known = AnnexManualKey::parse("works_fund_spent")
+            .expect("known key");
+        assert_eq!(known, AnnexManualKey::WorksFundSpent);
     }
 
     #[test]
