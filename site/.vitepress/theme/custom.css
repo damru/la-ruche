@@ -1,0 +1,308 @@
+/* Design tokens from docs/DESIGN.md, mapped onto VitePress variables.
+   Light values in :root, dark values under .dark (VitePress theme class). */
+
+:root {
+  --color-primary: oklch(0.503 0.2154 287.24);
+  --color-on-primary: oklch(1 0 0);
+  --color-surface: oklch(0.982 0.0017 247.84);
+  --color-surface-container-low: oklch(0.967 0.0017 247.84);
+  --color-on-surface: oklch(0.224 0.0049 219.69);
+  --color-on-surface-variant: oklch(0.396 0.0135 256.76);
+  --color-outline-variant: oklch(0.828 0.0125 259.82);
+  --color-primary-tint: color-mix(in oklch, var(--color-primary) 10%, transparent);
+  --shadow-md: 0 8px 32px oklch(0.224 0.0049 219.69 / 0.07),
+    0 2px 8px oklch(0.224 0.0049 219.69 / 0.04);
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'DM Sans', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --vp-c-brand-1: var(--color-primary);
+  --vp-c-brand-2: var(--color-primary);
+  --vp-c-brand-3: var(--color-primary);
+  --vp-c-brand-soft: color-mix(in oklch, var(--color-primary) 12%, transparent);
+  --vp-c-bg: var(--color-surface);
+  --vp-c-text-1: var(--color-on-surface);
+  --vp-c-text-2: var(--color-on-surface-variant);
+  --vp-c-text-3: var(--color-on-surface-variant);
+  --vp-c-divider: var(--color-outline-variant);
+  --vp-c-gutter: var(--color-outline-variant);
+
+  --vp-font-family-base: var(--font-body);
+  --vp-font-family-mono: var(--font-mono);
+
+  --vp-home-hero-name-color: var(--color-primary);
+  --vp-button-brand-bg: var(--color-primary);
+  --vp-button-brand-text: var(--color-on-primary);
+  --vp-button-brand-border: transparent;
+  --vp-button-brand-hover-bg: color-mix(in oklch, var(--color-primary) 88%, black);
+  --vp-button-brand-hover-text: var(--color-on-primary);
+}
+
+.dark {
+  --color-primary: oklch(0.811 0.1013 293.57);
+  --color-on-primary: oklch(0.302 0.1811 281.25);
+  --color-surface: oklch(0.187 0.0107 268.11);
+  --color-surface-container-low: oklch(0.225 0.0107 260.68);
+  --color-on-surface: oklch(0.917 0.0068 277.16);
+  --color-on-surface-variant: oklch(0.827 0.0130 271.26);
+  --color-outline-variant: oklch(0.397 0.0145 264.40);
+  --shadow-md: 0 8px 32px oklch(0 0 0 / 0.35), 0 2px 8px oklch(0 0 0 / 0.25);
+}
+
+.VPHero .name,
+.VPHero .text,
+.VPDoc h1 {
+  font-family: var(--font-display);
+}
+
+.VPFeature {
+  border-radius: 16px;
+  transition: box-shadow 0.2s ease;
+}
+
+.VPFeature:hover {
+  box-shadow: var(--shadow-md);
+}
+
+/* Theme-aware screenshots: an image whose src ends in #light or #dark only
+   shows in its matching theme (the fragment never reaches the network). */
+html:not(.dark) img[src$='#dark'] {
+  display: none;
+}
+
+html.dark img[src$='#light'] {
+  display: none;
+}
+
+/* One-pager sections, revealed on scroll by SiteEnhance (IntersectionObserver).
+   The .section-reveal class is inert until JS arms it, so a no-JS visit shows
+   everything. */
+.section-reveal {
+  opacity: 1;
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+
+.section-reveal.reveal-armed {
+  opacity: 0;
+  transform: translateY(24px);
+}
+
+.section-reveal.reveal-armed.in-view {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+/* Visibility of the hero and navbar brands is written inline by BrandMorph.vue,
+   not by these rules. */
+.hero-brand-mark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 64px;
+  height: 64px;
+}
+
+/* The mark is absolutely positioned in the hero's `.main` block, which the
+   default theme already makes a containing block. Pinned here so a theme bump
+   that drops it shows up as a diff against us, not as a mark flying from a
+   stale origin. */
+.VPHero .main {
+  position: relative;
+}
+
+.VPHero .name {
+  padding-left: 84px;
+}
+
+@media (max-width: 767px) {
+  .hero-brand-mark {
+    width: 44px;
+    height: 44px;
+  }
+
+  .VPHero .name {
+    padding-left: 56px;
+  }
+}
+
+/* The navbar title must match the ghost at handover: same face, same weight. */
+.VPNavBarTitle .title {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+/* The landing slot only exists if the navbar stays on screen: the default
+   theme keeps .VPNav in normal flow (no sidebar anywhere on this site), so
+   pin it and give the bar the scrolled look doc pages usually have. */
+.VPNav.VPNav {
+  position: sticky;
+  top: 0;
+  z-index: var(--vp-z-nav, 30);
+}
+
+.VPNavBar.VPNavBar.VPNavBar:not(.top) {
+  /* the page surface, not the theme's translucent nav background: the
+     difference paints a phantom "border" at the seam on scroll */
+  background: var(--color-surface);
+}
+
+/* The theme's own full-width divider paints a hairline at every scroll state
+   (even at the top, over the hero). Its scoped selector wins the specificity
+   war inside the >=960px media query — one targeted !important ends it. */
+.VPNav .divider {
+  display: none !important;
+}
+
+/* The hairline belongs to the landed brand: BrandMorph sets data-brand-landed
+   once the migration is over. The 1px track is permanent and transparent —
+   only the colour fades in, so there is no abrupt pop and no dark flash from
+   currentColor at the first scroll pixel. */
+.VPNavBar.VPNavBar.VPNavBar {
+  border-bottom: 1px solid transparent;
+  transition: border-bottom-color 0.25s ease;
+}
+
+html[data-brand-landed='1'] .VPNavBar.VPNavBar.VPNavBar:not(.top) {
+  border-bottom-color: var(--vp-c-divider);
+}
+
+/* The two brand slots are driven purely by the data attributes (no inline
+   writes): the navbar title is the landing slot — hidden until the ghost
+   hands over; the hero brand is hidden once the brand is docked. */
+html[data-brand-morph='on'] .VPNavBarTitle {
+  visibility: hidden;
+}
+
+html[data-brand-morph='on'][data-brand-landed='1'] .VPNavBarTitle {
+  visibility: visible;
+}
+
+html[data-brand-morph='on'][data-brand-docked='1'] .hero-brand-mark,
+html[data-brand-morph='on'][data-brand-docked='1'] .VPHero .name {
+  visibility: hidden;
+}
+
+.brand-ghost {
+  position: fixed;
+  z-index: calc(var(--vp-z-nav, 30) + 10);
+  pointer-events: none;
+}
+
+.brand-ghost img,
+.brand-ghost span {
+  position: absolute;
+}
+
+/* VitePress clamps every img to max-width: 100% — the ghost layer is 0-wide
+   (children are absolutely positioned), which would collapse the mark to 0. */
+.brand-ghost img {
+  max-width: none;
+}
+
+.brand-ghost span {
+  font-family: var(--font-display);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Feature cards (delivered + planned modules). */
+.feature-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+  margin: 24px 0;
+}
+
+.feature-cards .card {
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface-container-low);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: 16px;
+  padding: 20px 24px;
+  transition: box-shadow 0.2s ease;
+}
+
+.feature-cards .card:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.feature-cards .card h3 {
+  margin-top: 0;
+}
+
+.feature-cards .card ul {
+  flex: 1;
+  padding-left: 18px;
+}
+
+.feature-cards .card .legal {
+  margin: auto 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-outline-variant);
+  font-size: 13px;
+  color: var(--color-on-surface-variant);
+}
+
+.feature-cards .card-planned {
+  border-style: dashed;
+}
+
+/* Screenshot galleries. */
+.shot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  gap: 20px;
+  margin: 24px 0;
+}
+
+.shot-grid figure {
+  margin: 0;
+}
+
+.shot-grid img {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--color-outline-variant);
+  cursor: zoom-in;
+}
+
+.shot-grid figcaption {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--color-on-surface-variant);
+  text-align: center;
+}
+
+.shot-grid-mobile {
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+}
+
+/* Fullscreen view of a screenshot. */
+.site-lightbox {
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  padding: 0;
+  max-width: 92vw;
+  max-height: 92vh;
+}
+
+.site-lightbox::backdrop {
+  background: oklch(0 0 0 / 0.7);
+}
+
+.site-lightbox img {
+  display: block;
+  max-width: 92vw;
+  max-height: 92vh;
+  border-radius: 12px;
+}

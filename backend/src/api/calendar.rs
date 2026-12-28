@@ -12,7 +12,7 @@ use crate::{
     db::{self, AppState},
     domain::{
         AuthUser,
-        calendar::{CalendarEvent, CalendarSource, effective_sources},
+        calendar::{CalendarEvent, CalendarEventLabels, CalendarSource, effective_sources},
     },
     errors::{AppError, AppResult},
 };
@@ -20,6 +20,15 @@ use crate::{
 const MAX_RANGE_DAYS: i64 = 366;
 const EXPORT_DEFAULT_RANGE_DAYS: u64 = 365;
 const ICS_PRODID: &str = "-//La Ruche//Calendrier//FR";
+
+/// Labels for backend-generated events. Wording belongs to the boundary, so the
+/// data layer stays language-agnostic and the ICS export gets final strings.
+fn event_labels() -> CalendarEventLabels {
+    CalendarEventLabels {
+        minutes_notification: "Délai de notification du PV".to_string(),
+        minutes_contestation: "Délai de contestation des résolutions".to_string(),
+    }
+}
 
 #[derive(Deserialize)]
 pub struct EventsQuery {
@@ -68,6 +77,7 @@ pub async fn events(
         params.to,
         &sources,
         &auth.roles,
+        &event_labels(),
     )
     .await?;
 
@@ -108,6 +118,7 @@ pub async fn export_ics(
         to,
         &sources,
         &auth.roles,
+        &event_labels(),
     )
     .await?;
 

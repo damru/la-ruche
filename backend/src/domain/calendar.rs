@@ -1,15 +1,13 @@
 use std::str::FromStr;
 
-use chrono::{Days, NaiveDate, NaiveTime};
+use chrono::{Days, Months, NaiveDate, NaiveTime};
 use serde::Serialize;
 
 use crate::domain::Role;
 
-/// Legal delay after a closed general meeting for the minutes (PV) to be
-/// notified — art. 42 loi 1965.
-const MINUTES_NOTIFICATION_DEADLINE_DAYS: u64 = 30;
-/// Legal delay after a closed general meeting for a resolution to be
-/// contested — art. 42 loi 1965.
+/// Minutes notification: one month (art. 42 al. 3 loi 1965).
+const MINUTES_NOTIFICATION_DEADLINE_MONTHS: u32 = 1;
+/// Resolution contestation (art. 42 al. 2 loi 1965).
 const CONTESTATION_DEADLINE_DAYS: u64 = 60;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -73,11 +71,17 @@ pub struct CalendarEvent {
     pub is_deadline: bool,
 }
 
-/// Role-based source visibility, pure and testable.
-///
-/// Manager/BoardMember see every source, including the legal deadlines
-/// (J+30 notification, J+60 contestation) derived from closed meetings.
-/// CoOwner/Tenant only see meeting dates and manual events.
+/// Wording of the events the backend generates. Resolved at the API boundary,
+/// like the document labels: the data layer never holds user-facing prose.
+#[derive(Debug, Clone)]
+pub struct CalendarEventLabels {
+    pub minutes_notification: String,
+    pub minutes_contestation: String,
+}
+
+/// Role-based source visibility: Manager/BoardMember also see legal deadlines
+/// derived from closed meetings, CoOwner/Tenant only meeting dates and manual
+/// events.
 pub fn visible_sources(roles: &[Role]) -> Vec<CalendarSource> {
     let privileged = roles
         .iter()
@@ -97,10 +101,8 @@ pub fn visible_sources(roles: &[Role]) -> Vec<CalendarSource> {
     }
 }
 
-/// Requested type filter intersected with role visibility.
-/// Role visibility stays sovereign: a requested source the caller cannot see is
-/// silently dropped (200 with an empty list, never a visibility widening).
-/// `requested = None` is the identity (no filter).
+/// Requested type filter intersected with role visibility, which stays
+/// sovereign: an invisible source is dropped, never a widening.
 pub fn effective_sources(
     roles: &[Role],
     requested: Option<&[CalendarSource]>,
@@ -115,22 +117,26 @@ pub fn effective_sources(
     }
 }
 
-/// Whether legal deadlines derived from closed meetings (J+30 / J+60) should
-/// be included for the given roles — reserved to Manager/BoardMember.
+/// Legal deadlines are reserved to Manager/BoardMember.
 pub fn includes_legal_deadlines(roles: &[Role]) -> bool {
     roles
         .iter()
         .any(|r| matches!(r, Role::Manager | Role::BoardMember))
 }
 
-/// PV notification deadline (J+30) derived from the meeting closing date.
-pub fn minutes_notification_deadline(meeting_date: NaiveDate) -> NaiveDate {
-    meeting_date
-        .checked_add_days(Days::new(MINUTES_NOTIFICATION_DEADLINE_DAYS))
-        .unwrap_or(meeting_date)
+/// Whole months counted per art. 641 al. 2 CPC: same day-of-month, else the
+/// last day of the target month. Al. 1 never transposes to month-based delays.
+pub(crate) fn add_months_clamped(date: NaiveDate, months: u32) -> NaiveDate {
+    date.checked_add_months(Months::new(months)).unwrap_or(date)
 }
 
-/// Resolution contestation deadline (J+60) derived from the meeting closing date.
+/// One month after the meeting is held (art. 42 al. 3 loi 1965).
+pub fn minutes_notification_deadline(meeting_date: NaiveDate) -> NaiveDate {
+    add_months_clamped(meeting_date, MINUTES_NOTIFICATION_DEADLINE_MONTHS)
+}
+
+/// Sixty days from the meeting date, where art. 42 al. 2 gives two months: the
+/// wrong unit is frozen on purpose until the level B lot moves the anchor.
 pub fn contestation_deadline(meeting_date: NaiveDate) -> NaiveDate {
     meeting_date
         .checked_add_days(Days::new(CONTESTATION_DEADLINE_DAYS))
@@ -247,15 +253,42 @@ mod tests {
     }
 
     #[test]
-    fn minutes_notification_deadline_is_thirty_days_after_meeting() {
+    fn minutes_notification_deadline_is_one_month_after_meeting() {
         assert_eq!(
             minutes_notification_deadline(date(2026, 1, 1)),
-            date(2026, 1, 31)
+            date(2026, 2, 1)
         );
     }
 
     #[test]
-    fn contestation_deadline_is_sixty_days_after_meeting() {
+    fn minutes_notification_deadline_clamps_to_the_last_day_of_the_month() {
+        assert_eq!(
+            minutes_notification_deadline(date(2026, 1, 31)),
+            date(2026, 2, 28)
+        );
+        assert_eq!(
+            minutes_notification_deadline(date(2028, 1, 31)),
+            date(2028, 2, 29)
+        );
+        assert_eq!(
+            minutes_notification_deadline(date(2026, 3, 31)),
+            date(2026, 4, 30)
+        );
+    }
+
+    #[test]
+    fn add_months_clamped_only_clamps_when_the_day_is_absent() {
+        assert_eq!(add_months_clamped(date(2028, 2, 29), 1), date(2028, 3, 29));
+        assert_eq!(add_months_clamped(date(2026, 1, 31), 1), date(2026, 2, 28));
+        assert_eq!(add_months_clamped(date(2026, 1, 31), 2), date(2026, 3, 31));
+        assert_eq!(add_months_clamped(date(2026, 1, 15), 2), date(2026, 3, 15));
+        assert_eq!(add_months_clamped(date(2026, 12, 31), 2), date(2027, 2, 28));
+    }
+
+    /// Frozen on purpose: this assertion must fail once two months replace the
+    /// sixty days. The figures behind the gap live in `docs/LEGAL.md` §3.4.
+    #[test]
+    fn contestation_deadline_still_counts_sixty_days_not_two_months() {
         assert_eq!(contestation_deadline(date(2026, 1, 1)), date(2026, 3, 2));
     }
 }

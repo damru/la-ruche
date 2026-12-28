@@ -37,10 +37,11 @@ pub struct LegalDocumentHeader {
     pub requester_name: Option<String>,
     /// Date of the notaire's request (état daté only).
     pub requested_at: Option<NaiveDate>,
-    /// J+15 legal deadline (état daté only).
-    pub due_date: Option<NaiveDate>,
     /// Date the snapshot was generated (état daté only).
     pub generated_at: Option<NaiveDate>,
+    /// Grey reference line under the subject (état daté only), worded by the
+    /// API layer from the request date and the conservatory deadline.
+    pub reference: Option<String>,
     /// Edition date (pré-état daté only).
     pub edited_at: Option<NaiveDate>,
     /// Current owner (cédant) display name — questionnaire annex page 1.
@@ -642,9 +643,6 @@ pub fn render_etat_date(
     if let Some(date) = header.requested_at {
         header_lines.push(format!("Date de la demande : {}", format_date(date)));
     }
-    if let Some(date) = header.due_date {
-        header_lines.push(format!("Échéance légale (J+15) : {}", format_date(date)));
-    }
     if let Some(date) = header.generated_at {
         header_lines.push(format!("Date de génération : {}", format_date(date)));
     }
@@ -676,13 +674,7 @@ pub fn render_etat_date(
         .unwrap_or_else(|| format_date(chrono::Utc::now().naive_utc().date()));
 
     let objet = format!("État daté — Lot n° {}", header.unit_number);
-    let reference = header.requested_at.map(|d| {
-        format!(
-            "Demande du {} · Échéance légale (J+15) : {}",
-            format_date(d),
-            format_date(header.due_date.unwrap_or(d))
-        )
-    });
+    let reference = header.reference.clone();
     let letter_paragraphs = vec![
         format!(
             "Conformément à l'article 46 de la loi n° 65-557 du 10 juillet 1965 et au décret n° 67-223 du 17 mars 1967, le syndic de la copropriété « {} » vous communique, à votre demande, l'état daté du lot n° {} au {}.",
@@ -981,8 +973,11 @@ mod tests {
             unit_number: "A-12".to_string(),
             requester_name: Some("Maître Martin".to_string()),
             requested_at: Some(date(2026, 6, 1)),
-            due_date: Some(date(2026, 6, 16)),
             generated_at: Some(date(2026, 6, 2)),
+            reference: Some(
+                "Demande du 01/06/2026 · Échéance conservatoire (15 jours) : 16/06/2026"
+                    .to_string(),
+            ),
             edited_at: Some(date(2026, 6, 2)),
             owner_name: Some("Mme Loisel".to_string()),
             bylaws_date: Some(date(1987, 3, 12)),
