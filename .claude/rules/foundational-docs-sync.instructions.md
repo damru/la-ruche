@@ -24,6 +24,9 @@ The four foundational docs are contracts, not archives:
   remaining gaps); a new design-system
   component updates `docs/DESIGN.md`; a schema change updates
   `docs/ARCHITECTURE.md`.
+- Story delivery that changes what the vitrine announces (new user-facing
+  module, role, legal coverage) also updates `site/` in the same PR —
+  see `site-vitrine.instructions.md`.
 - Structural changes only: keep these docs free of implementation detail;
   detail belongs in `docs/specs/`, ADRs and DDRs.
 - Never delete an invariant from a foundational doc without verifying it is

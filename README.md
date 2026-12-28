@@ -13,6 +13,11 @@
 </p>
 
 <p align="center">
+  <a href="https://damru.github.io/la-ruche/"><strong>🐝 Site de présentation</strong></a> ·
+  <a href="https://github.com/damru/la-ruche"><strong>Code source</strong></a>
+</p>
+
+<p align="center">
   <a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/Rust-1.85%2B%20(edition%202024)-DEA584?logo=rust&logoColor=white" alt="Rust"></a>
   <a href="https://vuejs.org"><img src="https://img.shields.io/badge/Vue-3.5-42B883?logo=vuedotjs&logoColor=white" alt="Vue 3"></a>
 </p>
@@ -117,6 +122,7 @@ Voir [CONTRIBUTING.md](CONTRIBUTING.md). Pull requests vers `main`, commits au f
 
 ## 📚 Documentation
 
+- [Site de présentation](https://damru.github.io/la-ruche/) : vitrine du projet, captures et installation.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) : architecture technique.
 - [docs/PRD.md](docs/PRD.md) et [docs/EPICS.md](docs/EPICS.md) : produit et épopées.
 - [docs/DESIGN.md](docs/DESIGN.md) : design system.

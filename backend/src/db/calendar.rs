@@ -4,7 +4,7 @@ use uuid::Uuid;
 
 use crate::{
     domain::{
-        calendar::{CalendarEvent, CalendarSource, includes_legal_deadlines},
+        calendar::{CalendarEvent, CalendarEventLabels, CalendarSource, includes_legal_deadlines},
         immutability::meeting_status,
     },
     errors::AppResult,
@@ -69,13 +69,12 @@ async fn meeting_events(
         .map_err(Into::into)
 }
 
-/// J+30 (notification PV) and J+60 (contestation) deadlines derived from
-/// closed meetings — reserved to Manager/BoardMember.
 async fn meeting_legal_deadline_events(
     pool: &PgPool,
     building_id: Uuid,
     from: NaiveDate,
     to: NaiveDate,
+    labels: &CalendarEventLabels,
 ) -> AppResult<Vec<CalendarEvent>> {
     let rows = sqlx::query(
         r#"
@@ -102,7 +101,7 @@ async fn meeting_legal_deadline_events(
             events.push(CalendarEvent {
                 id: format!("meeting-deadline-notification:{id}"),
                 source: CalendarSource::Meeting,
-                title: "Délai de notification du PV (J+30)".to_string(),
+                title: labels.minutes_notification.clone(),
                 date: notification_deadline,
                 time: None,
                 link: format!("/meetings/{id}"),
@@ -115,7 +114,7 @@ async fn meeting_legal_deadline_events(
             events.push(CalendarEvent {
                 id: format!("meeting-deadline-contestation:{id}"),
                 source: CalendarSource::Meeting,
-                title: "Délai de contestation des résolutions (J+60)".to_string(),
+                title: labels.minutes_contestation.clone(),
                 date: contestation_deadline,
                 time: None,
                 link: format!("/meetings/{id}"),
@@ -356,6 +355,7 @@ pub async fn events(
     to: NaiveDate,
     sources: &[CalendarSource],
     roles: &[crate::domain::Role],
+    labels: &CalendarEventLabels,
 ) -> AppResult<Vec<CalendarEvent>> {
     let mut events = Vec::new();
 
@@ -364,8 +364,9 @@ pub async fn events(
             CalendarSource::Meeting => {
                 events.extend(meeting_events(pool, building_id, from, to).await?);
                 if includes_legal_deadlines(roles) {
-                    events
-                        .extend(meeting_legal_deadline_events(pool, building_id, from, to).await?);
+                    events.extend(
+                        meeting_legal_deadline_events(pool, building_id, from, to, labels).await?,
+                    );
                 }
             }
             CalendarSource::Contract => {

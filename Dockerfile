@@ -45,6 +45,9 @@ COPY backend/src ./src
 COPY backend/migrations ./migrations
 COPY backend/seeds ./seeds
 COPY backend/assets ./assets
+# Server-rendered documents resolve their labels from the frontend locale
+# file (api::i18n embeds it) — copy it where include_str! expects it.
+COPY frontend/src/i18n/locales/fr.json /frontend/src/i18n/locales/fr.json
 # ⚠️  Requires `make sqlx-prepare` before docker build (creates backend/.sqlx/)
 COPY backend/.sqlx ./.sqlx
 
