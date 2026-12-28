@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useFormatters } from '@/composables/useFormatters'
 import { usePageLoader } from '@/composables/usePageLoader'
@@ -72,6 +73,7 @@ function asConsolidatedLevyRow(row: Record<string, unknown>): ConsolidatedLevyRo
   return row as unknown as ConsolidatedLevyRow
 }
 const { t } = useI18n()
+const router = useRouter()
 const { formatCurrency, formatDate } = useFormatters()
 const perms = usePermissions()
 const canManage = perms.canAdministerBudget
@@ -524,6 +526,15 @@ function formatSharePercentage(value: number): string {
         />
       </template>
       <template #right>
+        <CBtn
+          v-if="canViewLevies && selectedBudgetId"
+          variant="ghost"
+          size="sm"
+          :icon="CIconPieChart"
+          :title="t('budget.annexes.title')"
+          shrink="sm"
+          @click="router.push({ name: 'budget-annexes', params: { id: selectedBudgetId } })"
+        />
         <CBtn
           v-if="canApproveBudget && selectedBudgetId"
           variant="primary"

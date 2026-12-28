@@ -298,6 +298,59 @@ export interface LevyCall {
   paid_at?: string
 }
 
+export type AnnexManualKey = 'bank_balance_current' | 'bank_balance_works_fund' | 'supplier_debts' | 'works_fund_spent'
+
+export interface AnnexReceivable {
+  unit_id: string
+  unit_number: string
+  amount: string
+}
+
+export interface AnnexI {
+  fiscal_year: number
+  generated_at: string
+  receivables: AnnexReceivable[]
+  receivables_total: string
+  works_fund_called: string
+  works_fund_collected: string
+  bank_balance_current: string | null
+  bank_balance_works_fund: string | null
+  supplier_debts: string | null
+  manual_values_missing: AnnexManualKey[]
+}
+
+export interface AnnexIIRow {
+  account_code: string | null
+  budgeted: string
+  actual: string
+  variance: string
+}
+
+export interface AnnexII {
+  fiscal_year: number
+  generated_at: string
+  rows: AnnexIIRow[]
+  total_budgeted: string
+  total_actual: string
+  total_variance: string
+}
+
+export interface AnnexIII {
+  fiscal_year: number
+  generated_at: string
+  called: string
+  collected: string
+  spent: string | null
+  balance: string | null
+  manual_values_missing: AnnexManualKey[]
+}
+
+export interface Annexes {
+  annex_i: AnnexI
+  annex_ii: AnnexII
+  annex_iii: AnnexIII
+}
+
 export interface WorksFund {
   id: string
   fiscal_year: number

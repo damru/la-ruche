@@ -2,7 +2,7 @@ import { api } from './client'
 import axios from 'axios'
 import type {
   Meeting, MeetingAttendance, MeetingDocument, Resolution, VoteResult, UnitVote,
-  Budget, BudgetLine, LevyCall, WorksFund, AccountingCode,
+  Budget, BudgetLine, LevyCall, WorksFund, AccountingCode, Annexes,
   VendorContract, ContractReminder,
     Task, TaskListFilters, TaskListResponse, Claim, ClaimNote, MaintenanceEntry,
   LogbookSummary,
@@ -273,6 +273,13 @@ export const budgetApi = {
     api.put<WorksFund>(`/works-fund/${fiscalYear}`, data),
 }
 
+export const annexesApi = {
+  get: (budgetId: string) =>
+    api.get<Annexes>(`/budgets/${budgetId}/annexes`),
+  updateManualValues: (budgetId: string, values: Record<string, string>) =>
+    api.put<Record<string, string>>(`/budgets/${budgetId}/annexes/manual-values`, { values }),
+}
+
 export const documentsApi = {
   list: () =>
     api.get<Document[]>('/documents'),
@@ -348,7 +355,7 @@ export const tasksApi = {
   reopen: (id: string) =>
     api.post<Task>(`/tasks/${id}/reopen`),
   takeBack: (id: string) =>
-    api.post<Task>(`/tasks/${id}/take-back`),
+    api.post(`/tasks/${id}/take-back`),
   listDocuments: (id: string) =>
     api.get<Document[]>(`/tasks/${id}/documents`),
   attachDocument: (id: string, document_id: string) =>
@@ -482,8 +489,8 @@ export const reportsApi = {
     api.get<Document[]>(`/reports/${id}/documents`),
   attachDocument: (id: string, document_id: string) =>
     api.post(`/reports/${id}/documents`, { document_id }),
-  detachDocument: (id: string, document_id: string) =>
-    api.delete(`/reports/${id}/documents/${document_id}`),
+  detachDocument: (id: string, documentId: string) =>
+    api.delete(`/reports/${id}/documents/${documentId}`),
   listComments: (id: string) =>
     api.get<ReportComment[]>(`/reports/${id}/comments`),
   addComment: (id: string, body: string) =>
@@ -570,6 +577,6 @@ export const calendarEventsApi = {
     api.get<Document[]>(`/calendar/manual-events/${id}/documents`),
   attachDocument: (id: string, document_id: string) =>
     api.post(`/calendar/manual-events/${id}/documents`, { document_id }),
-  detachDocument: (id: string, document_id: string) =>
-    api.delete(`/calendar/manual-events/${id}/documents/${document_id}`),
+  detachDocument: (id: string, documentId: string) =>
+    api.delete(`/calendar/manual-events/${id}/documents/${documentId}`),
 }
