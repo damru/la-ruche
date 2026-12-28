@@ -7,7 +7,6 @@
 use serde::Serialize;
 use sqlx::types::Decimal;
 use std::collections::BTreeMap;
-use uuid::Uuid;
 
 use crate::db::annexes::{UnitReceivable, WorksFundTotals};
 use crate::db::budget::BudgetLineRow;
@@ -228,6 +227,7 @@ pub fn build_annexes(
 mod tests {
     use super::*;
     use chrono::NaiveDate;
+    use uuid::Uuid;
 
     fn line(account_code: Option<&str>, budgeted: i64, actual: Option<i64>) -> BudgetLineRow {
         BudgetLineRow {

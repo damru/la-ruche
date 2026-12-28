@@ -321,7 +321,7 @@ async fn manager_reads_the_three_annexes_assembled_from_real_data() {
 async fn annexes_access_follows_the_rbac_matrix() {
     let (cfg, pool) = common::test_db().await;
     let f = setup(&pool).await;
-    let server = common::test_server_with_pool(cfg.clone(), pool).await;
+    let server = common::test_server_with_pool(cfg.clone(), pool.clone()).await;
 
     let board_token = token_for(f.board_id, f.building_id, Role::BoardMember, &cfg);
     let resp = get_annexes(&server, &board_token, f.budget_id).await;
@@ -411,7 +411,7 @@ async fn putting_manual_values_persists_audits_and_feeds_the_annexes() {
 async fn manual_value_input_is_validated() {
     let (cfg, pool) = common::test_db().await;
     let f = setup(&pool).await;
-    let server = common::test_server_with_pool(cfg.clone(), pool).await;
+    let server = common::test_server_with_pool(cfg.clone(), pool.clone()).await;
     let token = token_for(f.manager_id, f.building_id, Role::Manager, &cfg);
 
     // ClÃ© inconnue : rejetÃ©e sans rien Ã©crire.
