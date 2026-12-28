@@ -52,10 +52,17 @@ fn validate_method(method: &str) -> AppResult<()> {
     }
 }
 
-const SELECT_COLS: &str = concat!(
+const GET_QUERY: &str = concat!(
     "SELECT id, building_id, unit_id, sent_at, amount,",
     " method::text AS method, note, proceeding_id, created_by, created_at",
-    " FROM formal_notice"
+    " FROM formal_notice WHERE id = $1 AND building_id = $2"
+);
+
+const LIST_BY_UNIT_QUERY: &str = concat!(
+    "SELECT id, building_id, unit_id, sent_at, amount,",
+    " method::text AS method, note, proceeding_id, created_by, created_at",
+    " FROM formal_notice WHERE building_id = $1 AND unit_id = $2",
+    " ORDER BY sent_at DESC, created_at DESC"
 );
 
 /// Records a formal notice. Append-only: no UPDATE/DELETE is exposed anywhere.
@@ -118,13 +125,11 @@ pub async fn create(
 }
 
 async fn get(pool: &PgPool, id: Uuid, building_id: Uuid) -> AppResult<Option<FormalNoticeRow>> {
-    let row = sqlx::query_as::<_, FormalNoticeRow>(&format!(
-        "{SELECT_COLS} WHERE id = $1 AND building_id = $2"
-    ))
-    .bind(id)
-    .bind(building_id)
-    .fetch_optional(pool)
-    .await?;
+    let row = sqlx::query_as::<_, FormalNoticeRow>(GET_QUERY)
+        .bind(id)
+        .bind(building_id)
+        .fetch_optional(pool)
+        .await?;
     Ok(row)
 }
 
@@ -134,14 +139,11 @@ pub async fn list_by_unit(
     building_id: Uuid,
     unit_id: Uuid,
 ) -> AppResult<Vec<FormalNoticeRow>> {
-    let rows = sqlx::query_as::<_, FormalNoticeRow>(&format!(
-        "{SELECT_COLS} WHERE building_id = $1 AND unit_id = $2 \
-         ORDER BY sent_at DESC, created_at DESC"
-    ))
-    .bind(building_id)
-    .bind(unit_id)
-    .fetch_all(pool)
-    .await?;
+    let rows = sqlx::query_as::<_, FormalNoticeRow>(LIST_BY_UNIT_QUERY)
+        .bind(building_id)
+        .bind(unit_id)
+        .fetch_all(pool)
+        .await?;
     Ok(rows)
 }
 
@@ -202,12 +204,10 @@ pub async fn link_proceeding(
 
     tx.commit().await?;
 
-    let row = sqlx::query_as::<_, FormalNoticeRow>(&format!(
-        "{SELECT_COLS} WHERE id = $1 AND building_id = $2"
-    ))
-    .bind(id)
-    .bind(building_id)
-    .fetch_optional(pool)
-    .await?;
+    let row = sqlx::query_as::<_, FormalNoticeRow>(GET_QUERY)
+        .bind(id)
+        .bind(building_id)
+        .fetch_optional(pool)
+        .await?;
     Ok(row)
 }
