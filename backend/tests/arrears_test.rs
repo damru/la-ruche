@@ -14,7 +14,6 @@ struct Ctx {
     pool: sqlx::PgPool,
     building_id: Uuid,
     debtor_unit_id: Uuid,
-    clean_unit_id: Uuid,
     future_only_unit_id: Uuid,
     manager_jwt: String,
     board_jwt: String,
@@ -79,7 +78,6 @@ async fn setup() -> Ctx {
         pool,
         building_id,
         debtor_unit_id,
-        clean_unit_id,
         future_only_unit_id,
         manager_jwt: mk_jwt(manager_id, "manager"),
         board_jwt: mk_jwt(board_id, "board_member"),
@@ -273,15 +271,19 @@ async fn notice_without_overdue_debt_or_in_future_is_refused() {
         }))
         .await;
     assert_eq!(too_much.status_code(), StatusCode::BAD_REQUEST);
-    assert!(too_much
-        .json::<Value>()["message"]
-        .as_str()
-        .unwrap()
-        .contains("errors.arrears.amount_exceeds_debt"));
+    assert!(
+        too_much.json::<Value>()["message"]
+            .as_str()
+            .unwrap()
+            .contains("errors.arrears.amount_exceeds_debt")
+    );
 
     // Sent date in the future.
     let future = server
-        .post(&format!("/api/v1/units/{}/formal-notices", ctx.debtor_unit_id))
+        .post(&format!(
+            "/api/v1/units/{}/formal-notices",
+            ctx.debtor_unit_id
+        ))
         .add_header("Authorization", format!("Bearer {}", ctx.manager_jwt))
         .json(&json!({
             "sent_at": "2099-01-01",
@@ -293,7 +295,10 @@ async fn notice_without_overdue_debt_or_in_future_is_refused() {
 
     // Non-manager cannot record a notice.
     let forbidden = server
-        .post(&format!("/api/v1/units/{}/formal-notices", ctx.debtor_unit_id))
+        .post(&format!(
+            "/api/v1/units/{}/formal-notices",
+            ctx.debtor_unit_id
+        ))
         .add_header("Authorization", format!("Bearer {}", ctx.board_jwt))
         .json(&json!({
             "sent_at": chrono::Utc::now().date_naive().to_string(),
@@ -352,7 +357,10 @@ async fn notice_can_be_linked_to_a_debt_recovery_proceeding() {
     let server = common::test_server().await;
 
     let created = server
-        .post(&format!("/api/v1/units/{}/formal-notices", ctx.debtor_unit_id))
+        .post(&format!(
+            "/api/v1/units/{}/formal-notices",
+            ctx.debtor_unit_id
+        ))
         .add_header("Authorization", format!("Bearer {}", ctx.manager_jwt))
         .json(&json!({
             "sent_at": chrono::Utc::now().date_naive().to_string(),
@@ -374,10 +382,15 @@ async fn notice_can_be_linked_to_a_debt_recovery_proceeding() {
         }))
         .await;
     assert_eq!(proceeding.status_code(), StatusCode::CREATED);
-    let proceeding_id = proceeding.json::<Value>()["id"].as_str().unwrap().to_string();
+    let proceeding_id = proceeding.json::<Value>()["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
 
     let linked = server
-        .post(&format!("/api/v1/formal-notices/{notice_id}/link-proceeding"))
+        .post(&format!(
+            "/api/v1/formal-notices/{notice_id}/link-proceeding"
+        ))
         .add_header("Authorization", format!("Bearer {}", ctx.manager_jwt))
         .json(&json!({ "proceeding_id": proceeding_id }))
         .await;
@@ -408,7 +421,9 @@ async fn notice_can_be_linked_to_a_debt_recovery_proceeding() {
     .expect("other proceeding");
 
     let bad_link = server
-        .post(&format!("/api/v1/formal-notices/{notice_id}/link-proceeding"))
+        .post(&format!(
+            "/api/v1/formal-notices/{notice_id}/link-proceeding"
+        ))
         .add_header("Authorization", format!("Bearer {}", ctx.manager_jwt))
         .json(&json!({ "proceeding_id": other_proceeding.to_string() }))
         .await;
