@@ -41,11 +41,11 @@ jobs:
       - name: Fmt
         continue-on-error: true
         run: |
-          { cargo fmt --check; echo "STEP_EXIT=$?"; } 2>&1 | tail -n 80 | tee /tmp/fmt.log
+          { cargo fmt --check; echo "STEP_EXIT=$?"; } 2>&1 | tail -n 500 | tee /tmp/fmt.log
       - name: Clippy
         continue-on-error: true
         run: |
-          { cargo clippy --all-targets -- -D warnings; echo "STEP_EXIT=$?"; } 2>&1 | tail -n 150 | tee /tmp/clippy.log
+          { cargo clippy --all-targets -- -D warnings; echo "STEP_EXIT=$?"; } 2>&1 | tail -n 300 | tee /tmp/clippy.log
       - name: Prepare offline
         continue-on-error: true
         run: |
