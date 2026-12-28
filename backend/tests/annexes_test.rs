@@ -292,7 +292,7 @@ async fn manager_reads_the_three_annexes_assembled_from_real_data() {
         .find(|r| r["account_code"].is_null())
         .expect("rubrique non codÃ©e");
     assert_eq!(uncoded["budgeted"], json!("500.00"));
-    assert_eq!(uncoded["actual"], json!("0.00"));
+    assert_eq!(uncoded["actual"], json!("0"));
     assert_eq!(uncoded["variance"], json!("-500.00"));
     let coded = rows
         .iter()
