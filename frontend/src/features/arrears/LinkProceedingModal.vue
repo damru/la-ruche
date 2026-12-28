@@ -11,6 +11,7 @@ import { useFormFeedback } from '@/composables/useFormFeedback'
 import { useAutoClose } from '@/composables/useAutoClose'
 import { toErrorMessage } from '@/composables/usePageLoader'
 import { useUiStore } from '@/stores/ui'
+import { useBuildingStore } from '@/stores/building'
 import type { ArrearsUnit } from '@/types/domain'
 const props = defineProps<{
   open: boolean
@@ -22,6 +23,7 @@ const emit = defineEmits<{
 }>()
 const { t } = useI18n()
 const ui = useUiStore()
+const buildingStore = useBuildingStore()
 const feedback = useFormFeedback()
 const { schedule: scheduleClose, forceExpire: forceClose } = useAutoClose()
 const saving = ref(false)
@@ -59,11 +61,11 @@ async function save() {
     const created = await judicialProceedingsApi.create({
       proceeding_type: 'debt_recovery',
       subject: form.value.subject.trim(),
-      claimant: t('arrears.proceedingClaimant'),
+      claimant: buildingStore.building?.name ?? t('arrears.proceedingClaimant'),
       defendant: form.value.defendant.trim(),
       opened_at: new Date().toISOString().slice(0, 10),
     })
-    await arrearsApi.linkProceeding(latest.id, { proceeding_id: created.data.id })
+    await arrearsApi.linkProceeding(latest.id, created.data.id)
     feedback.setSuccess(t('common.saved'))
     emit('saved')
     scheduleClose(() => { emit('update:open', false) })
