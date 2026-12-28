@@ -78,6 +78,7 @@ const { formatCurrency, formatDate } = useFormatters()
 const perms = usePermissions()
 const canManage = perms.canAdministerBudget
 const canViewLevies = perms.canManageBudget
+const canViewAnnexes = perms.canViewAccounting
 const canEditSelectedBudget = computed(() => canManage.value && selectedBudget.value?.status !== BUDGET_STATUS_CLOSED)
 const canEditBudgetLines = computed(() => canManage.value && selectedBudget.value?.status === BUDGET_STATUS_DRAFT)
 const canApproveBudget = computed(() => canManage.value && selectedBudget.value?.status === BUDGET_STATUS_DRAFT)
@@ -527,7 +528,7 @@ function formatSharePercentage(value: number): string {
       </template>
       <template #right>
         <CBtn
-          v-if="canViewLevies && selectedBudgetId"
+          v-if="canViewAnnexes && selectedBudgetId"
           variant="ghost"
           size="sm"
           :icon="CIconPieChart"

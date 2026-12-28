@@ -298,6 +298,7 @@ export interface LevyCall {
   paid_at?: string
 }
 
+// Miroir assumé de l'enum backend `domain::annexes::AnnexManualKey` (clés contraintes côté domain Rust, pas en SQL).
 export type AnnexManualKey = 'bank_balance_current' | 'bank_balance_works_fund' | 'supplier_debts' | 'works_fund_spent'
 
 export interface AnnexReceivable {
