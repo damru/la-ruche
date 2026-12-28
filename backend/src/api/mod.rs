@@ -1,4 +1,5 @@
 pub mod admin;
+pub mod arrears;
 pub mod assemblies;
 pub mod auth;
 pub mod budget;
@@ -238,6 +239,15 @@ pub fn router(state: Arc<AppState>, _webauthn: Webauthn) -> Router {
         .route(
             "/works-fund/{fiscal_year}",
             get(budget::get_works_fund).put(budget::update_works_fund),
+        )
+        .route("/arrears", get(arrears::list))
+        .route(
+            "/units/{id}/formal-notices",
+            get(arrears::list_notices).post(arrears::create_notice),
+        )
+        .route(
+            "/formal-notices/{id}/link-proceeding",
+            post(arrears::link_proceeding),
         )
         .route("/accounting-codes", get(budget::list_accounting_codes))
         .route(

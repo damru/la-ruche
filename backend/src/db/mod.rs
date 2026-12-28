@@ -3,6 +3,7 @@
 pub mod accounting_code;
 pub mod activity_log;
 pub mod allocation_key;
+pub mod arrears;
 pub mod assembly;
 pub mod audit;
 pub mod budget;
@@ -17,6 +18,7 @@ pub mod contractor;
 pub mod document;
 pub mod edd_reference;
 pub mod etat_date;
+pub mod formal_notice;
 pub mod governance_mandate;
 pub mod judicial_proceeding;
 pub mod maintenance_log;

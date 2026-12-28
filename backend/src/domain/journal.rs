@@ -29,6 +29,7 @@ pub enum EntityType {
     Resolution,
     GovernanceMandate,
     JudicialProceeding,
+    FormalNotice,
 }
 
 impl EntityType {
@@ -47,6 +48,7 @@ impl EntityType {
             EntityType::Resolution => "resolution",
             EntityType::GovernanceMandate => "governance_mandate",
             EntityType::JudicialProceeding => "judicial_proceeding",
+            EntityType::FormalNotice => "formal_notice",
         }
     }
 
@@ -65,6 +67,7 @@ impl EntityType {
         EntityType::Resolution,
         EntityType::GovernanceMandate,
         EntityType::JudicialProceeding,
+        EntityType::FormalNotice,
     ];
 }
 
@@ -392,6 +395,8 @@ pub fn route(entity_type: EntityType, action: Action) -> &'static [Sink] {
         (E::JudicialProceeding, A::Create) => &[Audit],
         (E::JudicialProceeding, A::Update) => &[Audit],
         (E::JudicialProceeding, A::Delete) => &[Audit],
+        (E::FormalNotice, A::Create) => &[Audit],
+        (E::FormalNotice, A::Update) => &[Audit],
         _ => &[],
     }
 }
@@ -642,6 +647,10 @@ mod tests {
         assert_eq!(
             routed_actions(EntityType::JudicialProceeding),
             vec!["CREATE", "UPDATE", "DELETE"]
+        );
+        assert_eq!(
+            routed_actions(EntityType::FormalNotice),
+            vec!["CREATE", "UPDATE"]
         );
     }
 
