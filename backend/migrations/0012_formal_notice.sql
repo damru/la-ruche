@@ -18,7 +18,7 @@ CREATE TABLE formal_notice (
     amount         NUMERIC(12, 2) NOT NULL CHECK (amount > 0),
     method         notice_method NOT NULL,
     note           TEXT,
-    proceeding_id %UUID REFERENCES judicial_proceeding(id),
+    proceeding_id  UUID REFERENCES judicial_proceeding(id),
     created_by     UUID NOT NULL REFERENCES user_account(id),
     created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

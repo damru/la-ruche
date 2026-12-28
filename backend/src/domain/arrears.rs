@@ -30,8 +30,8 @@ pub fn outstanding(levies: &[LevySummary], today: NaiveDate) -> Decimal {
         .sum()
 }
 
-/// Déchéance du terme: triggerée when la dernière mise en demeure coverant dune dit 
-/// impagï… still unpaid is at least 30 days old. Derived state — nothing to cancel if
+/// Déchéance du terme: triggered when the last formal notice covering a still
+/// unpaid debt is at least 30 days old. Derived state — nothing to cancel if
 /// the debt is settled.
 pub fn acceleration_triggered(
     last_notice_sent_at: NaiveDate,
@@ -122,7 +122,7 @@ mod tests {
             today,
             true
         ));
-        // exactly J+30: triggéré
+        // exactly J+30: triggered
         assert!(acceleration_triggered(
             NaiveDate::from_ymd_opt(2026, 5, 31).unwrap(),
             today,
@@ -140,11 +140,11 @@ mod tests {
     #[test]
     fn notice_amount_validation() {
         assert!(validate_notice_amount(d(50), d(100), d(0)).is_ok());
-        // no overdue debt → refusé
+        // no overdue debt → refused
         assert!(validate_notice_amount(d(50), Decimal::ZERO, d(100)).is_err());
-        // more than debt + accelerable provisions → refusé
+        // more than debt + accelerable provisions → refused
         assert!(validate_notice_amount(d(151), d(100), d(50)).is_err());
-        // exactly debt + accelerable provisions → accepté
+        // exactly debt + accelerable provisions → accepted
         assert!(validate_notice_amount(d(150), d(100), d(50)).is_ok());
     }
 
