@@ -46,9 +46,6 @@ onMounted(reload)
 const totalDue = computed(() =>
   debtors.value.reduce((sum, d) => sum + Number(d.outstanding_due), 0),
 )
-const acceleratingCount = computed(
-  () => debtors.value.filter(d => d.acceleration_triggered).length,
-)
 const columns = computed(() => [
   { key: 'unit', label: t('arrears.unit') },
   { key: 'owner', label: t('arrears.owner') },

@@ -3,11 +3,7 @@
 //! `GET /arrears` and the notice history are manager/board reads; recording a
 //! formal notice and linking a proceeding are manager-only writes.
 
-use axum::{
-    Json,
-    extract::{Path, State},
-    http::StatusCode,
-};
+use axum::{Json, extract::{Path, State}, http::StatusCode};
 use chrono::Utc;
 use serde_json::Value;
 use std::sync::Arc;
