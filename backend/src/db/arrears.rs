@@ -85,7 +85,7 @@ const DEBTOR_QUERY: &str = r#"
     JOIN budget b ON b.id = lc.budget_id
     JOIN unit u ON u.id = lcu.unit_id AND u.building_id = $1
     LEFT JOIN LATERAL (
-        SELECT ua.last_name || ' ' || ua.first_name As owner_name
+        SELECT ua.last_name || ' ' || ua.first_name AS owner_name
         FROM unit_owner uo
         JOIN user_account ua ON ua.id = uo.user_id
         WHERE uo.unit_id = u.id AND uo.end_date IS NULL AND uo.user_id IS NOT NULL
@@ -120,7 +120,7 @@ pub async fn list_debtor_units(
 }
 
 /// Same aggregate restricted to one unit; `None` when the unit has no overdue debt.
-/// Reuses the building-wide list (tens of units per résidence, PRD volumétrie)
+/// Reuses the building-wide list (tens of units per residence, PRD volumetry)
 /// instead of duplicating the aggregate SQL.
 pub async fn debtor_unit(
     pool: &PgPool,
