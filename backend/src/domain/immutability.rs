@@ -83,6 +83,10 @@ pub enum Entity {
     /// legal act. Amended via `POST /budgets/{id}/rectificatif`
     /// (Pattern B, ADR-009, PRD Budget et charges §Immuabilité).
     Budget,
+    /// Formal notice (mise en demeure, EP-004-S11): a legal act, append-only.
+    /// Never mutable, never deletable; the only later write is linking a
+    /// judicial proceeding, which does not touch the act's own fields.
+    FormalNotice,
     /// Session-bound writable records (votes, attendance): writable only while
     /// the meeting is `ongoing`. Frozen forever once `closed` (LEGAL §11.1 —
     /// votes are legally immutable), and not yet open in `draft`/`called`.
@@ -108,6 +112,7 @@ pub fn is_mutable(entity: &Entity, status: &str) -> bool {
         Entity::Task => !matches!(status, task_status::CLOSED | task_status::CANCELLED),
         Entity::Claim => status != CLAIM_TRANSMITTED,
         Entity::MaintenanceLog => false,
+        Entity::FormalNotice => false,
         Entity::VendorContract => status == contract_status::DRAFT,
         Entity::Budget => status == budget_status::DRAFT,
         Entity::MeetingSession => status == meeting_status::ONGOING,
@@ -221,6 +226,12 @@ mod tests {
     fn maintenance_log_always_frozen() {
         assert!(!is_mutable(&Entity::MaintenanceLog, "automatic"));
         assert!(!is_mutable(&Entity::MaintenanceLog, "manual"));
+    }
+
+    #[test]
+    fn formal_notice_always_frozen() {
+        assert!(!is_mutable(&Entity::FormalNotice, ""));
+        assert!(!is_deletable(&Entity::FormalNotice, ""));
     }
 
     #[test]
