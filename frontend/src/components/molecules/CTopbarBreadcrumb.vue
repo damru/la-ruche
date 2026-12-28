@@ -12,7 +12,8 @@ const props = defineProps<{
 const { t } = useI18n()
 const crumbKey = (crumb: Crumb) => (crumb.to ? JSON.stringify(crumb.to) : crumb.label)
 const crumbClass = (index: number) => [
-  'truncate min-w-0',
+  'truncate',
+  'max-w-none',
   index === props.crumbs.length - 1 ? 'shrink-[1]' : 'shrink-[8]',
 ]
 </script>
