@@ -1,0 +1,124 @@
+name: debug-fmt
+
+on:
+  push:
+    branches: [feat/ep-004-s13-annexes]
+  workflow_dispatch:
+
+jobs:
+  e2e-diagnostic:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    services:
+      postgres:
+        image: postgres:19-alpine
+        env:
+          POSTGRES_DB: laruche
+          POSTGRES_USER: laruche
+          POSTGRES_PASSWORD: laruche
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      CARGO_INCREMENTAL: "0"
+      LA_RUCHE__DB__URL: postgres://laruche:laruche@localhost:5432/laruche
+      LA_RUCHE__DB__MAX_CONNECTIONS: "5"
+      LA_RUCHE__APP__DEMO_MODE: "true"
+      LA_RUCHE__APP__HOST: "0.0.0.0"
+      LA_RUCHE__APP__PORT: "8080"
+      LA_RUCHE__APP__PUBLIC_URL: "http://localhost"
+      LA_RUCHE__APP__NAME: "La Ruche CI"
+      LA_RUCHE__AUTH__JWT_SECRET: "e2e-only-secret-not-used-in-production-0123456789abcdef"
+      LA_RUCHE__AUTH__ACCESS_TOKEN_TTL_SECS: "900"
+      LA_RUCHE__AUTH__REFRESH_TOKEN_TTL_DAYS: "30"
+      LA_RUCHE__AUTH__INVITATION_TTL_DAYS: "7"
+      LA_RUCHE__AUTH__RESET_TOKEN_TTL_SECS: "3600"
+      LA_RUCHE__AUTH__VENDOR_TOKEN_TTL_DAYS: "30"
+      LA_RUCHE__AUTH__ARGON2_MEMORY_KB: "65536"
+      LA_RUCHE__AUTH__ARGON2_ITERATIONS: "3"
+      LA_RUCHE__S3__ENDPOINT_URL: "http://localhost:9000"
+      LA_RUCHE__S3__PUBLIC_URL: "http://localhost:9000"
+      LA_RUCHE__S3__REGION: "us-east-1"
+      LA_RUCHE__S3__ACCESS_KEY_ID: "s3admin"
+      LA_RUCHE__S3__SECRET_ACCESS_KEY: "s3admin"
+      LA_RUCHE__S3__BUCKET_PREFIX: "laruche-ci"
+      LA_RUCHE__S3__STAGING_BUCKET: "laruche-staging"
+      LA_RUCHE__S3__PRESIGNED_TTL_SECS: "900"
+      LA_RUCHE__S3__CLEANUP_ENABLED: "false"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main-e2e-check
+          fetch-depth: 0
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: backend-release
+          workspaces: |
+            backend -> target
+
+      - name: Build backend (release)
+        working-directory: ./backend
+        run: cargo build --release
+
+      - name: Start backend
+        working-directory: ./backend
+        run: |
+          nohup ./target/release/laruche > /tmp/laruche-e2e.log 2>&1 &
+          echo $! > /tmp/laruche-e2e.pid
+
+      - name: Wait for backend
+        run: |
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/v1/auth/me || true)
+            if [ "$code" = "401" ] || [ "$code" = "200" ]; then
+              echo "Backend ready (HTTP $code)"; exit 0
+            fi
+            sleep 2
+          done
+          echo "--- journal backend ---"; tail -50 /tmp/laruche-e2e.log
+          exit 1
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 25
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: ./frontend
+        run: npm ci --prefer-offline
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
+
+      - name: Install Playwright browsers
+        working-directory: ./frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Run E2E tests
+        working-directory: ./frontend
+        env:
+          CI: "true"
+        run: npx playwright test 2>&1 | tee ../e2e.log || true
+
+      - name: Push log to diagnostic branch
+        if: always()
+        working-directory: .
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp /tmp/laruche-e2e.log laruche-e2e.log || true
+          git checkout -B fmt-diagnostic
+          git add -f e2e.log laruche-e2e.log 2>/dev/null || true
+          git commit -m "chore(diagnostic): e2e log" || true
+          git push origin fmt-diagnostic --force
