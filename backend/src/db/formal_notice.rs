@@ -6,8 +6,8 @@
 
 use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
-use sqlx::types::Decimal;
 use sqlx::PgPool;
+use sqlx::types::Decimal;
 use uuid::Uuid;
 
 use crate::domain::journal;
@@ -46,9 +46,7 @@ fn validate_method(method: &str) -> AppResult<()> {
     if VALID_METHODS.contains(&method) {
         Ok(())
     } else {
-        Err(AppError::validation_code(
-            "errors.arrears.invalid_method",
-        ))
+        Err(AppError::validation_code("errors.arrears.invalid_method"))
     }
 }
 
@@ -76,7 +74,11 @@ pub async fn create(
     validate_method(&input.method)?;
 
     let method = input.method.clone();
-    let note = input.note.as_deref().map(str::trim).filter(|s| !s.is_empty());
+    let note = input
+        .note
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
 
     let mut tx = pool.begin().await?;
 
@@ -184,7 +186,9 @@ pub async fn link_proceeding(
     .await?;
 
     if linked.rows_affected() == 0 {
-        return Err(AppError::not_found_code("errors.arrears.proceeding_not_found"));
+        return Err(AppError::not_found_code(
+            "errors.arrears.proceeding_not_found",
+        ));
     }
 
     journal::emit(

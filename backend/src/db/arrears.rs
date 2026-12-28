@@ -7,8 +7,8 @@
 
 use chrono::NaiveDate;
 use serde::Serialize;
-use sqlx::types::Decimal;
 use sqlx::PgPool;
+use sqlx::types::Decimal;
 use uuid::Uuid;
 
 use crate::domain::arrears;
@@ -107,10 +107,7 @@ const DEBTOR_QUERY: &str = r#"
 "#;
 
 /// Lists every debtor unit of the building (outstanding due > 0).
-pub async fn list_debtor_units(
-    pool: &PgPool,
-    building_id: Uuid,
-) -> AppResult<Vec<ArrearsUnit>> {
+pub async fn list_debtor_units(pool: &PgPool, building_id: Uuid) -> AppResult<Vec<ArrearsUnit>> {
     let rows = sqlx::query_as::<_, DebtorUnitRow>(DEBTOR_QUERY)
         .bind(building_id)
         .bind(today())

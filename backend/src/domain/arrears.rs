@@ -38,8 +38,7 @@ pub fn acceleration_triggered(
     today: NaiveDate,
     still_unpaid: bool,
 ) -> bool {
-    still_unpaid
-        && (today - last_notice_sent_at).num_days() >= ACCELERATION_DELAY_DAYS
+    still_unpaid && (today - last_notice_sent_at).num_days() >= ACCELERATION_DELAY_DAYS
 }
 
 /// A formal notice can only be sent against a real overdue debt, and the
@@ -97,7 +96,7 @@ mod tests {
         let levies = vec![
             levy(100, "2026-01-15", false), // due, unpaid
             levy(50, "2026-01-15", true),   // due, paid
-            levy(80, "2026-09-15", false), // not due yet
+            levy(80, "2026-09-15", false),  // not due yet
             levy(-30, "2026-01-10", false), // credit note netting the debt
         ];
         assert_eq!(outstanding(&levies, today), d(70));
@@ -106,10 +105,7 @@ mod tests {
     #[test]
     fn outstanding_is_zero_when_everything_is_settled() {
         let today = date();
-        let levies = vec![
-            levy(100, "2026-01-15", true),
-            levy(80, "2026-09-15", false),
-        ];
+        let levies = vec![levy(100, "2026-01-15", true), levy(80, "2026-09-15", false)];
         assert_eq!(outstanding(&levies, today), Decimal::ZERO);
     }
 

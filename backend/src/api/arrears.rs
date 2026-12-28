@@ -3,7 +3,11 @@
 //! `GET /arrears` and the notice history are manager/board reads; recording a
 //! formal notice and linking a proceeding are manager-only writes.
 
-use axum::{Json, extract::{Path, State}, http::StatusCode};
+use axum::{
+    Json,
+    extract::{Path, State},
+    http::StatusCode,
+};
 use chrono::Utc;
 use serde_json::Value;
 use std::sync::Arc;
@@ -19,10 +23,7 @@ fn require_read(auth: &AuthUser) -> AppResult<()> {
     auth.require_any_role(&[Role::Manager, Role::BoardMember])
 }
 
-pub async fn list(
-    auth: AuthUser,
-    State(state): State<Arc<AppState>>,
-) -> AppResult<Json<Value>> {
+pub async fn list(auth: AuthUser, State(state): State<Arc<AppState>>) -> AppResult<Json<Value>> {
     require_read(&auth)?;
     let units = db::arrears::list_debtor_units(&state.pool, auth.building_id).await?;
     json_value(units)
@@ -34,8 +35,7 @@ pub async fn list_notices(
     Path(unit_id): Path<Uuid>,
 ) -> AppResult<Json<Value>> {
     require_read(&auth)?;
-    let notices =
-        db::formal_notice::list_by_unit(&state.pool, auth.building_id, unit_id).await?;
+    let notices = db::formal_notice::list_by_unit(&state.pool, auth.building_id, unit_id).await?;
     json_value(notices)
 }
 
@@ -56,20 +56,10 @@ pub async fn create_notice(
         .ok_or(AppError::validation_code(
             "errors.arrears.no_outstanding_amount",
         ))?;
-    arrears::validate_notice_amount(
-        input.amount,
-        debtor.outstanding_due,
-        debtor.unpaid_future,
-    )?;
+    arrears::validate_notice_amount(input.amount, debtor.outstanding_due, debtor.unpaid_future)?;
 
-    let notice = formal_notice::create(
-        &state.pool,
-        auth.building_id,
-        unit_id,
-        auth.user_id,
-        input,
-    )
-    .await?;
+    let notice =
+        formal_notice::create(&state.pool, auth.building_id, unit_id, auth.user_id, input).await?;
     Ok((StatusCode::CREATED, json_value(notice)?))
 }
 
@@ -80,14 +70,9 @@ pub async fn link_proceeding(
     Json(input): Json<formal_notice::LinkProceedingInput>,
 ) -> AppResult<Json<Value>> {
     auth.require_role(&Role::Manager)?;
-    let notice = formal_notice::link_proceeding(
-        &state.pool,
-        id,
-        auth.building_id,
-        input,
-        auth.user_id,
-    )
-    .await?
-    .ok_or(AppError::NotFound)?;
+    let notice =
+        formal_notice::link_proceeding(&state.pool, id, auth.building_id, input, auth.user_id)
+            .await?
+            .ok_or(AppError::NotFound)?;
     json_value(notice)
 }
