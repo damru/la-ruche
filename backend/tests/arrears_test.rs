@@ -67,12 +67,44 @@ async fn setup() -> Ctx {
     .expect("budget");
 
     // Debtor unit: one past unpaid levy (100) + one future unpaid levy (50).
-    insert_levy(&pool, budget_id, debtor_unit_id, "2026-03-31", "100.00", false).await;
-    insert_levy(&pool, budget_id, debtor_unit_id, "2099-03-31", "50.00", false).await;
+    insert_levy(
+        &pool,
+        budget_id,
+        debtor_unit_id,
+        "2026-03-31",
+        "100.00",
+        false,
+    )
+    .await;
+    insert_levy(
+        &pool,
+        budget_id,
+        debtor_unit_id,
+        "2099-03-31",
+        "50.00",
+        false,
+    )
+    .await;
     // Clean unit: past levy fully paid.
-    insert_levy(&pool, budget_id, clean_unit_id, "2026-03-31", "100.00", true).await;
+    insert_levy(
+        &pool,
+        budget_id,
+        clean_unit_id,
+        "2026-03-31",
+        "100.00",
+        true,
+    )
+    .await;
     // Future-only unit: nothing due yet.
-    insert_levy(&pool, budget_id, future_only_unit_id, "2099-03-31", "50.00", false).await;
+    insert_levy(
+        &pool,
+        budget_id,
+        future_only_unit_id,
+        "2099-03-31",
+        "50.00",
+        false,
+    )
+    .await;
 
     Ctx {
         pool,
@@ -198,7 +230,10 @@ async fn manager_records_formal_notice_with_audit() {
     let server = common::test_server().await;
 
     let created = server
-        .post(&format!("/api/v1/units/{}/formal-notices", ctx.debtor_unit_id))
+        .post(&format!(
+            "/api/v1/units/{}/formal-notices",
+            ctx.debtor_unit_id
+        ))
         .add_header("Authorization", format!("Bearer {}", ctx.manager_jwt))
         .json(&json!({
             "sent_at": chrono::Utc::now().date_naive().to_string(),
@@ -254,15 +289,19 @@ async fn notice_without_overdue_debt_or_in_future_is_refused() {
         }))
         .await;
     assert_eq!(no_debt.status_code(), StatusCode::BAD_REQUEST);
-    assert!(no_debt
-        .json::<Value>()["message"]
-        .as_str()
-        .unwrap()
-        .contains("errors.arrears.no_outstanding_amount"));
+    assert!(
+        no_debt.json::<Value>()["message"]
+            .as_str()
+            .unwrap()
+            .contains("errors.arrears.no_outstanding_amount")
+    );
 
     // Claimed amount larger than debt + accelerable provisions.
     let too_much = server
-        .post(&format!("/api/v1/units/{}/formal-notices", ctx.debtor_unit_id))
+        .post(&format!(
+            "/api/v1/units/{}/formal-notices",
+            ctx.debtor_unit_id
+        ))
         .add_header("Authorization", format!("Bearer {}", ctx.manager_jwt))
         .json(&json!({
             "sent_at": chrono::Utc::now().date_naive().to_string(),
