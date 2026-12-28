@@ -5,7 +5,7 @@
 **Épic :** EP-004 — Budget & comptabilité
 **Réf. LEGAL :** §4.7 · **Réf. PRD :** US recouvrement
 
-> Statut : NON IMPLÉMENTÉ. Périmètre **in-app uniquement** — l'envoi de courrier (recommandé/notification) est EP-021-S02, qui s'appuie sur le modèle `formal_notice` défini ici.
+> Statut : IMPLÉMENTÉ. Périmètre **in-app uniquement** — l'envoi de courrier (recommandé/notification) est EP-021-S02, qui s'appuie sur le modèle `formal_notice` défini ici.
 
 ---
 
