@@ -1,0 +1,38 @@
+name: debug-fmt
+
+on:
+  push:
+    branches: [feat/ep-004-s13-annexes]
+
+jobs:
+  fmt-diagnostic:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: feat/ep-004-s13-annexes
+          fetch-depth: 0
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Run cargo fmt and capture diff
+        working-directory: backend
+        run: cargo fmt
+
+      - name: Commit diff to diagnostic branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git diff > fmt-diff.txt
+          if [ -s fmt-diff.txt ]; then
+            git checkout -B fmt-diagnostic
+            git add fmt-diff.txt
+            git commit -m "chore(diagnostic): cargo fmt diff"
+            git push origin fmt-diagnostic --force
+          else
+            echo "no diff"
+          fi
