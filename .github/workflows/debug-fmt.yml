@@ -10,6 +10,24 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    services:
+      postgres:
+        image: postgres:19-alpine
+        env:
+          POSTGRES_DB: laruche_test
+          POSTGRES_USER: laruche
+          POSTGRES_PASSWORD: laruche
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      CARGO_INCREMENTAL: "0"
+    defaults:
+      run:
+        working-directory: ./backend
     steps:
       - uses: actions/checkout@v7
         with:
@@ -18,18 +36,73 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         with:
-          components: rustfmt
+          components: rustfmt, clippy
 
-      - name: Run cargo fmt
-        working-directory: backend
-        run: cargo fmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: backend-ci
+          workspaces: |
+            backend -> target
 
-      - name: Push formatted files to diagnostic branch
+      - name: Cache sqlx-cli binary
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/bin/sqlx
+            ~/.cargo/bin/cargo-sqlx
+          key: sqlx-cli-0.8.6-v2
+
+      - name: Install sqlx-cli
+        run: |
+          if ! command -v sqlx >/dev/null 2>&1; then
+            cargo install sqlx-cli --version 0.8.6 --no-default-features --features postgres --locked
+          fi
+
+      - name: Run migrations
+        env:
+          DATABASE_URL: postgres://laruche:laruche@localhost:5432/laruche_test
+        run: sqlx migrate run 2>&1 | tee ../migrate.log
+
+      - name: Clippy (capture)
+        env:
+          DATABASE_URL: postgres://laruche:laruche@localhost:5432/laruche_test
+        run: cargo clippy 2>&1 | tee ../clippy.log
+
+      - name: Tests (capture)
+        env:
+          DATABASE_URL: postgres://laruche:laruche@localhost:5432/laruche_test
+          LA_RUCHE__APP__HOST: 127.0.0.1
+          LA_RUCHE__APP__PORT: "8080"
+          LA_RUCHE__APP__PUBLIC_URL: http://localhost
+          LA_RUCHE__APP__NAME: La Ruche CI
+          LA_RUCHE__DB__URL: postgres://laruche:laruche@localhost:5432/laruche_test
+          LA_RUCHE__DB__MAX_CONNECTIONS: "5"
+          LA_RUCHE__S3__ENDPOINT_URL: http://127.0.0.1:9000
+          LA_RUCHE__S3__PUBLIC_URL: http://127.0.0.1:9000
+          LA_RUCHE__S3__REGION: us-east-1
+          LA_RUCHE__S3__ACCESS_KEY_ID: s3admin
+          LA_RUCHE__S3__SECRET_ACCESS_KEY: s3admin
+          LA_RUCHE__S3__BUCKET_PREFIX: laruche-test
+          LA_RUCHE__S3__STAGING_BUCKET: laruche-test-staging
+          LA_RUCHE__S3__PRESIGNED_TTL_SECS: "900"
+          LA_RUCHE__AUTH__JWT_SECRET: test-secret-256-bits-minimum-for-hmac-sha256
+          LA_RUCHE__AUTH__ACCESS_TOKEN_TTL_SECS: "900"
+          LA_RUCHE__AUTH__REFRESH_TOKEN_TTL_DAYS: "30"
+          LA_RUCHE__AUTH__INVITATION_TTL_DAYS: "7"
+          LA_RUCHE__AUTH__RESET_TOKEN_TTL_SECS: "3600"
+          LA_RUCHE__AUTH__VENDOR_TOKEN_TTL_DAYS: "30"
+          LA_RUCHE__AUTH__ARGON2_MEMORY_KB: "65536"
+          LA_RUCHE__AUTH__ARGON2_ITERATIONS: "3"
+          SQLX_OFFLINE: "false"
+        run: cargo test --lib --tests 2>&1 | tee ../test.log
+
+      - name: Push logs to diagnostic branch
+        if: always()
+        working-directory: .
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git diff > fmt-diff.txt
           git checkout -B fmt-diagnostic
-          git add -A
-          git commit -m "chore(diagnostic): cargo fmt output"
+          git add -f migrate.log clippy.log test.log 2>/dev/null || true
+          git commit -m "chore(diagnostic): clippy/test logs" || true
           git push origin fmt-diagnostic --force
