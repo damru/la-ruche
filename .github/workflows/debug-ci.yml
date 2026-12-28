@@ -54,6 +54,10 @@ jobs:
         continue-on-error: true
         run: |
           { cargo check; echo "STEP_EXIT=$?"; } 2>&1 | tail -n 150 | tee /tmp/check.log
+      - name: Tests
+        continue-on-error: true
+        run: |
+          { cargo test --lib --tests; echo "STEP_EXIT=$?"; } 2>&1 | tail -n 250 | tee /tmp/test.log
       - name: Comment diagnostics
         if: always()
         env:
