@@ -473,7 +473,9 @@ async function downloadTaskDocument(documentId: string) {
               @keydown.enter.prevent="openTaskDetail(task.id)"
               @keydown.space.prevent="openTaskDetail(task.id)"
             >
-              <CCardHeader>
+              <CCardHeader
+                chips-position="above"
+              >
                 <h3 class="text-lg font-semibold text-on-surface m-0 leading-snug">
                   {{ task.title }}
                 </h3>
