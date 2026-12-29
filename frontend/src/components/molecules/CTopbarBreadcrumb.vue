@@ -11,17 +11,17 @@ const props = defineProps<{
 }>()
 const { t } = useI18n()
 const crumbKey = (crumb: Crumb) => (crumb.to ? JSON.stringify(crumb.to) : crumb.label)
-// Priorité de troncature en cas de débordement : le titre de la page (dernier
-// segment) ne coupe jamais ; le segment bâtiment cède en premier (jusqu'à « … »),
-// la section intermédiaire ensuite.
+// Priorité de troncature en cas de débordement : le segment bâtiment cède en
+// premier (réduit à « … »), la section intermédiaire ensuite, le titre de la
+// page en dernier — tronqué avec ellipsis plutôt que débordement.
 const crumbClass = (index: number) => [
   'truncate',
   'max-w-none',
   index === props.crumbs.length - 1
-    ? 'shrink-0'
+    ? 'shrink-[1]'
     : index === 0
-      ? 'shrink-[8]'
-      : 'shrink-[1]',
+      ? 'shrink-[16]'
+      : 'shrink-[4]',
 ]
 </script>
 <template>
