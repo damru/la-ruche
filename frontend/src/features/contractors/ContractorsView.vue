@@ -344,7 +344,10 @@ function openDeleteModal(c: Contractor) {
             tabindex="-1"
             @click="openContractorDetail(c.id)"
           >
-            <CCardHeader with-icon>
+            <CCardHeader
+                with-icon
+                chips-position="above"
+              >
               <template #icon>
                 <CIconTile :class="domainTone(c.domains)">
                   <component
