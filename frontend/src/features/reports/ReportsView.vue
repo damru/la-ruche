@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePageBreadcrumb } from '@/composables/usePageBreadcrumb'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -139,16 +140,14 @@ async function submitComment(r: Report) {
     submittingComment.value = false
   }
 }
+const { crumbs } = usePageBreadcrumb(() => t('nav.reports'))
 </script>
 <template>
   <div class="view-page">
     <CTopbar>
       <template #left>
         <CTopbarBreadcrumb
-          :crumbs="[
-            { label: buildingName || '…' },
-            { label: t('nav.reports') },
-          ]"
+          :crumbs="crumbs"
         />
       </template>
       <template #right>

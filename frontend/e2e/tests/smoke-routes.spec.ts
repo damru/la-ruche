@@ -20,6 +20,16 @@ test.describe('Smoke — routes autorisées par rôle', () => {
 
         await expect(page.locator('.c-page-error')).toHaveCount(0)
 
+        const crumbLabels = (await page
+          .locator('.c-topbar__left nav > a, .c-topbar__left nav > span')
+          .allInnerTexts())
+          .map((label) => label.trim())
+          .filter(Boolean)
+        expect(
+          new Set(crumbLabels).size,
+          `segment répété dans le fil d'Ariane de ${route.path} : ${crumbLabels.join(' › ')}`,
+        ).toBe(crumbLabels.length)
+
         expect(net.consoleErrors, `console.error sur ${route.path}`).toEqual([])
         const tolerated = (route.toleratedApi403 ?? {})
         const toleratedForRole = Object.entries(tolerated)

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePageBreadcrumb } from '@/composables/usePageBreadcrumb'
 import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -26,15 +27,14 @@ async function loadOwnedUnits() {
 }
 const { loading, error, reload } = usePageLoader(loadOwnedUnits)
 onMounted(reload)
+const { crumbs } = usePageBreadcrumb(() => t('nav.myCharges'))
 </script>
 <template>
   <div class="view-page">
     <CTopbar>
       <template #left>
         <CTopbarBreadcrumb
-          :crumbs="[
-            { label: t('nav.myCharges') },
-          ]"
+          :crumbs="crumbs"
         />
       </template>
     </CTopbar>

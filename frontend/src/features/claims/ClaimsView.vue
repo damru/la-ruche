@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePageBreadcrumb } from '@/composables/usePageBreadcrumb'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useFormatters } from '@/composables/useFormatters'
@@ -306,16 +307,14 @@ function handleDocumentCountChanged(claimId: string, delta: number) {
   const claim = allClaims.value.find(c => c.id === claimId)
   if (claim) claim.document_count = Math.max(0, claim.document_count + delta)
 }
+const { crumbs } = usePageBreadcrumb(() => t('nav.claims'))
 </script>
 <template>
   <div class="view-page">
     <CTopbar>
       <template #left>
         <CTopbarBreadcrumb
-          :crumbs="[
-            { label: buildingName || '…' },
-            { label: t('nav.claims') },
-          ]"
+          :crumbs="crumbs"
         />
       </template>
       <template #right>
