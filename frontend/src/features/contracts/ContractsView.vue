@@ -516,7 +516,10 @@ async function activateContract(contract: VendorContract) {
             :class="[{ 'outline outline-1 outline-outline-variant': effectiveStatus(contract) !== CONTRACT_STATUS_ACTIVE }]"
             @click="openContractDetail(contract)"
           >
-            <CCardHeader with-icon>
+            <CCardHeader
+                with-icon
+                chips-position="above"
+              >
               <template #icon>
                 <CIconTile :class="contractIconTone(contract)">
                   <component
