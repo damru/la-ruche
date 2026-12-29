@@ -204,7 +204,9 @@ async function submitComment(r: Report) {
               :shadow="r.status !== REPORT_STATUS_CLOSED"
               :class="['gap-y-4', { 'outline outline-1 outline-outline-variant': r.status === REPORT_STATUS_CLOSED }]"
             >
-              <CCardHeader>
+              <CCardHeader
+                chips-position="above"
+              >
                 <h3 class="text-lg font-semibold text-on-surface m-0 leading-snug">
                   <RouterLink
                     :to="{ name: 'report-detail', params: { id: r.id } }"
