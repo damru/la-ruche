@@ -13,15 +13,18 @@ const { t } = useI18n()
 const crumbKey = (crumb: Crumb) => (crumb.to ? JSON.stringify(crumb.to) : crumb.label)
 // Priorité de troncature en cas de débordement : le segment bâtiment cède en
 // premier (réduit à « … »), la section intermédiaire ensuite, le titre de la
-// page en dernier — tronqué avec ellipsis plutôt que débordement.
+// page en dernier — tronqué avec ellipsis plutôt que débordement. Les facteurs
+// massifs rendent la répartition séquentielle : flexbox plafonne la réduction
+// de chaque élément à sa largeur, donc les parents s'épuisent avant que le
+// titre ne cède (sa part du débordement est ~0,05 %).
 const crumbClass = (index: number) => [
   'truncate',
   'max-w-none',
   index === props.crumbs.length - 1
-    ? 'shrink-[1]'
+    ? 'shrink-1'
     : index === 0
-      ? 'shrink-[16]'
-      : 'shrink-[4]',
+      ? 'shrink-9999'
+      : 'shrink-999',
 ]
 </script>
 <template>
