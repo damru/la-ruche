@@ -537,7 +537,7 @@ border-color: var(--color-outline-light);
 |---|---|---|
 | `CCard` | `level?` (`1`\|`2`\|`3`\|`4`, défaut `2`), `shadow?`, `gap?` (`none` \| `sm` \| `md`) | Conteneur générique — définit background, border-radius, padding et flux interne. `level` couple padding et radius : 1 = padding lg + radius 3xl (carte racine), 2 = padding md + radius 2xl (défaut), 3 = padding sm + radius xl (carte imbriquée), 4 = padding xs + radius lg (carte innermost). `gap` : `sm` = 12px, `md` = 16px (défaut), `none` = 0. Pour les listes avec séparateurs : `CFlexGroup`. Ossature d'une carte d'entité : `CCardHeader` › titre › description › `CMetaLine` › `CCardActions` › `CCardNote`. |
 | `CCardActions` | — | ✅ Zone d'actions d'une carte — `flex flex-wrap gap-x-2 gap-y-1`. |
-| `CCardHeader` | `withIcon?` | ✅ — En-tête de carte d'entité — slots `#icon`, `#chips` (chips de statut/type toujours visibles, wrap autorisé) |
+| `CCardHeader` | `withIcon?`, `chipsPosition?` (`below` \| `above`, défaut `below`) | ✅ — En-tête de carte d'entité — mode canonique : icône à gauche si `withIcon`, puis une colonne titre / chips. Défaut `below` : les chips passent sous le titre (`gap-y-1`, wrap), le titre garde la première ligne. `above` : les chips occupent une ligne complète au-dessus de la paire icône/titre (ancien rendu ; utilisé par sinistres, contrats, intervenants, tâches et rapports). En mobile 375 l'ordre est conservé, seule la colonne se rétrécit. Slots `#icon`, `#chips`. |
 | `CCardNote` | `note` | Encart d'information secondaire dans une `CCard` |
 | `CCopyField` | `value`, `label?`, `hint?`, `copyTitle?`, `copiedTitle?` | ✅ Champ lecture seule + bouton copier (presse-papiers). Gère son propre état « copié ». Remplace les blocs `invite-link-box`. |
 | `CDataTable` | `columns`, `rows` | Tableau de données |
@@ -612,6 +612,7 @@ border-color: var(--color-outline-light);
 - Changement de thème dans `Profil > Préférences > Apparence` uniquement (`Clair` / `Sombre` / `Auto`).
 - Délai de fermeture automatique des modales après succès, réglable dans le même onglet (`0` = immédiat à `10` s, défaut `3` s — DDR-006) ; l'animation de fermeture du bouton dure exactement le délai choisi.
 - `CTopbarBreadcrumb` : fluide (`min-width: 0`), libellés tronquent proprement.
+- Structure du fil : `bâtiment › [section intermédiaire] › titre de la page`. Le dernier segment nomme la page et reprend son `h1` — il n'apparaît qu'une seule fois, jamais répété par un segment intermédiaire. Une page détail s'arrête à sa liste parente : le nom de l'entité est déjà le `h1`. En cas de débordement, le segment bâtiment cède en premier (réduit à « … »), la section intermédiaire ensuite, le titre de la page en dernier — tronqué avec ellipsis plutôt que débordement si l'espace manque vraiment.
 
 #### Écrans d'authentification
 

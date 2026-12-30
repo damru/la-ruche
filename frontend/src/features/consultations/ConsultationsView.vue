@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePageBreadcrumb } from '@/composables/usePageBreadcrumb'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useFormatters } from '@/composables/useFormatters'
@@ -225,16 +226,14 @@ function openCloseModal(c: Consultation) {
 function openDeleteModal(c: Consultation) {
   deletingConsultation.value = c
 }
+const { crumbs } = usePageBreadcrumb(() => t('nav.consultations'))
 </script>
 <template>
   <div class="view-page">
     <CTopbar>
       <template #left>
         <CTopbarBreadcrumb
-          :crumbs="[
-            { label: buildingName || '…' },
-            { label: t('nav.consultations') },
-          ]"
+          :crumbs="crumbs"
         />
       </template>
       <template #right>
