@@ -256,7 +256,7 @@ const router = createRouter({
 router.beforeEach(async (to) => {
   const auth = useAuthStore()
 
-  document.title = to.meta.title ? `${i18n.global.t(to.meta.title)} â La Ruche` : 'La Ruche'
+  document.title = to.meta.title ? `${i18n.global.t(to.meta.title)} — La Ruche` : 'La Ruche'
 
   if (to.meta.public) return true
 

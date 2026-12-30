@@ -1,5 +1,5 @@
-//! AgrÃ©gats SQL des annexes comptables (EP-004-S13, LEGAL.md Â§4.2) : crÃ©ances
-//! par lot, cumuls du fonds travaux, valeurs manuelles persistÃ©es.
+//! Agrégats SQL des annexes comptables (EP-004-S13, LEGAL.md §4.2) : créances
+//! par lot, cumuls du fonds travaux, valeurs manuelles persistées.
 
 use serde::Serialize;
 use sqlx::PgPool;
@@ -23,7 +23,7 @@ pub struct WorksFundTotals {
     pub collected: Decimal,
 }
 
-/// Appels Ã©mis non soldÃ©s, agrÃ©gÃ©s par lot : les crÃ©ances copropriÃ©taires de
+/// Appels émis non soldés, agrégés par lot : les créances copropriétaires de
 /// l'annexe I.
 pub async fn receivables_by_unit(
     pool: &PgPool,
@@ -47,7 +47,7 @@ pub async fn receivables_by_unit(
     .await?)
 }
 
-/// Cotisations du fonds travaux de l'exercice : appelÃ©es et encaissÃ©es.
+/// Cotisations du fonds travaux de l'exercice : appelées et encaissées.
 pub async fn works_fund_totals(
     pool: &PgPool,
     budget_id: Uuid,
@@ -68,9 +68,9 @@ pub async fn works_fund_totals(
     .await?)
 }
 
-/// Valeurs manuelles persistÃ©es pour le budget. Une clÃ© inconnue en base
-/// (liste amenÃ©e Ã  Ã©voluer) est ignorÃ©e : la lecture ne doit jamais casser
-/// sur une saisie antÃ©rieure.
+/// Valeurs manuelles persistées pour le budget. Une clé inconnue en base
+/// (liste amenée à évoluer) est ignorée : la lecture ne doit jamais casser
+/// sur une saisie antérieure.
 pub async fn list_manual_values(
     pool: &PgPool,
     budget_id: Uuid,
@@ -107,9 +107,9 @@ fn manual_values_json(values: &AnnexManualValues) -> serde_json::Value {
     serde_json::to_value(map).unwrap_or(serde_json::Value::Null)
 }
 
-/// Upsert des valeurs manuelles d'un budget, auditÃ© dans la mÃªme transaction
-/// (diff ciblÃ© `annex_manual_values`, `entity_type = budget` â couple dÃ©jï¿½
-/// routÃ© vers `audit_log` par `journal::route`).
+/// Upsert des valeurs manuelles d'un budget, audité dans la même transaction
+/// (diff ciblé `annex_manual_values`, `entity_type = budget` — couple déjà
+/// routé vers `audit_log` par `journal::route`).
 pub async fn upsert_manual_values(
     pool: &PgPool,
     budget_id: Uuid,

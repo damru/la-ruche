@@ -1,4 +1,4 @@
-//! Endpoints des annexes comptables lÃ©gales (EP-004-S13, LEGAL.md Â§4.2) :
+//! Endpoints des annexes comptables légales (EP-004-S13, LEGAL.md §4.2) :
 //! lecture manager + conseil syndical, saisie des valeurs manuelles syndic.
 
 use axum::{
@@ -16,8 +16,8 @@ use crate::domain::annexes::{self, AnnexManualKey, AnnexManualValues};
 use crate::domain::{AuthUser, Role};
 use crate::errors::{AppError, AppResult};
 
-/// Les trois annexes I / II / III, gÃ©nÃ©rÃ©es Ã  la volÃ©e sur l'Ã©tat courant :
-/// l'arrÃªtÃ© officiel reste le document imprimÃ©/archivÃ© par le syndic.
+/// Les trois annexes I / II / III, générées à la volée sur l'état courant :
+/// l'arrêté officiel reste le document imprimé/archivé par le syndic.
 pub async fn get_annexes(
     auth: AuthUser,
     State(state): State<Arc<AppState>>,
@@ -46,12 +46,12 @@ pub async fn get_annexes(
 
 #[derive(Debug, Deserialize)]
 pub struct ManualValuesInput {
-    /// ClÃ© de valeur manuelle â montant.
+    /// Clé de valeur manuelle → montant.
     pub values: BTreeMap<String, Decimal>,
 }
 
-/// Upsert des valeurs manuelles (map clÃ© â montant), auditÃ©. Un lot vide
-/// n'Ã©crit rien et renvoie les valeurs courantes.
+/// Upsert des valeurs manuelles (map clé → montant), audité. Un lot vide
+/// n'écrit rien et renvoie les valeurs courantes.
 pub async fn put_manual_values(
     auth: AuthUser,
     State(state): State<Arc<AppState>>,
