@@ -1,0 +1,4 @@
+{"timestamp":"2026-12-30T08:47:17.520568Z","level":"INFO","fields":{"message":"Starting La Ruche","version":"0.1.0"},"target":"laruche"}
+{"timestamp":"2026-12-30T08:47:17.851092Z","level":"INFO","fields":{"message":"Migrations applied"},"target":"laruche"}
+{"timestamp":"2026-12-30T08:47:17.959049Z","level":"INFO","fields":{"message":"Demo database initialized from demo.sql"},"target":"laruche"}
+{"timestamp":"2026-12-30T08:47:17.963261Z","level":"INFO","fields":{"message":"Server started","addr":"0.0.0.0:8080"},"target":"laruche"}
