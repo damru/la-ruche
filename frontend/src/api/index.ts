@@ -355,7 +355,7 @@ export const tasksApi = {
   reopen: (id: string) =>
     api.post<Task>(`/tasks/${id}/reopen`),
   takeBack: (id: string) =>
-    api.post(`/tasks/${id}/take-back`),
+    api.post<Task>(`/tasks/${id}/take-back`),
   listDocuments: (id: string) =>
     api.get<Document[]>(`/tasks/${id}/documents`),
   attachDocument: (id: string, document_id: string) =>
@@ -489,8 +489,8 @@ export const reportsApi = {
     api.get<Document[]>(`/reports/${id}/documents`),
   attachDocument: (id: string, document_id: string) =>
     api.post(`/reports/${id}/documents`, { document_id }),
-  detachDocument: (id: string, documentId: string) =>
-    api.delete(`/reports/${id}/documents/${documentId}`),
+  detachDocument: (id: string, document_id: string) =>
+    api.delete(`/reports/${id}/documents/${document_id}`),
   listComments: (id: string) =>
     api.get<ReportComment[]>(`/reports/${id}/comments`),
   addComment: (id: string, body: string) =>
@@ -577,6 +577,6 @@ export const calendarEventsApi = {
     api.get<Document[]>(`/calendar/manual-events/${id}/documents`),
   attachDocument: (id: string, document_id: string) =>
     api.post(`/calendar/manual-events/${id}/documents`, { document_id }),
-  detachDocument: (id: string, documentId: string) =>
-    api.delete(`/calendar/manual-events/${id}/documents/${documentId}`),
+  detachDocument: (id: string, document_id: string) =>
+    api.delete(`/calendar/manual-events/${id}/documents/${document_id}`),
 }
