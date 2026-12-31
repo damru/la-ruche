@@ -71,14 +71,14 @@ references:
 
 ---
 
-## Schéma DB — 42 tables
+## Schéma DB — 43 tables
 
 | Domaine | Tables |
 |---|---|
 | Copropriété | `building`, `unit`, `allocation_key`, `unit_allocation_key`, `edd_reference`, `edd_reference_share` |
 | Utilisateurs | `user_account`, `user_token`, `user_building`, `unit_owner`, `user_notification_preference` |
 | AG | `general_meeting`, `general_meeting_document`, `general_meeting_attendance`, `resolution`, `vote` |
-| Budget | `budget`, `budget_line`, `levy_call`, `works_fund` |
+| Budget | `budget`, `budget_line`, `levy_call`, `works_fund`, `formal_notice` |
 | Documents | `document`, `document_event` |
 | Contrats | `vendor_contract`, `contract_document`, `contract_reminder` |
 | Prestataires | `contractor` |

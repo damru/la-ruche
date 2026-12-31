@@ -28,6 +28,7 @@ export const APP_ROUTES: MatrixEntry[] = [
   { path: '/meetings',               titleKey: 'nav.meetings',                  roles: ALL, captureEmpty: true },
   { path: '/meetings/00000000-0000-0000-0000-000000000853', titleKey: 'nav.meetings', roles: ALL },
   { path: '/budget',                 titleKey: 'nav.budget',                    roles: ALL, captureEmpty: true },
+  { path: '/arrears',               titleKey: 'nav.arrears',                 roles: MANAGER },
   { path: '/documents',              titleKey: 'common.documents',              roles: ALL, captureEmpty: true },
   { path: '/tasks',                  titleKey: 'nav.tasks',                     roles: MANAGER, captureEmpty: true },
   { path: '/tasks/00000000-0000-0000-0000-000000000602', titleKey: 'nav.tasks', roles: MANAGER },

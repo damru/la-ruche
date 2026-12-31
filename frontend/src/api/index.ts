@@ -13,6 +13,7 @@ import type {
   NotificationPreferencesResponse,
   LoginResponse, BuildingStats, RegistryResponse, UnitChargesResponse,
   Contractor, JudicialProceeding, GovernanceMandate, EtatDateRequest, PreEtatDate,
+  ArrearsUnit, FormalNotice,
   EddReference, EddReferenceShareInput, EddCheckResponse,
   CalendarEvent, CalendarSource,
   ManualCalendarEvent, CalendarEventCategory,
@@ -389,6 +390,17 @@ export const judicialProceedingsApi = {
     api.put<JudicialProceeding>(`/judicial-proceedings/${id}`, data),
   delete: (id: string) =>
     api.delete(`/judicial-proceedings/${id}`),
+}
+
+export const arrearsApi = {
+  list: () =>
+    api.get<ArrearsUnit[]>('/arrears'),
+  listNotices: (unitId: string) =>
+    api.get<FormalNotice[]>(`/units/${unitId}/formal-notices`),
+  createNotice: (unitId: string, data: { sent_at: string; amount: string | number; method: string; note?: string | null }) =>
+    api.post<FormalNotice>(`/units/${unitId}/formal-notices`, data),
+  linkProceeding: (noticeId: string, proceedingId: string) =>
+    api.post<FormalNotice>(`/formal-notices/${noticeId}/link-proceeding`, { proceeding_id: proceedingId }),
 }
 
 export const governanceApi = {

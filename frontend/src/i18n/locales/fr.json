@@ -144,6 +144,7 @@
       "registry": "Référentiel lots et tantièmes",
       "profile": "Préférences du compte",
       "myCharges": "Vue copropriétaire",
+      "arrears": "Recouvrement",
       "unitCharges": "Historique d'un lot"
     }
   },
@@ -245,6 +246,8 @@
   "dashboard": {
     "overdueLots": "{count} lot(s) en retard de paiement",
     "overdueTotal": "Total : {amount}",
+    "accelerationTitle": "{count} lot(s) en déchéance du terme (art. 19-2)",
+    "accelerationCta": "Ouvrir le recouvrement",
     "lastClosedAg": "Dernière AG close",
     "seeResidents": "Gérer",
     "residentsTitle": "Résidents",
@@ -1416,6 +1419,41 @@
     "lots": "Lots",
     "totalShares": "Tantièmes totaux"
   },
+  "arrears": {
+    "title": "Recouvrement des charges impayées",
+    "summary": "{count} lot(s) débiteur(s) — {amount} exigible",
+    "empty": "Aucun lot en retard de paiement.",
+    "unit": "Lot",
+    "owner": "Propriétaire",
+    "outstanding": "Exigible",
+    "oldestDue": "Plus ancienne échéance",
+    "lastNotice": "Dernière mise en demeure",
+    "acceleration": "Déchéance du terme",
+    "accelerationHint": "Toutes les provisions sont exigibles : {amount}",
+    "overdue": "En retard",
+    "newNotice": "Nouvelle mise en demeure",
+    "history": "Historique",
+    "openProceeding": "Ouvrir une procédure",
+    "sentAt": "Date d'envoi",
+    "claimedAmount": "Montant réclamé",
+    "method": "Mode d'envoi",
+    "note": "Note",
+    "noticeFieldsRequired": "La date d'envoi et le montant sont obligatoires.",
+    "methods": {
+      "registered_mail": "Lettre recommandée",
+      "hand_delivery": "Remise en main propre",
+      "bailiff": "Acte d'huissier",
+      "other": "Autre"
+    },
+    "noNotices": "Aucune mise en demeure enregistrée pour ce lot.",
+    "linkedProceeding": "Procédure liée",
+    "proceedingSubject": "Recouvrement des charges — lot {unit}",
+    "proceedingSubjectLabel": "Objet",
+    "proceedingDefendant": "Défendeur",
+    "proceedingFieldsRequired": "Le défendeur est obligatoire.",
+    "noNoticeToLink": "Aucune mise en demeure à lier pour ce lot.",
+    "proceedingClaimant": "Demandeur"
+  },
   "registers": {
     "eyebrow": "Registres",
     "judicial": {
@@ -1880,6 +1918,13 @@
     "calendar": {
       "invalid_range": "La plage de dates est invalide.",
       "invalid_type": "Le type d'événement demandé est invalide."
+    },
+    "arrears": {
+      "no_outstanding_amount": "Aucune charge exigible sur ce lot.",
+      "amount_exceeds_debt": "Le montant réclamé dépasse la dette exigible.",
+      "sent_at_future": "La date d'envoi ne peut pas être dans le futur.",
+      "invalid_method": "Mode d'envoi invalide.",
+      "proceeding_not_found": "Procédure introuvable."
     },
     "maintenance": {
       "invalid_category": "Catégorie invalide."

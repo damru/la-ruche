@@ -22,7 +22,7 @@ La sidebar est restructurée en 6 sections avec un label texte non-cliquable sé
 |---|---|
 | *(solo)* | Tableau de bord |
 | Gouvernance | Assemblées générales · Consultations · Rapports |
-| Finance | Budget & Charges · Contrats |
+| Finance | Budget & Charges · Recouvrement · Contrats |
 | Opérations | Tâches · Sinistres · Carnet d'entretien · Documents |
 | Résidence | Bâtiment · Clés de répartition · Registre · Copropriétaires |
 

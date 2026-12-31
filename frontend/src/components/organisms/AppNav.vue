@@ -40,6 +40,7 @@ const allGroups: NavGroup[] = [
     items: [
       { name: 'budget',     route: '/budget',     label: t('nav.budget'),    mobileLabel: t('nav.mobile.budget'), roles: [...ROLES],         mobileOrder: 11 },
       { name: 'my-charges', route: '/my-charges', label: t('nav.myCharges'), mobileLabel: t('nav.myCharges'),     roles: [ROLE_CO_OWNER],    mobileOrder: 3 },
+      { name: 'arrears',    route: '/arrears',    label: t('nav.arrears'), mobileLabel: t('nav.arrears'),         roles: [...MANAGER_ROLES] },
       { name: 'contracts',  route: '/contracts',  label: t('nav.contracts'), mobileLabel: t('nav.contracts'),     roles: [...MANAGER_ROLES], mobileOrder: 6 },
     ],
   },

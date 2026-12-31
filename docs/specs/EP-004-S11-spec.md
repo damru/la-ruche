@@ -5,7 +5,7 @@
 **Épic :** EP-004 — Budget & comptabilité
 **Réf. LEGAL :** §4.7 · **Réf. PRD :** US recouvrement
 
-> Statut : NON IMPLÉMENTÉ. Périmètre **in-app uniquement** — l'envoi de courrier (recommandé/notification) est EP-021-S02, qui s'appuie sur le modèle `formal_notice` défini ici.
+> Statut : IMPLÉMENTÉ. Périmètre **in-app uniquement** — l'envoi de courrier (recommandé/notification) est EP-021-S02, qui s'appuie sur le modèle `formal_notice` défini ici.
 
 ---
 
@@ -92,7 +92,7 @@ Handlers minces ; erreurs via `AppError::validation_code`.
 - Types (`ArrearsUnit`, `FormalNotice`, `NoticeMethod`) + `arrearsApi` dans `frontend/src/api/index.ts`.
 - Nouvelle vue `frontend/src/features/arrears/ArrearsView.vue` (route + entrée de nav manager/board) : tableau des lots débiteurs — dette échue, jours de retard, dernière mise en demeure, badge rouge « Déchéance du terme (J+30) » avec montant exigible.
 - Modale `CreateFormalNoticeModal.vue` (date, montant pré-rempli avec la dette échue, mode, note).
-- Section historique des mises en demeure sur la fiche lot + action « Ouvrir un dossier contentieux » quand la déchéance est déclenchée.
+- Historique des mises en demeure dans une modale depuis la vue Recouvrement + action « Ouvrir un dossier contentieux » quand la déchéance est déclenchée.
 - Nouveaux composants → catalogue `docs/DESIGN.md §2` avant usage. Alerte de synthèse sur `DashboardView.vue` (nombre de lots en déchéance).
 
 ---

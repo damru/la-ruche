@@ -1,4 +1,5 @@
 pub mod activity_visibility;
+pub mod arrears;
 pub mod calendar;
 pub mod charges;
 pub mod convocation_checklist;

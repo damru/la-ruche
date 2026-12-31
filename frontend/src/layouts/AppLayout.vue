@@ -85,6 +85,9 @@ onUnmounted(() => {
       <template #icon-residence-edd>
         <CIconScale />
       </template>
+      <template #icon-arrears>
+        <CIconCurrency />
+      </template>
       <template #icon-my-charges>
         <CIconReceipt />
       </template>

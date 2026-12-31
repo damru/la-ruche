@@ -726,6 +726,34 @@ export interface JudicialProceeding {
 }
 
 
+export type NoticeMethod = 'registered_mail' | 'hand_delivery' | 'bailiff' | 'other'
+
+export interface FormalNotice {
+  id: string
+  building_id: string
+  unit_id: string
+  sent_at: string
+  amount: string
+  method: NoticeMethod
+  note: string | null
+  proceeding_id: string | null
+  created_by: string
+  created_at: string
+}
+
+export interface ArrearsUnit {
+  unit_id: string
+  unit_number: string
+  owner_name: string | null
+  outstanding_due: string
+  unpaid_future: string
+  oldest_due_date: string | null
+  last_notice_sent_at: string | null
+  acceleration_triggered: boolean
+  accelerated_total: string | null
+  proceeding_id: string | null
+}
+
 export interface EddReference {
   id: string
   label: string
