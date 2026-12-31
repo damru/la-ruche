@@ -604,7 +604,7 @@ border-color: var(--color-outline-light);
   |---|---|
   | *(solo)* | Tableau de bord |
   | Gouvernance | AG · Consultations · Signalements |
-  | Finance | Budget · Contrats |
+  | Finance | Budget · Recouvrement · Contrats |
   | Opérations | Tâches · Sinistres · Carnet · Documents |
   | Résidence | Bâtiment · Clés de répartition · Registre · Copropriétaires |
 
