@@ -467,4 +467,32 @@ async fn notice_can_be_linked_to_a_debt_recovery_proceeding() {
         .json(&json!({ "proceeding_id": other_proceeding.to_string() }))
         .await;
     assert_eq!(bad_link.status_code(), StatusCode::NOT_FOUND);
+
+    // A proceeding of another type in the same building cannot be linked.
+    let wrong_type_proceeding: Uuid = sqlx::query_scalar(
+        "INSERT INTO judicial_proceeding \
+              (building_id, proceeding_type, subject, claimant, defendant, opened_at, created_by) \
+         VALUES ($1, 'dispute', 'Litige', 'X', 'Y', CURRENT_DATE, \
+                 (SELECT user_id FROM user_building WHERE building_id = $1 LIMIT 1)) \
+         RETURNING id",
+    )
+    .bind(ctx.building_id)
+    .fetch_one(&ctx.pool)
+    .await
+    .expect("wrong-type proceeding");
+
+    let wrong_type_link = server
+        .post(&format!(
+            "/api/v1/formal-notices/{notice_id}/link-proceeding"
+        ))
+        .add_header("Authorization", format!("Bearer {}", ctx.manager_jwt))
+        .json(&json!({ "proceeding_id": wrong_type_proceeding.to_string() }))
+        .await;
+    assert_eq!(wrong_type_link.status_code(), StatusCode::NOT_FOUND);
+    assert!(
+        wrong_type_link.json::<Value>()["message"]
+            .as_str()
+            .unwrap()
+            .contains("errors.arrears.proceeding_not_found")
+    );
 }

@@ -177,7 +177,8 @@ pub async fn link_proceeding(
         "UPDATE formal_notice SET proceeding_id = $3 \
          WHERE id = $1 AND building_id = $2 \
            AND EXISTS (SELECT 1 FROM judicial_proceeding jp \
-                       WHERE jp.id = $3 AND jp.building_id = $2)",
+                       WHERE jp.id = $3 AND jp.building_id = $2 \
+                         AND jp.proceeding_type = 'debt_recovery')",
     )
     .bind(id)
     .bind(building_id)
