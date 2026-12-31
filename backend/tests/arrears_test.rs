@@ -472,7 +472,7 @@ async fn notice_can_be_linked_to_a_debt_recovery_proceeding() {
     let wrong_type_proceeding: Uuid = sqlx::query_scalar(
         "INSERT INTO judicial_proceeding \
               (building_id, proceeding_type, subject, claimant, defendant, opened_at, created_by) \
-         VALUES ($1, 'dispute', 'Litige', 'X', 'Y', CURRENT_DATE, \
+         VALUES ($1, 'works_dispute', 'Litige', 'X', 'Y', CURRENT_DATE, \
                  (SELECT user_id FROM user_building WHERE building_id = $1 LIMIT 1)) \
          RETURNING id",
     )
