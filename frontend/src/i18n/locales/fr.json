@@ -600,7 +600,7 @@
       "missing": "à compléter",
       "empty": "Aucune donnée",
       "manualValues": "Valeurs manuelles",
-      "manualValuesHint": "Soldes bancaires, dettes fournisseurs et dépenses du fonds travaux ne sont pas calculés par l'application : saisissez-les pour compléter les annexes.",
+      "manualValuesHint": "Soldes bancaires, dettes fournisseurs et dépenses du fonds travaux ne sont pas calculés par l'application : saisissez-les pour compléter les annexes. Un champ vidé est ignoré et ne supprime pas la valeur enregistrée.",
       "manualValuesMissing": "Des valeurs manuelles sont manquantes",
       "saveManualValues": "Enregistrer les valeurs manuelles",
       "saved": "Valeurs enregistrées",

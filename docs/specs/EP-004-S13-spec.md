@@ -110,6 +110,7 @@ Génération à la volée (pas de snapshot persisté au MVP) : les annexes refl�
 | Exercice sans fonds travaux | Annexe III rendue avec des zéros (pas d'erreur). |
 | Montant manuel négatif | Autorisé pour `bank_balance_*` (découvert), refusé pour `works_fund_spent` et `supplier_debts` (`errors.annexes.negative_amount`). |
 | Clé inconnue en base (liste évoluée) | Ignorée à la lecture ; l'annexe ne casse jamais sur une saisie antérieure. |
+| Champ manuel vidé | La clé est omise du PUT : la valeur enregistrée est conservée, pas supprimée. |
 | Lot vide au PUT | No-op : rien n'est écrit, aucune ligne d'audit, valeurs courantes renvoyées. |
 
 ---
