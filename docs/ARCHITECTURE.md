@@ -71,14 +71,14 @@ references:
 
 ---
 
-## Schéma DB — 42 tables
+## Schéma DB — 43 tables
 
 | Domaine | Tables |
 |---|---|
 | Copropriété | `building`, `unit`, `allocation_key`, `unit_allocation_key`, `edd_reference`, `edd_reference_share` |
 | Utilisateurs | `user_account`, `user_token`, `user_building`, `unit_owner`, `user_notification_preference` |
 | AG | `general_meeting`, `general_meeting_document`, `general_meeting_attendance`, `resolution`, `vote` |
-| Budget | `budget`, `budget_line`, `levy_call`, `works_fund` |
+| Budget | `budget`, `budget_line`, `levy_call`, `works_fund`, `annex_manual_value` |
 | Documents | `document`, `document_event` |
 | Contrats | `vendor_contract`, `contract_document`, `contract_reminder` |
 | Prestataires | `contractor` |
@@ -126,6 +126,7 @@ Invariants techniques implémentés :
 - Les appels de fonds portent un `call_label` persisted côté backend pour différencier explicitement la nature de chaque appel dans les vues comptables.
 - `edd_reference` (LEGAL §1.2) porte une référence EDD saisie manuellement (`label`, `edd_date`, `document_id` nullable vers `document` en catégorie `edd` — non encore raccordé côté saisie — le typage `edd` est porté par `document_category`). `edd_reference_share` porte les tantièmes de référence par `(unit_id, allocation_key_id)`. `GET /building/edd-check` compare la référence la plus récente (`edd_date` puis `created_at` DESC) aux `unit_allocation_key` actifs et retourne un rapport d'écarts (`domain::edd_check::compare`, fonction pure) : purement informatif, ne bloque ni la configuration des clés ni la génération d'appels.
 - Les appels de fonds persistés portent une décomposition `charge_amount` / `works_fund_amount` sur `levy_call` pour isoler le calcul du solde à appeler selon l'inclusion du fonds travaux.
+- `GET /budgets/{id}/annexes` assemble les annexes comptables légales I / II / III (décret 14/03/2005, LEGAL §4.2) à partir des lignes budgétaires, des appels de fonds et de la table `annex_manual_value` (valeurs non dérivables : soldes bancaires, dettes fournisseurs, dépenses du fonds travaux, saisies par le syndic via `PUT /budgets/{id}/annexes/manual-values`, upsert audité `entity_type = budget`). Les clés manquantes sont listées dans `manual_values_missing` — la lacune est signalée, jamais muette. L'impression passe par le navigateur (classes `print:`) ; la génération PDF serveur est hors périmètre.
 - La génération des appels de fonds répartit la part `charges courantes` ligne budgétaire par ligne budgétaire à partir de `budget_line.key_id` et des tantièmes actifs de cette clé ; `levy_call` conserve le snapshot immuable par lot et une table append-only de ventilation relie chaque appel à ses `budget_line` sources pour recalculer le « déjà appelé » par ligne et par lot sans mutation destructive.
 - Chaque création de `budget` initialise ou réutilise l'entrée `works_fund` du même exercice, qui porte le taux de cotisation cible utilisé par la génération d'appels et par les contrôles de clôture.
 - La génération des appels de fonds côté backend refuse désormais l'opération si au moins une clé de répartition active n'est pas équilibrée sur le total des tantièmes de l'immeuble.

@@ -1,4 +1,5 @@
 pub mod admin;
+pub mod annexes;
 pub mod assemblies;
 pub mod auth;
 pub mod budget;
@@ -207,6 +208,11 @@ pub fn router(state: Arc<AppState>, _webauthn: Webauthn) -> Router {
         .route("/budgets/{id}", get(budget::get).put(budget::update))
         .route("/budgets/{id}/close", post(budget::close))
         .route("/budgets/{id}/approve", post(budget::approve))
+        .route("/budgets/{id}/annexes", get(annexes::get_annexes))
+        .route(
+            "/budgets/{id}/annexes/manual-values",
+            put(annexes::put_manual_values),
+        )
         .route(
             "/budgets/{id}/rectificatif",
             post(budget::create_rectificatif),

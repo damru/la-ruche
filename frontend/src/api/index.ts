@@ -2,7 +2,7 @@ import { api } from './client'
 import axios from 'axios'
 import type {
   Meeting, MeetingAttendance, MeetingDocument, Resolution, VoteResult, UnitVote,
-  Budget, BudgetLine, LevyCall, WorksFund, AccountingCode,
+  Budget, BudgetLine, LevyCall, WorksFund, AccountingCode, Annexes,
   VendorContract, ContractReminder,
     Task, TaskListFilters, TaskListResponse, Claim, ClaimNote, MaintenanceEntry,
   LogbookSummary,
@@ -271,6 +271,13 @@ export const budgetApi = {
     api.get<WorksFund>(`/works-fund/${fiscalYear}`),
   updateWorksFund: (fiscalYear: number, data: { contribution_rate_pct: number }) =>
     api.put<WorksFund>(`/works-fund/${fiscalYear}`, data),
+}
+
+export const annexesApi = {
+  get: (budgetId: string) =>
+    api.get<Annexes>(`/budgets/${budgetId}/annexes`),
+  updateManualValues: (budgetId: string, values: Record<string, string>) =>
+    api.put<Record<string, string>>(`/budgets/${budgetId}/annexes/manual-values`, { values }),
 }
 
 export const documentsApi = {

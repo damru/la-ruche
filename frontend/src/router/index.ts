@@ -5,28 +5,29 @@ import { DOCUMENT_ROLES, MANAGER_ROLES, ROLE_CO_OWNER, ROLE_MANAGER, ROLES } fro
 import i18n from '@/i18n'
 
 const LoginView               = () => import('@/features/auth/LoginView.vue')
-const AcceptInviteView        = () => import('@/features/auth/AcceptInviteView.vue')
-const ResetPasswordView       = () => import('@/features/auth/ResetPasswordView.vue')
-const OnboardingView          = () => import('@/features/onboarding/OnboardingView.vue')
-const DashboardView           = () => import('@/features/dashboard/DashboardView.vue')
-const AssemblyListView        = () => import('@/features/assemblies/AssemblyListView.vue')
-const AssemblyDetailView      = () => import('@/features/assemblies/AssemblyDetailView.vue')
-const BudgetView              = () => import('@/features/budget/BudgetView.vue')
-const DocumentsView           = () => import('@/features/documents/DocumentsView.vue')
-const TasksView               = () => import('@/features/tasks/TasksView.vue')
-const TaskTimelineView         = () => import('@/features/tasks/TaskTimelineView.vue')
-const ContractsView           = () => import('@/features/contracts/ContractsView.vue')
-const ContractDetailView      = () => import('@/features/contracts/ContractDetailView.vue')
-const ContractorsView         = () => import('@/features/contractors/ContractorsView.vue')
-const ContractorDetailView    = () => import('@/features/contractors/ContractorDetailView.vue')
-const ClaimsView              = () => import('@/features/claims/ClaimsView.vue')
-const MaintenanceView         = () => import('@/features/maintenance/MaintenanceView.vue')
-const CalendarView            = () => import('@/features/calendar/CalendarView.vue')
-const ConsultationsView       = () => import('@/features/consultations/ConsultationsView.vue')
-const ReportsView             = () => import('@/features/reports/ReportsView.vue')
-const ReportDetailView        = () => import('@/features/reports/ReportDetailView.vue')
-const ResidentsView           = () => import('@/features/residents/ResidentsView.vue')
-const RegistryView            = () => import('@/features/residents/RegistryView.vue')
+const AcceptInviteView       = () => import('@/features/auth/AcceptInviteView.vue')
+const ResetPasswordView      = () => import('@/features/auth/ResetPasswordView.vue')
+const OnboardingView         = () => import('@/features/onboarding/OnboardingView.vue')
+const DashboardView          = () => import('@/features/dashboard/DashboardView.vue')
+const AssemblyListView       = () => import('@/features/assemblies/AssemblyListView.vue')
+const AssemblyDetailView     = () => import('@/features/assemblies/AssemblyDetailView.vue')
+const BudgetView             = () => import('@/features/budget/BudgetView.vue')
+const AnnexesView            = () => import('@/features/budget/AnnexesView.vue')
+const DocumentsView          = () => import('@/features/documents/DocumentsView.vue')
+const TasksView              = () => import('@/features/tasks/TasksView.vue')
+const TaskTimelineView        = () => import('@/features/tasks/TaskTimelineView.vue')
+const ContractsView          = () => import('@/features/contracts/ContractsView.vue')
+const ContractDetailView     = () => import('@/features/contracts/ContractDetailView.vue')
+const ContractorsView        = () => import('@/features/contractors/ContractorsView.vue')
+const ContractorDetailView   = () => import('@/features/contractors/ContractorDetailView.vue')
+const ClaimsView             = () => import('@/features/claims/ClaimsView.vue')
+const MaintenanceView        = () => import('@/features/maintenance/MaintenanceView.vue')
+const CalendarView           = () => import('@/features/calendar/CalendarView.vue')
+const ConsultationsView      = () => import('@/features/consultations/ConsultationsView.vue')
+const ReportsView            = () => import('@/features/reports/ReportsView.vue')
+const ReportDetailView       = () => import('@/features/reports/ReportDetailView.vue')
+const ResidentsView          = () => import('@/features/residents/ResidentsView.vue')
+const RegistryView           = () => import('@/features/residents/RegistryView.vue')
 const JudicialProceedingsView = () => import('@/features/registers/JudicialProceedingsView.vue')
 const GovernanceMandatesView  = () => import('@/features/registers/GovernanceMandatesView.vue')
 const EtatDateView            = () => import('@/features/registers/EtatDateView.vue')
@@ -88,6 +89,12 @@ const routes: RouteRecordRaw[] = [
         name: 'budget',
         component: BudgetView,
         meta: { title: 'nav.budget', roles: [...ROLES] },
+      },
+      {
+        path: 'budget/:id/annexes',
+        name: 'budget-annexes',
+        component: AnnexesView,
+        meta: { title: 'budget.annexes.title', roles: [...MANAGER_ROLES] },
       },
       {
         path: 'documents',
